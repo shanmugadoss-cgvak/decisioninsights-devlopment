@@ -4,9 +4,9 @@
 |---|---|
 | **Product** | DecisionInsights — adjudicator workspace for flagged weekly claims (State of New Hampshire unemployment insurance) |
 | **Document** | Project overview, scope, responsibilities, open questions and glossary |
-| **Version** | 0.2 — Draft |
-| **Change log** | 0.1 (30 Nov 2026): initial draft, written from the PRD v0.1, the Claim File Design Document v1.3, the Frontend Technical Specification v0.1, the Reading Guide and the approved prototype · 0.2 (30 Nov 2026): project owner answered `Q2`, `Q27`, `Q28`, `Q29` (§10.4); working assumptions A10–A12 for `Q1`, `Q30` and the NHES / backend questions; A6 updated; new §10.5 "Questions to send" |
-| **Date** | 30 November 2026 |
+| **Version** | 0.3 — Draft |
+| **Change log** | 0.1 (30 Nov 2026): initial draft, written from the PRD v0.1, the Claim File Design Document v1.3, the Frontend Technical Specification v0.1, the Reading Guide and the approved prototype · 0.2 (30 Nov 2026): project owner answered `Q2`, `Q27`, `Q28`, `Q29` (§10.4); working assumptions A10–A12 for `Q1`, `Q30` and the NHES / backend questions; A6 updated; new §10.5 "Questions to send" · 0.3 (1 Dec 2026): working decisions recorded in §10.4 — page-by-page build and service-level mocks (M3) |
+| **Date** | 1 December 2026 |
 | **Status** | Draft for review |
 | **Owner** | TBD (product owner) |
 | **Related documents** | [02 PRD](02-prd.md) · [03 UI Workflow](03-ui-workflow.md) · [04 Technical Architecture](04-technical-architecture.md) · [05 Component Inventory](05-component-inventory.md) · [06 API Contracts](06-api-contracts.md) · [07 Data Models](07-data-models.md) · [08 Coding Standards](08-coding-standards.md) · [09 Testing Strategy](09-testing-strategy.md) · [10 Development Roadmap](10-development-roadmap.md) · [11 Compliance Mapping](11-compliance-requirements-mapping.md) |
@@ -343,6 +343,8 @@ The claimant is upstream: they file through ClaimInsights and answer reflection 
 | Q27 | The React app is built **in this repository, in `webapp/`**, next to `docs/` and `poc-reference/` (the same layout as ClaimInsights). A later rename or move to `DecisionInsights-Frontend` is possible | Project owner | 30 Nov 2026 | [04 §5](04-technical-architecture.md#5-repository-and-folder-structure); A6; CLAUDE.md |
 | Q28 | **Keep the approved desktop design** (1024 px and up; rail stacks below 1280 px). The WCAG 2.2 1.4.10 Reflow gap (320 CSS px) is recorded as a **documented exception** for the accessibility lead to accept. No narrower layouts are designed | Project owner (acceptance by the accessibility lead pending) | 30 Nov 2026 | `DI-UI-08`; [03 §16](03-ui-workflow.md#16-responsive-behaviour); `CMP-A11Y-09` |
 | Q29 | **Only the header "Skip Questions" with confirmation ships.** The prototype's instant "Proceed without Reflection Questions" button is prototype-only | Project owner | 30 Nov 2026 | `DI-FR-RQ-16`; [03 §9.1](03-ui-workflow.md#91-card-and-question-preview), [§15](03-ui-workflow.md#15-prototype-only-behaviour-and-its-replacement) |
+| — | **Build page by page:** Sign in, Dashboard, then the Claim file section by section. Shared pieces are built inside the first page that needs them (M1 and M2 withdrawn, folded into M3+). Each page is reviewed side by side with the prototype; the next page starts after the project owner's OK | Project owner | 30 Nov 2026 | [10 §2](10-development-roadmap.md#2-milestones-poc-phase) |
+| — | **Mocks:** service-level mocks in the browser and MSW only in tests (the ClaimInsights approach), so no mock code or service worker reaches production. Approved with the page-by-page plan | Project owner | 30 Nov 2026 | [04 §8.2](04-technical-architecture.md#82-location-and-design) |
 
 ### 10.5 Questions to send
 

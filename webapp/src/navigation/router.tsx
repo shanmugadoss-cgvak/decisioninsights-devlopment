@@ -1,16 +1,43 @@
-import { createBrowserRouter } from 'react-router';
-import { SetupStatusPage } from '@/app/SetupStatusPage';
+import { createBrowserRouter, Navigate } from 'react-router';
+import { routes } from '@/constants/routes';
+import { RequireAdjudicator } from './RequireAdjudicator';
 
 /**
- * Route table and guards (docs/04-technical-architecture.md §6).
- *
- * Milestone M0 has a single placeholder route. The documented routes
- * (/login, /dashboard, /claims/:claimId, /claims/:claimId/view, /forbidden)
- * are added, lazy-loaded and guarded from M3 onwards.
+ * Route table and guards (docs/04 §6). Routes are lazy-loaded so each screen is its own
+ * chunk (DI-NFR-01). The Dashboard is a temporary page until milestone M4; the claim file
+ * routes (/claims/:claimId, /claims/:claimId/view) arrive from M5.
  */
-export const router = createBrowserRouter([
+export const routeObjects = [
+  { path: routes.root, element: <Navigate to={routes.dashboard} replace /> },
+  {
+    path: routes.login,
+    lazy: async () => ({
+      Component: (await import('@/features/auth/pages/LoginPage')).LoginPage,
+    }),
+  },
+  {
+    path: routes.forbidden,
+    lazy: async () => ({
+      Component: (await import('@/features/auth/pages/ForbiddenPage')).ForbiddenPage,
+    }),
+  },
+  {
+    element: <RequireAdjudicator />,
+    children: [
+      {
+        path: routes.dashboard,
+        lazy: async () => ({
+          Component: (await import('@/app/DashboardPlaceholderPage')).DashboardPlaceholderPage,
+        }),
+      },
+    ],
+  },
   {
     path: '*',
-    element: <SetupStatusPage />,
+    lazy: async () => ({
+      Component: (await import('@/features/auth/pages/NotFoundPage')).NotFoundPage,
+    }),
   },
-]);
+];
+
+export const router = createBrowserRouter(routeObjects);

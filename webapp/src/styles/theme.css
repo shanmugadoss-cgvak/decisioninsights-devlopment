@@ -1,0 +1,97 @@
+/*
+ * Tailwind theme mapped to the prototype design tokens (adapted from ClaimInsights).
+ *
+ * Source of truth: ./tokens.css, an unmodified copy of poc-reference/css/tokens.css
+ * (docs/05-component-inventory.md §1, DI-UI-02). This file only exposes those tokens
+ * to Tailwind; it adds no new values. Tailwind's defaults are removed so components use
+ * prototype tokens only. Breakpoints follow the desktop-only design (DI-UI-08):
+ * `max-rail:` = below 1280 px (the right rail stacks), `max-compact:` = below 1024 px.
+ */
+@theme inline {
+  --breakpoint-*: initial;
+  --breakpoint-compact: 1024px;
+  --breakpoint-rail: 1280px;
+  --breakpoint-wide: 1440px;
+
+  --animate-backdrop-in: backdrop-in 180ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  --animate-modal-in: modal-in 220ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  --animate-pop-in: pop-in 0.18s cubic-bezier(0.2, 0.9, 0.3, 1.2);
+
+  --color-*: initial;
+  --color-navy-950: var(--navy-950);
+  --color-navy-900: var(--navy-900);
+  --color-navy-800: var(--navy-800);
+  --color-brand-700: var(--brand-700);
+  --color-brand-600: var(--brand-600);
+  --color-brand-500: var(--brand-500);
+  --color-brand-300: var(--brand-300);
+  --color-brand-200: var(--brand-200);
+  --color-brand-100: var(--brand-100);
+  --color-brand-50: var(--brand-50);
+  --color-accent-700: var(--accent-700);
+  --color-accent-600: var(--accent-600);
+  --color-accent-100: var(--accent-100);
+  --color-page: var(--page);
+  --color-page-accent: var(--page-accent);
+  --color-card: var(--card);
+  --color-surface-raised: var(--surface-raised);
+  --color-surface-subtle: var(--surface-subtle);
+  --color-surface-hover: var(--surface-hover);
+  --color-surface-selected: var(--surface-selected);
+  --color-surface-overlay: var(--surface-overlay);
+  --color-text: var(--text);
+  --color-text-soft: var(--text-soft);
+  --color-muted: var(--muted);
+  --color-text-inverse: var(--text-inverse);
+  --color-action-primary-text: var(--action-primary-text);
+  --color-line: var(--line);
+  --color-line-soft: var(--line-soft);
+  --color-line-strong: var(--line-strong);
+  --color-green: var(--green);
+  --color-green-strong: var(--green-strong);
+  --color-green-bg: var(--green-bg);
+  --color-green-line: var(--green-line);
+  --color-red: var(--red);
+  --color-red-strong: var(--red-strong);
+  --color-red-bg: var(--red-bg);
+  --color-red-line: var(--red-line);
+  --color-orange: var(--orange);
+  --color-orange-bg: var(--orange-bg);
+  --color-orange-line: var(--orange-line);
+  --color-info-bg: var(--info-bg);
+
+  --font-*: initial;
+  --font-sans: var(--font);
+  --text-*: initial;
+  --text-xs: var(--font-size-xs);
+  --text-sm: var(--font-size-sm);
+  --text-md: var(--font-size-md);
+  --text-body: var(--font-size-body);
+  --text-lg: var(--font-size-lg);
+  --text-xl: var(--font-size-xl);
+  --text-display: var(--font-size-display);
+  --leading-tight: var(--line-height-tight);
+  --leading-body: var(--line-height-body);
+  --font-weight-medium: var(--weight-medium);
+  --font-weight-semibold: var(--weight-semibold);
+  --font-weight-bold: var(--weight-bold);
+
+  /* The prototype spacing scale is a 4 px grid, so Tailwind's numeric scale maps 1:1. */
+  --spacing: var(--space-1);
+
+  --radius-*: initial;
+  --radius-xs: var(--radius-xs);
+  --radius-sm: var(--radius-sm);
+  --radius-md: var(--radius);
+  --radius-lg: var(--radius-lg);
+  --radius-xl: var(--radius-xl);
+  --radius-pill: var(--radius-pill);
+
+  --shadow-*: initial;
+  --shadow-xs: var(--shadow-xs);
+  --shadow-sm: var(--shadow-sm);
+  --shadow-md: var(--shadow);
+  --shadow-lg: var(--shadow-lg);
+  --shadow-inset-highlight: var(--inset-highlight);
+  --shadow-focus: var(--focus-ring);
+}

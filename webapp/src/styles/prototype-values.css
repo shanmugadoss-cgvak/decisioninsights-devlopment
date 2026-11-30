@@ -1,0 +1,80 @@
+/*
+ * Prototype values hard-coded in poc-reference/css/app-new.css and components.css rather
+ * than defined in tokens.css. Named here so components reference variables only (DI-UI-02);
+ * values are copied unchanged (same values as the ClaimInsights rebuild — identical POC CSS).
+ * Only the values the built pages use are listed; each page adds its own.
+ */
+:root {
+  --pv-backdrop: rgba(15, 23, 42, 0.42);
+  --pv-button-disabled-bg: #e9edf3; /* components.css 20 */
+  --pv-button-disabled-text: #95a0b1; /* components.css 20 */
+  --pv-brand-mark-shadow: 0 7px 18px rgba(1, 12, 38, 0.25), inset 0 1px 0 rgba(255, 255, 255, 0.75);
+  --pv-primary-shadow: 0 1px 2px rgba(7, 26, 61, 0.16), var(--action-primary-highlight);
+  --pv-primary-hover-shadow: 0 7px 16px rgba(11, 43, 93, 0.18), var(--action-primary-highlight);
+  --pv-primary-focus-shadow: var(--focus-ring), 0 7px 16px rgba(11, 43, 93, 0.16);
+  --pv-input-hover-border: #8fa1bc; /* components.css 40 */
+
+  /* Sign in page (app-new.css 305–557) */
+  --pv-login-bg:
+    radial-gradient(circle at 50% 45%, rgba(255, 255, 255, 0.96), transparent 28%),
+    linear-gradient(140deg, #f8fbff 0%, #edf3fc 58%, #f7f9fd 100%);
+  --pv-login-circle-a-fill: radial-gradient(
+    circle at 65% 65%,
+    rgba(119, 148, 222, 0.19),
+    rgba(210, 221, 248, 0.06) 62%
+  );
+  --pv-login-circle-a-border: rgba(91, 121, 197, 0.1);
+  --pv-login-circle-b-fill: radial-gradient(
+    circle at 30% 30%,
+    rgba(65, 103, 194, 0.16),
+    rgba(223, 230, 248, 0.04) 65%
+  );
+  --pv-login-circle-b-border: rgba(91, 121, 197, 0.08);
+  --pv-login-dots: radial-gradient(#829cd9 1.5px, transparent 1.5px);
+  --pv-login-dots-mask: linear-gradient(135deg, #000, transparent 72%);
+  --pv-login-card-border: rgba(190, 201, 224, 0.7);
+  --pv-login-card-bg: rgba(255, 255, 255, 0.95);
+  --pv-login-accent-bar: linear-gradient(90deg, var(--brand-600), #7798df, var(--accent-600));
+  --pv-login-mark-border: rgba(255, 255, 255, 0.3);
+}
+
+@keyframes backdrop-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@keyframes modal-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+@keyframes pop-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* components.css 96: motion off for people who ask for reduced motion (DI-UI-07). */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms;
+    animation-iteration-count: 1;
+    transition-duration: 0.01ms;
+    scroll-behavior: auto;
+  }
+}

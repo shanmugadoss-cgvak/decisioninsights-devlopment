@@ -8,9 +8,11 @@ import { expect, test } from '@playwright/test';
 test.describe('app shell', () => {
   test('loads with a page heading and the document language', async ({ page }) => {
     await page.goto('/');
-    await expect(page.getByRole('heading', { level: 1 })).toHaveText('DecisionInsights');
+    // Signed out: the root sends the visitor to Sign in (docs/04 §6).
+    await expect(page).toHaveURL(/\/login\?returnTo=%2Fdashboard$/);
+    await expect(page.getByRole('heading', { level: 1, name: 'DecisionInsights' })).toBeVisible();
     await expect(page.locator('html')).toHaveAttribute('lang', 'en');
-    await expect(page).toHaveTitle('DecisionInsights');
+    await expect(page).toHaveTitle('Sign in | DecisionInsights');
   });
 
   test('has no WCAG 2.2 AA violations detectable by axe (CMP-A11Y-*)', async ({ page }) => {
@@ -48,6 +50,14 @@ test.describe('app shell', () => {
       return document.fonts.check('700 16px Manrope');
     });
     expect(loaded).toBe(true);
+  });
+
+  test('runs on the mock layer in the development build (docs/04 §8)', async ({ page }) => {
+    await page.goto('/');
+    await expect(page.locator('html')).toHaveAttribute(
+      'data-api-mode',
+      'decisioninsights-mock-layer',
+    );
   });
 
   test('stores nothing in browser storage (FedRAMP SC-28)', async ({ page }) => {

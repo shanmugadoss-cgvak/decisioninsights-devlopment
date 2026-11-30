@@ -21,6 +21,11 @@
     -webkit-font-smoothing: antialiased;
   }
 
+  /* Page scroll lock while a dialog is open (Radix's own lock is blocked by the CSP). */
+  html:has([data-dialog-backdrop]) {
+    overflow: hidden;
+  }
+
   ::selection {
     background: var(--brand-200);
     color: var(--navy-950);

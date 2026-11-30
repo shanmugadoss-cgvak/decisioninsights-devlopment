@@ -1,26 +1,30 @@
 import { describe, expect, it } from 'vitest';
-import { ConfigError, DEFAULT_AGENCY_TIME_ZONE, parseEnv } from './env';
+import { ConfigError, DEFAULT_AGENCY_TIME_ZONE, isMockedResource, parseEnv } from './env';
 
 describe('parseEnv', () => {
-  it('accepts a minimal development configuration', () => {
+  it('defaults to mocks in development', () => {
     expect(parseEnv({ VITE_APP_ENV: 'development' })).toEqual({
       appEnv: 'development',
       apiBaseUrl: '',
       agencyTimeZone: DEFAULT_AGENCY_TIME_ZONE,
+      apiMode: 'mock',
+      mockResources: [],
+      mockScenario: '',
+      mockLatencyMs: 400,
     });
   });
 
-  it('trims values and keeps a valid time zone', () => {
+  it('defaults to the real API outside development and needs its URL', () => {
+    expect(() => parseEnv({ VITE_APP_ENV: 'production' })).toThrow(/VITE_API_BASE_URL/);
     const config = parseEnv({
       VITE_APP_ENV: ' uat ',
       VITE_API_BASE_URL: ' https://api.example.invalid ',
       VITE_AGENCY_TIME_ZONE: ' America/Chicago ',
     });
-    expect(config).toEqual({
-      appEnv: 'uat',
-      apiBaseUrl: 'https://api.example.invalid',
-      agencyTimeZone: 'America/Chicago',
-    });
+    expect(config.appEnv).toBe('uat');
+    expect(config.apiMode).toBe('real');
+    expect(config.apiBaseUrl).toBe('https://api.example.invalid');
+    expect(config.agencyTimeZone).toBe('America/Chicago');
   });
 
   it('rejects a missing or unknown environment', () => {
@@ -39,8 +43,11 @@ describe('parseEnv', () => {
       parseEnv({ VITE_APP_ENV: 'production', VITE_API_BASE_URL: 'http://api.example.invalid' }),
     ).toThrow(/HTTPS/);
     expect(
-      parseEnv({ VITE_APP_ENV: 'development', VITE_API_BASE_URL: 'http://localhost:8000' })
-        .apiBaseUrl,
+      parseEnv({
+        VITE_APP_ENV: 'development',
+        VITE_API_MODE: 'real',
+        VITE_API_BASE_URL: 'http://localhost:8000',
+      }).apiBaseUrl,
     ).toBe('http://localhost:8000');
   });
 
@@ -48,6 +55,72 @@ describe('parseEnv', () => {
     expect(() =>
       parseEnv({ VITE_APP_ENV: 'development', VITE_AGENCY_TIME_ZONE: 'Mars/Olympus' }),
     ).toThrow(/time zone/);
+  });
+
+  it('refuses mocks outside development (FedRAMP CM-7)', () => {
+    expect(() =>
+      parseEnv({
+        VITE_APP_ENV: 'production',
+        VITE_API_MODE: 'mock',
+        VITE_API_BASE_URL: 'https://api.example.invalid',
+      }),
+    ).toThrow(/development/);
+    expect(() =>
+      parseEnv({
+        VITE_APP_ENV: 'uat',
+        VITE_API_MODE: 'real',
+        VITE_API_MOCK_RESOURCES: 'auth',
+        VITE_API_BASE_URL: 'https://api.example.invalid',
+      }),
+    ).toThrow(/development/);
+  });
+
+  it('validates the mock switches', () => {
+    expect(() => parseEnv({ VITE_APP_ENV: 'development', VITE_API_MODE: 'fake' })).toThrow(
+      /VITE_API_MODE/,
+    );
+    expect(() =>
+      parseEnv({
+        VITE_APP_ENV: 'development',
+        VITE_API_MODE: 'real',
+        VITE_API_MOCK_RESOURCES: 'auth,unknown',
+      }),
+    ).toThrow(/VITE_API_MOCK_RESOURCES/);
+    expect(() =>
+      parseEnv({
+        VITE_APP_ENV: 'development',
+        VITE_API_MODE: 'mock',
+        VITE_API_MOCK_RESOURCES: 'auth',
+      }),
+    ).toThrow(/only when VITE_API_MODE is real/);
+    expect(() => parseEnv({ VITE_APP_ENV: 'development', VITE_MOCK_LATENCY_MS: '-1' })).toThrow(
+      /VITE_MOCK_LATENCY_MS/,
+    );
+  });
+
+  it('keeps the scenario only when mocks are used', () => {
+    expect(
+      parseEnv({ VITE_APP_ENV: 'development', VITE_MOCK_SCENARIO: 'sign-in-fails' }).mockScenario,
+    ).toBe('sign-in-fails');
+    expect(
+      parseEnv({
+        VITE_APP_ENV: 'development',
+        VITE_API_MODE: 'real',
+        VITE_API_BASE_URL: 'http://localhost:8000',
+        VITE_MOCK_SCENARIO: 'sign-in-fails',
+      }).mockScenario,
+    ).toBe('');
+  });
+
+  it('tells which resources are mocked', () => {
+    const mock = parseEnv({ VITE_APP_ENV: 'development' });
+    expect(isMockedResource(mock, 'auth')).toBe(true);
+    const mixed = parseEnv({
+      VITE_APP_ENV: 'development',
+      VITE_API_MODE: 'real',
+      VITE_API_MOCK_RESOURCES: 'auth',
+    });
+    expect(isMockedResource(mixed, 'auth')).toBe(true);
   });
 
   it('returns a frozen object', () => {

@@ -4,9 +4,9 @@
 |---|---|
 | **Product** | DecisionInsights — adjudicator workspace for flagged weekly claims |
 | **Document** | Design tokens, reusable components, feature components, icon map, prototype-to-React parity map |
-| **Version** | 0.1 — Draft |
-| **Change log** | 0.1 (30 Nov 2026): initial draft |
-| **Date** | 30 November 2026 |
+| **Version** | 0.2 — Draft |
+| **Change log** | 0.1 (30 Nov 2026): initial draft · 0.2 (1 Dec 2026): the claim-file token port moves from M1 (withdrawn) to M5, under the page-by-page order |
+| **Date** | 1 December 2026 |
 | **Status** | Draft for review |
 | **Based on** | Prototype `css/tokens.css`, `css/components.css`, `css/app-new.css`, `css/ai-analysis-brief.css`, pages and scripts; PRD §7 and Appendix A; Spec §3.1 |
 | **Related documents** | [03 UI Workflow](03-ui-workflow.md) · [04 Technical Architecture](04-technical-architecture.md) · [08 Coding Standards](08-coding-standards.md) |
@@ -50,7 +50,7 @@
   - violet AI: #7c3aed, #f5f3ff
   - the issue colours (Able blue, Available green, Work Refusal amber, as `--ev-able`, `--ev-avail`, `--ev-refusal`)
 - Many of these are inline `style=` values.
-- `DI-UI-02` names `app-new.css` and `ai-analysis-brief.css` as token sources, so these become **named tokens** (for example `--issue-able`, `--ai`, `--ok`, `--warn`, `--bad`) during the M1 token port. The names are Proposed and the values Confirmed from the CSS.
+- `DI-UI-02` names `app-new.css` and `ai-analysis-brief.css` as token sources, so these become **named tokens** (for example `--issue-able`, `--ai`, `--ok`, `--warn`, `--bad`) during the token port for the claim file (M5; M1 was withdrawn in the page-by-page order, [10 §2](10-development-roadmap.md#2-milestones-poc-phase)). The names are Proposed and the values Confirmed from the CSS.
 
 ### 1.2 Typography
 

@@ -30,7 +30,7 @@ Show, with evidence, that a feature matches the prototype and `docs/03`, meets i
 
    Only Chromium is installed until M11.
 
-3. **Unit and component tests** (Vitest, RTL, MSW):
+3. **Unit and component tests** (Vitest, RTL; MSW for the real API modules, the mock services for components):
    - Query by role and name.
    - Cover every state: skeleton, empty, error with Retry, offline, locked, submitted or read-only.
    - Unit-test the rules in `docs/09` §1:

@@ -78,7 +78,13 @@ export default defineConfig([
     // Architecture boundaries (docs/08 §3, §6): only api/ talks to the network, and the
     // mock layer is wired in by main.tsx only (never imported by application code).
     files: ['src/**/*.{ts,tsx}'],
-    ignores: ['src/api/**', 'src/mocks/**', 'src/main.tsx', 'src/**/*.test.{ts,tsx}'],
+    ignores: [
+      'src/api/**',
+      'src/mocks/**',
+      'src/main.tsx',
+      'src/**/*.test.{ts,tsx}',
+      'src/test/**',
+    ],
     rules: {
       'no-restricted-imports': [
         'error',

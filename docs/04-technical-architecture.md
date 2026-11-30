@@ -4,8 +4,8 @@
 |---|---|
 | **Product** | DecisionInsights — adjudicator workspace for flagged weekly claims |
 | **Document** | Frontend architecture, frontend / backend responsibilities, state and polling, mock strategy, authentication, security, accessibility and configuration |
-| **Version** | 0.3 — Draft |
-| **Change log** | 0.1 (30 Nov 2026): initial draft · 0.2 (30 Nov 2026): repository decided — the app is in `webapp/` in this repository (`Q27`); mock data rule per A11 · 0.3 (30 Nov 2026): M0 project setup — pinned versions (§4.4), environment variables (§13) |
+| **Version** | 0.4 — Draft |
+| **Change log** | 0.1 (30 Nov 2026): initial draft · 0.2 (30 Nov 2026): repository decided — the app is in `webapp/` in this repository (`Q27`); mock data rule per A11 · 0.3 (30 Nov 2026): M0 project setup — pinned versions (§4.4), environment variables (§13) · 0.4 (1 Dec 2026): M3 Sign in built — service-level mocks in the browser and MSW in tests (§8), mock switches in use (§8.3, §13), sign-in behaviour as built (§9), packages added (§4.4) |
 | **Date** | 30 November 2026 |
 | **Status** | Draft for review — **technical lead review required** |
 | **Based on** | PRD v0.1 §8–§9; Frontend Technical Specification v0.1 §2–§6 (where the PRD does not supersede it); Reading Guide (system and data sources) |
@@ -141,13 +141,15 @@ Agency identity provider ── OIDC SSO with MFA at MVP (JWT login against the 
 | Runtime (installed at M0) | react, react-dom 19.3.1 · react-router 7.18.5 · i18next 27.1.1 · react-i18next 18.0.1 · @fontsource/manrope 5.3.0 · clsx 2.1.1 · tailwind-merge 3.7.0 |
 | Build and quality | typescript 5.9.3 · vite 7.3.8 · @vitejs/plugin-react 5.2.0 · tailwindcss, @tailwindcss/vite 4.3.5 · eslint, @eslint/js 9.39.5 · typescript-eslint 8.72.2 · eslint-plugin-jsx-a11y 6.10.2 · eslint-plugin-react-hooks 7.1.1 · prettier 3.10.0 (+ prettier-plugin-tailwindcss 0.8.1) · husky 9.1.7 · lint-staged 17.6.0 |
 | Tests | vitest, @vitest/coverage-v8 4.1.12 · jsdom 31.0.0 · @testing-library/react 16.3.3, /dom 10.4.2, /jest-dom 7.0.1, /user-event 14.6.9 · axe-core, @axe-core/playwright 4.14.0 · @playwright/test 1.65.0 (with an npm override that keeps `playwright-core` at 1.65.0, as in ClaimInsights) |
-| Added in their milestone, at the ClaimInsights versions | @tanstack/react-query 5.107.1 · axios 1.21.1 · zod 4.6.7 · react-hook-form 7.92.0 (+ @hookform/resolvers 5.9.2) · Radix primitives · lucide-react 1.72.0 · msw 2.15.0 |
+| Added at M3 (Sign in), at the ClaimInsights versions | axios 1.21.1 · zod 4.6.7 · react-hook-form 7.92.0 (+ @hookform/resolvers 5.9.2) · @radix-ui/react-dialog 1.3.1 · lucide-react 1.72.0 · msw 2.15.0 (development dependency; tests only) |
+| Added in their milestone, at the ClaimInsights versions | @tanstack/react-query 5.107.1 · further Radix primitives |
 | DecisionInsights-only, versions chosen when added | react-pdf, sonner, date-fns + @date-fns/tz, Zustand (if used), lodash-es |
 
 **Differences and notes for the technical lead (Proposed):**
 - **Font package:** `@fontsource/manrope` (static 400–800, as ClaimInsights) instead of `@fontsource-variable/manrope` named in `DI-UI-04`. It renders the same weights from local files.
 - **Audit:** `npm audit` reports one **moderate** advisory (minimatch, GHSA-g3hv-75wg-m249) through `typescript-eslint` 8.72.2. It is lint tooling only and never ships. The fix is `typescript-eslint` 8.74.0, a minor upgrade; it should be agreed for **both** apps so they stay on one baseline.
 - **ESLint 9.39.5** is reported as no longer supported upstream (the same version as ClaimInsights).
+- **Bundle size (M3):** the main JavaScript chunk is about 590 kB minified (190 kB compressed), which triggers Vite's 500 kB warning. Sign in loads about 215 kB compressed in total (main chunk, sign-in chunk and styles), within the 250 KB budget for the initial route ([09 §8](09-testing-strategy.md#8-performance-testing)). The budget is re-measured as each page is added and enforced at M11.
 
 The CSP compatibility of each runtime package (for example sonner and react-pdf) is checked when it is added.
 
@@ -285,24 +287,32 @@ Every area also has an **error state with Retry and the request ID**. One failed
 4. **Scenarios** cover the golden path and every negative path ([09 §4](09-testing-strategy.md#4-scenarios)).
 5. **No mock code in production** (FedRAMP CM-7): app code never imports `mocks/`, and the production build is checked.
 
-### 8.2 Location
+### 8.2 Location and design
+
+**Design (approved with the page-by-page plan, 30 Nov 2026; replaces MSW in the browser):** the browser uses **service-level mocks**, and **MSW is used only in tests**. This is the ClaimInsights approach. It keeps `mockServiceWorker.js` and all mock code out of production builds (FedRAMP CM-7).
+
+- Screens call `api.<resource>.<operation>()` (`webapp/src/api/index.ts`). Each resource has a real implementation (axios, zod, mappers) and a mock implementation with the same interface. At start-up the app installs real or mock services per resource.
+- **Unit tests of the real API modules** run them against MSW (`setupServer`), so the HTTP contract, the 401 refresh and the error mapping are tested exactly as they run against the Python API.
+- Component and E2E tests use the mock services.
 
 `webapp/src/mocks/`:
-- `handlers/`: MSW handlers per resource
-- `server/`: the in-memory state, clock and scenarios
-- `fixtures/`: PROVISIONAL and PLACEHOLDER data
+- `services/`: the mock implementation per resource (an in-memory mock "server")
+- `scenario.ts`, `simulate.ts`: scenarios and simulated latency and errors
+- `fixtures/provisional/`, `fixtures/placeholder/`: PROVISIONAL and PLACEHOLDER data
+- `dev/`: development-only controls (the Demo accounts panel)
 
-The mocks are started from `main.tsx` only in development and test builds.
+`main.tsx` loads `mocks/` with a dynamic import only when a resource is mocked, which is allowed only in development. The production build is checked for the markers `decisioninsights-mock-layer` and `decisioninsights-dev-demo-accounts` (`npm run check:no-mocks`).
 
 ### 8.3 Switching from mocks to the Python API
 
-*(PRD §8.5: "MSW handlers fill in only for endpoints not yet delivered, and for tests; a flag per resource switches mock → real". The variable names below are Proposed.)*
+*(PRD §8.5: "MSW handlers fill in only for endpoints not yet delivered, and for tests; a flag per resource switches mock → real". The variable names below are in use since M3; they stay Proposed until the technical lead confirms them.)*
 
 | Setting | Values | Purpose |
 |---|---|---|
-| `VITE_API_MODE` | `mock` · `real` | Default for all resources |
+| `VITE_API_MODE` | `mock` · `real` | Default for all resources. Default value: `mock` in development, `real` everywhere else; `mock` is refused outside development |
 | `VITE_API_MOCK_RESOURCES` | e.g. `analysis,history,reflection` | In `real` mode, the resources still mocked (development only) |
-| `VITE_MOCK_SCENARIO` | e.g. `golden`, `deadline-expired`, `call-limit`, `locked-409`, `stale-412` | Scenario for the mock server |
+| `VITE_MOCK_SCENARIO` | empty (default) or a named scenario; at M3: `slow`, `offline`, `sign-in-fails`, `sign-in-locked`, `sign-in-rate-limited`. Later pages add theirs, e.g. `deadline-expired`, `call-limit`, `locked-409`, `stale-412` | Scenario for the mock server |
+| `VITE_MOCK_LATENCY_MS` | milliseconds, default 400 | Simulated network delay for mocked calls (added at M3) |
 
 Switching a resource changes only its module and mapper (`api/<resource>.ts`), never the screens.
 
@@ -315,9 +325,11 @@ Switching a resource changes only its module and mapper (`api/<resource>.ts`), n
 | Login | `POST /auth/login` returns a short-lived JWT access token (proposed 15 minutes) and the user with roles |
 | Storage | Access token **in memory only**; refresh token in an `HttpOnly; Secure; SameSite=Strict` cookie scoped to the auth path |
 | Requests | An axios interceptor adds `Authorization: Bearer <token>` |
-| 401 | One silent refresh (`POST /auth/refresh`) and replay; if that fails → `/login?returnTo=…` |
-| Idle | Warning at 15 minutes of inactivity with Stay signed in; sign-out if ignored (`Q3`) |
-| Sign out | `POST /auth/logout`; clear the header, query cache and per-claim state; → `/login` |
+| 401 | One silent refresh (`POST /auth/refresh`) and replay; never for `/auth/*` calls; if that fails → `/login?returnTo=…`. *As built at M3: refresh and replay are in the HTTP client; the sign-out when the refresh fails is wired with the first data screen (M4), because no data is loaded before then.* |
+| Idle | Warning at 15 minutes of inactivity with Stay signed in; sign-out if ignored, 2 minutes later (`Q3`; both times Proposed). An idle sign-out returns to `/login?returnTo=…`, so the adjudicator can come back to the same page |
+| Sign out | `POST /auth/logout`; clear the header, query cache and per-claim state; → plain `/login` (no `returnTo`, because the user chose to leave) |
+| Restore | On load, the app tries `POST /auth/refresh` (the HttpOnly cookie) and then `GET /me`. **In mock mode a page reload signs out**, because the mock session lives in memory and there is no cookie; the real API restores the session |
+| Role | Only users with the `adjudicator` role get in; others see `/forbidden` with Sign Out (`DI-FR-LG-03`). The API shapes are PROVISIONAL ([06 §8](06-api-contracts.md#8-gaps-for-the-backend-developer), G2) |
 | MVP | Agency OIDC (Authorization Code + PKCE, MFA, `oidc-client-ts`) replaces the login form behind the same `AuthProvider` interface (Spec §4.1); tokens in memory (`InMemoryWebStorage`); RP-initiated logout to `/signed-out` |
 
 ## 10. Security architecture
@@ -390,9 +402,9 @@ Switching a resource changes only its module and mapper (`api/<resource>.ts`), n
 | `VITE_OIDC_AUTHORITY`, `VITE_OIDC_CLIENT_ID`, `VITE_OIDC_SCOPE` | SSO configuration (MVP) |
 | `VITE_AGENCY_TIME_ZONE` | e.g. `America/New_York` |
 | `VITE_APP_ENV` | `development` / `uat` / `production` (the Demo accounts panel only in `development`) |
-| `VITE_API_MODE`, `VITE_API_MOCK_RESOURCES`, `VITE_MOCK_SCENARIO` | Mock switching (Proposed, §8.3) |
+| `VITE_API_MODE`, `VITE_API_MOCK_RESOURCES`, `VITE_MOCK_SCENARIO`, `VITE_MOCK_LATENCY_MS` | Mock switching (names Proposed, §8.3) |
 
-- **In the app since M0:** `VITE_APP_ENV`, `VITE_API_BASE_URL` (HTTPS outside development) and `VITE_AGENCY_TIME_ZONE` (default America/New_York). They are validated at start-up by `webapp/src/config/env.ts` and documented in `webapp/.env.example`. The mock switches arrive in M2; OIDC at MVP.
+- **In the app since M0:** `VITE_APP_ENV`, `VITE_API_BASE_URL` (HTTPS outside development) and `VITE_AGENCY_TIME_ZONE` (default America/New_York). They are validated at start-up by `webapp/src/config/env.ts` and documented in `webapp/.env.example`. The mock switches arrived with Sign in (M3) and are validated by the same file; OIDC at MVP.
 - **Environments:** Local (MSW or the dev BFF, with a mock IdP), Development, UAT, Production.
 - **Build output:** a static SPA (`dist/`) on any static host or CDN that serves `index.html` for unknown paths and sets the §10.2 headers.
 

@@ -4,9 +4,9 @@
 |---|---|
 | **Product** | DecisionInsights — adjudicator workspace for flagged weekly claims |
 | **Document** | Frontend ↔ Python adjudicator API (BFF): endpoints, conventions, errors, InsightPackage mapping, mocks and gaps |
-| **Version** | 0.1 — Draft |
-| **Change log** | 0.1 (30 Nov 2026): initial draft |
-| **Date** | 30 November 2026 |
+| **Version** | 0.2 — Draft |
+| **Change log** | 0.1 (30 Nov 2026): initial draft · 0.2 (1 Dec 2026): M3 Sign in — the auth shapes the app now uses are listed (§4.1), still PROVISIONAL under G2; mocks are service-level in the browser and MSW in tests (§9) |
+| **Date** | 1 December 2026 |
 | **Status** | Draft for review — **backend developer review required** |
 | **Based on** | Frontend Technical Specification v0.1 §5; PRD v0.1 §8.5 and §11; Reading Guide (backend design and "Differs from our design" items) |
 | **Related documents** | [04 Technical Architecture](04-technical-architecture.md) · [07 Data Models](07-data-models.md) · [09 Testing Strategy](09-testing-strategy.md) |
@@ -91,6 +91,17 @@ Request and response types are in [07](07-data-models.md).
 | `POST /auth/refresh` | refresh cookie | 200 `{ accessToken }` | Proposed |
 | `POST /auth/logout` | — | 204 | Proposed |
 | `GET /me` | — | 200 `Adjudicator` | Spec §5.3 — name, initials, email, roles, time zone |
+
+**Shapes in use since M3 — PROVISIONAL (G2, not confirmed by the backend).** Defined once in `webapp/src/types/api/auth.ts`; the mapper in `webapp/src/api/mappers/auth.ts` absorbs any rename. Base path `/api/v1/adjudicator`.
+
+| Call | Body sent / received (snake_case, as the PRD DTO convention) |
+|---|---|
+| `POST /auth/login` | Sends `{ email, password }` (no other fields). Receives `{ access_token, user }` |
+| `POST /auth/refresh` | Sends nothing (the HttpOnly cookie). Receives `{ access_token }` |
+| `POST /auth/logout` | Sends nothing. Any 2xx |
+| `GET /me` | Receives `{ id, name, initials, email, roles[], time_zone }`. Only `roles` containing `adjudicator` gets in |
+
+Cookies are sent only on `/auth/*` calls (`withCredentials`). A 401 on any other call triggers one refresh and one retry; `/auth/*` calls never refresh.
 
 ### 4.2 Queue (Dashboard — DEV)
 
@@ -257,6 +268,7 @@ The Reading Guide also proposes designs **G1–G11** for parts no one had design
 *(Strategy: [04 §8](04-technical-architecture.md#8-mock-strategy).)*
 
 - Every mock follows §4 and the types in [07](07-data-models.md).
+- **Since M3:** the browser uses service-level mocks with the same interface as the real modules, and MSW is used only in tests of the real modules ([04 §8.2](04-technical-architecture.md#82-location-and-design)). The first mocked resource is `auth`.
 - Fixtures for documented shapes start with `// PROVISIONAL — shape not confirmed by backend (Spec §5 / PRD §8.5)`. Those with no documented shape (§8 G4–G9) are marked `PLACEHOLDER`.
 - The mock server reproduces the server-side rules: the reflection status machine, deadlines, attempt limit, auto-close, lock, draft versions (`ETag` / 412), submit validation (422) and idempotent Complete (409 on repeat).
 - **Fixture data:**

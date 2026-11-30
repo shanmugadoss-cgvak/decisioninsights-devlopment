@@ -7,7 +7,8 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 This repo holds the **DecisionInsights adjudicator frontend** (React), its documentation and the approved prototype.
 
 - **The app is in `webapp/`** (`Q27`, decided 30 Nov 2026).
-- **Milestone M0 (project setup) is done.** The app has one temporary placeholder page; the real screens are built milestone by milestone (`docs/10`).
+- **The app is built page by page** (`docs/10` §2): Sign in (M3) → Dashboard (M4) → the Claim file section by section (M5–M10). Shared pieces are built inside the first page that needs them (M1 and M2 were withdrawn). After each page: all checks, a side-by-side review with the prototype, a commit on its own branch, and the **project owner's OK before the next page** and before merging into `main`.
+- **Status:** M0 is done. M3 Sign in is built and awaiting review; `/dashboard` is a temporary page until M4.
 - Project-owner decisions and working assumptions are logged in `docs/01` §10.4 and §9.1. The questions still waiting on NHES, the backend developer and the security team are listed in `docs/01` §10.5.
 
 The repository contains:
@@ -42,7 +43,7 @@ The app is in `webapp/` (Node 24, see `.nvmrc`). Run commands from `webapp/`. Pa
 | Task | Command |
 |---|---|
 | Install | `npm install` (then `npx playwright install chromium` once for E2E; Firefox / WebKit from M11) |
-| Dev server | `npm run dev` (needs `VITE_APP_ENV`: copy `.env.example` to `.env.local`, which Git ignores) |
+| Dev server | `npm run dev` (needs `VITE_APP_ENV`: copy `.env.example` to `.env.local`, which Git ignores). Runs on the in-browser mocks by default; switches `VITE_API_MODE`, `VITE_API_MOCK_RESOURCES`, `VITE_MOCK_SCENARIO`, `VITE_MOCK_LATENCY_MS` are explained in `.env.example` (`docs/04` §8.3). In mock mode a page reload signs out |
 | Build · preview | `npm run build` · `npm run preview` (preview applies the `docs/04` §10.2 security headers) |
 | Type-check · lint · format | `npm run typecheck` · `npm run lint` · `npm run format:check` (`npm run format` to fix) |
 | Unit and component tests | `npm test` · single file: `npx vitest run src/path/File.test.tsx` · coverage: `npm run test:coverage` |
@@ -169,7 +170,7 @@ Other references:
   - One `api/` module per resource.
   - zod schemas plus mappers convert snake_case to camelCase, so backend renames touch one file.
   - Request bodies are built from schemas; the API rejects unknown fields.
-  - MSW fills in only for endpoints that aren't ready yet.
+  - Mocks fill in only for endpoints that aren't ready yet: **service-level mocks** in the browser (screens call `api.<resource>.<operation>()`; the mock and real modules share one interface), and **MSW only in tests** of the real modules (`docs/04` §8.2). App code never imports `mocks/`; `main.tsx` loads them only in development.
   - Endpoint contract: tech spec §5 and PRD §8.5.
 - **Auth:** JWT now.
   - Access token in memory only; refresh token in an HttpOnly cookie.
@@ -194,6 +195,6 @@ Project skills in `.claude/skills/` mirror the ClaimInsights set. They point to 
 | `ui-preservation` | Building or reviewing look and behaviour; mapping prototype CSS to tokens; WCAG conflicts (report, don't silently change) |
 | `react-development` | Implementing an approved feature, route, hook or app setup (not before development is approved; never the backend) |
 | `component-development` | Creating or refactoring a reusable, accessible component |
-| `api-mock-development` | API modules, zod schemas, mappers, MSW mocks and fixtures; recording backend gaps (never invent endpoints) |
+| `api-mock-development` | API modules, zod schemas, mappers, mock services, fixtures and MSW tests; recording backend gaps (never invent endpoints) |
 | `testing-and-validation` | Verifying a feature: static checks, unit/component, E2E, visual parity, axe, security (never fake results) |
 | `documentation-maintenance` | After an approved decision or answered question: update docs 01–11, CLAUDE.md and the skills together (version bump, change log, stable IDs); never edit the original sources or `poc-reference/` |

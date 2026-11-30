@@ -4,9 +4,9 @@
 |---|---|
 | **Product** | DecisionInsights — adjudicator workspace for flagged weekly claims (frontend) |
 | **Document** | How the frontend is tested: levels, tools, scenarios, accessibility, security, visual parity, traceability, UAT |
-| **Version** | 0.3 — Draft |
-| **Change log** | 0.1 (30 Nov 2026): initial draft · 0.2 (30 Nov 2026): test data per A11 and new edge path N24 (`date-anomaly`); reflow tested as a documented exception (`Q28`, answered) · 0.3 (30 Nov 2026): M0 project setup — actual commands; Chromium only until M11 |
-| **Date** | 30 November 2026 |
+| **Version** | 0.4 — Draft |
+| **Change log** | 0.1 (30 Nov 2026): initial draft · 0.2 (30 Nov 2026): test data per A11 and new edge path N24 (`date-anomaly`); reflow tested as a documented exception (`Q28`, answered) · 0.3 (30 Nov 2026): M0 project setup — actual commands; Chromium only until M11 · 0.4 (1 Dec 2026): M3 Sign in — tests as built (§9.1), mocks in tests (§2), layout parity check (§6) |
+| **Date** | 1 December 2026 |
 | **Status** | Draft for review |
 | **Based on** | Frontend Technical Specification v0.1 §6.4; PRD v0.1 §9, §14 |
 | **Related documents** | [02 PRD](02-prd.md) · [03 UI Workflow](03-ui-workflow.md) · [08 Coding Standards](08-coding-standards.md) · [10 Development Roadmap](10-development-roadmap.md) · [11 Compliance Mapping](11-compliance-requirements-mapping.md) |
@@ -50,13 +50,13 @@
 - Only **Chromium** is installed and configured (desktop, 1440×900) until M11.
 - Firefox and WebKit join the matrix at M11 (§11.4).
 
-**Coverage note:** the 80% threshold is configured in `webapp/vite.config.ts`. It starts to apply once `features/` and `api/` contain code (M1–M2); at M0 they are empty.
+**Coverage note:** the 80% threshold is configured in `webapp/vite.config.ts`. It applies since M3, when `features/` and `api/` got their first code (at M3: 95.7% of lines).
 
 ## 2. Testing against mocks and the real API
 
 | Stage | API | Purpose |
 |---|---|---|
-| Development and CI | MSW mock server ([04 §8](04-technical-architecture.md#8-mock-strategy)) | Every scenario, deterministic clock |
+| Development and CI | Service-level mocks in the browser and in component / E2E tests; MSW for the unit tests of the real API modules ([04 §8.2](04-technical-architecture.md#82-location-and-design)) | Every scenario, deterministic clock |
 | Integration (per resource, as delivered) | Python BFF, development environment | Contract checks: zod validation of real responses; the golden path |
 | UAT | UAT environment, real IdP at MVP | Acceptance (§10) |
 
@@ -149,6 +149,7 @@ The mock server owns the reflection status, deadlines, attempt limit, auto-close
   - history drawer and filters
   - the dashboard default / drawer / filters / pinned / tab and sort
 - Differences are **reported**; baselines are never updated to hide them without approval.
+- **Sign in (M3):** `e2e/sign-in.spec.ts` opens the prototype `login.html` and the React page at 1440 px and checks that the card, fields, Sign in button and Demo accounts panel are within 4 px of each other; both screenshots are attached to the report. The brand text differs by decision (`Q2`). 1280 and 1024 px are checked by eye in the page review.
 
 ## 7. Security testing
 
@@ -184,6 +185,25 @@ Every test names its requirement IDs in the test title, for example `[DI-FR-RQ-0
 | `DI-CMP-*` | — | — | §11–§13 |
 
 A full traceability table (requirement → test file) is generated from the test titles at `M11` (Proposed).
+
+### 9.1 Tests as built
+
+**M3 Sign in (1 Dec 2026)** — all in `webapp/`:
+
+| Level | File | Covers |
+|---|---|---|
+| Unit | `src/config/env.test.ts` | Settings validation; HTTPS outside development; mocks refused outside development (`CMP-FED-CM-7`) |
+| Unit | `src/api/errors.test.ts` | Status → error kind; safe messages; no echo of submitted values (`SI-11`) |
+| Unit (MSW) | `src/api/auth.test.ts` | Login, restore, sign-out against the PROVISIONAL contract; one refresh and replay on 401; never for `/auth/*` (N4 in part, `IA-11`) |
+| Unit | `src/navigation/returnTo.test.ts` | Open-redirect-safe `returnTo` |
+| Unit | `src/mocks/services/auth.mock.test.ts` | Mock auth server and scenarios |
+| Unit | `src/app/auth/useIdleTimeout.test.tsx` | Idle warning, countdown, timeout (N5) |
+| Component (+ axe) | `src/features/auth/pages/LoginPage.test.tsx` | Page, validation, show / hide password, sign-in, `returnTo`, 401 / 423 / 429 (N1, N2), no adjudicator role (N3), Demo accounts, sign-out, route guard, not found, access denied |
+| Component (+ axe) | `src/app/auth/IdleTimeout.test.tsx` | Idle dialog: focus on Stay signed in, stay, sign out (N5) |
+| E2E (+ axe) | `e2e/sign-in.spec.ts` | Sign in → Dashboard → Sign Out, Back shows nothing; wrong password; access denied; `returnTo`; axe; nothing in browser storage; layout parity (§6) |
+| E2E | `e2e/app-shell.spec.ts` | Root → sign in; CSP; no third-party requests; bundled font; storage empty; mock layer in the development build |
+
+**Not yet covered:** N4's sign-out after a failed refresh (comes with the first data screen, M4); visual parity at 1280 and 1024 px is by eye.
 
 ## 10. User acceptance testing (UAT) and sign-off
 

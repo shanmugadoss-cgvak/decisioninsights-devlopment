@@ -1,6 +1,6 @@
 ---
 name: api-mock-development
-description: Build the centralized DecisionInsights API layer (one axios client, interceptors, per-resource modules, zod schemas, DTO-to-UI mappers, error normaliser) and the MSW mock server and fixtures, matching docs/06 (API contracts) and docs/07 (data models) so each resource can switch from mock to the real Python BFF without UI changes, using only fictional data. Use when adding or changing an API module, schema, mapper, mock handler or fixture, switching a resource to real, or recording a backend gap. Never invents endpoints or fields.
+description: Build the centralized DecisionInsights API layer (one axios client, interceptors, per-resource modules, zod schemas, DTO-to-UI mappers, error normaliser) and the service-level mock layer and fixtures (MSW in tests), matching docs/06 (API contracts) and docs/07 (data models) so each resource can switch from mock to the real Python BFF without UI changes, using only fictional data. Use when adding or changing an API module, schema, mapper, mock service or fixture, switching a resource to real, or recording a backend gap. Never invents endpoints or fields.
 argument-hint: "[resource, e.g. queue, claim, flags, reflection, decision, history]"
 ---
 
@@ -12,7 +12,7 @@ Provide one central, typed and validated API layer, backed by mocks that behave 
 
 ## When to use
 
-- When creating or changing `api/*.ts`, `types/` schemas, mappers or `mocks/` handlers, server state and fixtures.
+- When creating or changing `api/*.ts`, `types/` schemas, mappers or `mocks/` services, server state and fixtures.
 - When the backend delivers or changes an endpoint and a resource moves from mock to real (milestone M12).
 - When the UI needs data that no documented contract provides.
 
@@ -41,7 +41,8 @@ Provide one central, typed and validated API layer, backed by mocks that behave 
    - **Claimant data:** only `ssnLast4`; the claimant-name filter never appears in browser URLs.
 
 4. **Write the mocks** in `mocks/` (`docs/04` §8.2):
-   - `handlers/` (MSW), `server/` (in-memory state and controllable clock) and `fixtures/`.
+   - **Design (since M3):** screens call `api.<resource>.<operation>()` (`api/index.ts`). Each resource has a real module and a mock service with the **same interface**; `createMockServices` installs the mocks per resource. MSW is used **only in tests**, to test the real modules over HTTP (`setupServer`).
+   - `services/<resource>.mock.ts` (the in-memory mock "server"), `scenario.ts` and `simulate.ts` (scenarios, latency, `mockHttpError`), `fixtures/provisional/` and `fixtures/placeholder/`, `dev/` (development-only controls such as the Demo accounts panel). A controllable clock is added with the first time-based rules (M9).
    - **The mock server owns the rules:**
      - the reflection status machine
      - `deadlineAt` and `callWindowEndsAt`
@@ -54,7 +55,7 @@ Provide one central, typed and validated API layer, backed by mocks that behave 
 
      **Never fake these in the UI.**
    - **Fixture labels:** documented shapes start with `// PROVISIONAL — shape not confirmed by backend (docs/06 §4)`. Shapes behind gaps G4–G9 are marked `PLACEHOLDER`.
-   - **Scenarios** cover the golden path and N1–N24 in `docs/09` §4. The switch settings are `VITE_API_MODE`, `VITE_API_MOCK_RESOURCES` and `VITE_MOCK_SCENARIO` (names Proposed, `docs/04` §8.3).
+   - **Scenarios** cover the golden path and N1–N24 in `docs/09` §4. The switch settings are `VITE_API_MODE`, `VITE_API_MOCK_RESOURCES`, `VITE_MOCK_SCENARIO` and `VITE_MOCK_LATENCY_MS` (names Proposed, `docs/04` §8.3). Add each new scenario name to `mocks/scenario.ts` and `.env.example`.
 
 5. **Keep data fictional** (`docs/09` §3):
    - The Paul Nader claim and the 8 queue claimants, with prototype wording.
@@ -62,7 +63,7 @@ Provide one central, typed and validated API layer, backed by mocks that behave 
    - **Dates relative to today** (`R9`).
    - Obviously fake IDs, masked SSNs and `example.com` addresses. Never real PII, credentials or tokens.
 
-6. **Keep mocks out of production.** App code never imports `mocks/`. Mocks load only in development and test builds, and a build check proves their absence (`CMP-FED-CM-7`).
+6. **Keep mocks out of production.** App code never imports `mocks/` (lint rule; only `main.tsx`, tests and `src/test/` may). `main.tsx` loads them with a dynamic import only when a resource is mocked, which `config/env.ts` allows only in development. `npm run check:no-mocks` proves their absence from a production build (`CMP-FED-CM-7`).
 
 7. **Contract checks.** Validate real responses with the same schemas in development builds, and log mismatches without PII.
 

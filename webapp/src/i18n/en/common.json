@@ -1,10 +1,68 @@
 {
   "app": {
-    "name": "DecisionInsights",
-    "setup": {
-      "title": "DecisionInsights",
-      "subtitle": "Project setup (milestone M0)",
-      "body": "The project is set up. Screens are added milestone by milestone, starting with the design building blocks in M1."
+    "name": "DecisionInsights"
+  },
+  "auth": {
+    "pageTitle": "Sign in | DecisionInsights",
+    "brandStart": "Decision",
+    "brandAccent": "Insights",
+    "tagline": "Sign in to continue to your workspace",
+    "email": "Email address",
+    "password": "Password",
+    "showPassword": "Show password",
+    "hidePassword": "Hide password",
+    "submit": "Sign in",
+    "securityNote": "Secure prototype access",
+    "demo": {
+      "title": "Demo accounts",
+      "claimant": "Claimant",
+      "adjudicator": "Adjudicator"
+    },
+    "errors": {
+      "emailRequired": "Enter your email address.",
+      "emailInvalid": "Enter a valid email address.",
+      "passwordRequired": "Enter your password.",
+      "incorrect": "Your email or password is incorrect."
     }
+  },
+  "idle": {
+    "title": "Are you still there?",
+    "body": "For your security, you will be signed out in {{time}} because there has been no activity.",
+    "announce": "You will be signed out in {{time}}.",
+    "stay": "Stay signed in",
+    "signOut": "Sign out"
+  },
+  "forbidden": {
+    "pageTitle": "Access denied | DecisionInsights",
+    "title": "Access denied",
+    "body": "This workspace is for adjudicators. Your account doesn't have access to it.",
+    "signOut": "Sign out",
+    "backToSignIn": "Back to sign in"
+  },
+  "notFound": {
+    "pageTitle": "Page not found | DecisionInsights",
+    "title": "Page not found",
+    "body": "We couldn't find this page.",
+    "home": "Go to the Dashboard"
+  },
+  "dashboardPlaceholder": {
+    "pageTitle": "Dashboard | DecisionInsights",
+    "title": "Adjudicator Workspace",
+    "signedInAs": "Signed in as {{name}} · Adjudicator",
+    "body": "You are signed in. The Dashboard is built in the next step (milestone M4).",
+    "signOut": "Sign Out"
+  },
+  "errors": {
+    "network": "We couldn't connect. Check your internet connection and try again.",
+    "timeout": "This is taking longer than expected. Please try again.",
+    "unauthenticated": "Your session has ended. Please sign in again.",
+    "forbidden": "You don't have access to this.",
+    "notFound": "We couldn't find what you were looking for.",
+    "conflict": "This was already done or has changed. Refresh to see the latest.",
+    "validation": "Some information needs your attention. Check the highlighted fields.",
+    "rateLimited": "Too many attempts. Please wait a moment and try again.",
+    "server": "Something went wrong on our side. Please try again.",
+    "unknown": "Something went wrong. Please try again.",
+    "reference": "Reference: {{requestId}}"
   }
 }

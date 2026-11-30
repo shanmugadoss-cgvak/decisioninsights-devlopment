@@ -28,7 +28,12 @@ export default defineConfig({
       url: 'http://localhost:4173',
       reuseExistingServer: !isCI,
       timeout: 180_000,
-      env: { VITE_APP_ENV: 'development', VITE_AGENCY_TIME_ZONE: 'America/New_York' },
+      env: {
+        VITE_APP_ENV: 'development',
+        VITE_AGENCY_TIME_ZONE: 'America/New_York',
+        VITE_API_MODE: 'mock',
+        VITE_MOCK_LATENCY_MS: '50',
+      },
     },
     {
       // The approved prototype, served unchanged, for side-by-side visual comparison.

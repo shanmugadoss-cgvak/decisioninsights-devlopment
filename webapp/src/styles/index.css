@@ -8,6 +8,8 @@
 @import '@fontsource/manrope/700.css';
 @import '@fontsource/manrope/800.css';
 
-/* Exact copy of poc-reference/css/tokens.css. The Tailwind @theme mapping is added in M1. */
+/* Exact copy of poc-reference/css/tokens.css, its Tailwind mapping, then prototype values. */
 @import './tokens.css';
+@import './theme.css';
+@import './prototype-values.css';
 @import './base.css';

@@ -4,16 +4,18 @@
 |---|---|
 | **Product** | DecisionInsights — adjudicator workspace for flagged weekly claims (frontend) |
 | **Document** | Build order, milestones, dependencies, Definition of Done, risks and sign-off points |
-| **Version** | 0.3 — Draft |
-| **Change log** | 0.1 (30 Nov 2026): initial draft · 0.2 (30 Nov 2026): `Q27`, `Q2`, `Q28`, `Q29` answered — M0 no longer blocked by the repository decision; working defaults A10–A12 applied · 0.3 (30 Nov 2026): M0 project setup done (except the docs review sign-off) |
-| **Date** | 30 November 2026 |
+| **Version** | 0.4 — Draft |
+| **Change log** | 0.1 (30 Nov 2026): initial draft · 0.2 (30 Nov 2026): `Q27`, `Q2`, `Q28`, `Q29` answered — M0 no longer blocked by the repository decision; working defaults A10–A12 applied · 0.3 (30 Nov 2026): M0 project setup done (except the docs review sign-off) · 0.4 (1 Dec 2026): page-by-page build order (project owner decision, 30 Nov 2026) — M1 and M2 withdrawn and folded into M3+; M3 Sign in built, awaiting review |
+| **Date** | 1 December 2026 |
 | **Status** | Draft for review |
 | **Based on** | PRD v0.1 §4.4, §13, §14; Frontend Technical Specification v0.1 §8 (delivery approach); documents 01–09 |
 | **Related documents** | [01 Overview](01-project-overview.md) (open questions) · [09 Testing Strategy](09-testing-strategy.md) |
 
 > **In plain words**
 >
-> This is the **order in which we build** the app. We start with the foundations (project setup, design values, building blocks, mock data). Then we build one part of the adjudicator's page at a time, in the order the adjudicator uses it.
+> This is the **order in which we build** the app. After the project setup (M0) we build **one page at a time**: Sign in, then the Dashboard, then the Claim file section by section. The shared pieces (design values, buttons, fields, the data and mock layer) are built inside the first page that needs them, and reused by later pages.
+>
+> After each page you review it side by side with the approved prototype. The next page starts only after your OK.
 >
 > Each milestone ends with a demo against the approved prototype.
 >
@@ -46,14 +48,22 @@ The frontend is built against the mocks while the BFF is built in parallel.
 
 ## 2. Milestones (POC phase)
 
-*(Milestone split is Proposed.)*
+*(Milestone split is Proposed. The page-by-page order is a project owner decision of 30 Nov 2026.)*
+
+**How each page is delivered (project owner decision, 30 Nov 2026):**
+1. The page is built on its own branch (`feature/m<n>-…`) with the shared pieces it needs.
+2. All checks run ([09 §1](09-testing-strategy.md#1-test-levels-and-tools)), and the page is shown side by side with the prototype in the browser.
+3. It is committed locally (never pushed unless asked).
+4. **The next page starts only after the project owner's OK**; the branch is merged into `main` after that OK.
+
+**Page order:** M3 Sign in → M4 Dashboard → M5 Claim file layout, top bar and Overview → M6 Eligibility Recommendation → M7 Analysis → M8 Right rail, Claimant History and document viewer → M9 Reflection Questions → M10 Decision and Complete.
 
 | # | Milestone | Content | Requirements | Done when |
 |---|---|---|---|---|
 | M0 | Project setup and docs sign-off | `webapp/` in this repository (`Q27`, decided); scaffold (Vite, React, TS strict, ESLint, Prettier, Husky, Vitest, Playwright); pinned versions; CI; CLAUDE.md commands; docs 01–11 reviewed | — | Empty app builds, lints and tests in CI. **Status: setup done 30 Nov 2026** (all checks pass locally; CI runs once pushed). **Open:** your review sign-off of docs 01–11 |
-| M1 | Foundation: tokens and building blocks | Tailwind `@theme` from the prototype tokens (incl. the claim-file palette, [05 §1](05-component-inventory.md#1-design-tokens)); Manrope; shared primitives and layout ([05 §2–§3](05-component-inventory.md#2-shared-primitives)); i18n set-up; app shell and sidebar | `DI-UI-02`…`-07`, `DI-FR-SH-01` | Primitives match the prototype in visual tests; axe clean |
-| M2 | API and mock layer | axios client, interceptors, `AppError`, zod schemas, mappers, query keys; MSW mock server (reflection machine, clock, drafts, lock) and fixtures with relative dates; scenarios | [06](06-api-contracts.md), [07](07-data-models.md) | Every documented endpoint is mocked; scenarios run; no mock code in the production build |
-| M3 | Sign in and session | `/login` (dev Demo accounts), `AuthProvider` (JWT), guards, `/forbidden`, idle timeout, sign-out | `DI-FR-LG-*`, `DI-FR-SH-09` | N1–N5 pass |
+| ~~M1~~ | ~~Foundation: tokens and building blocks~~ | **Withdrawn in v0.4 — folded into M3+.** Each page brings the tokens, primitives and layout it needs: the login tokens and Button, fields and Dialog at M3; the app shell and sidebar at M4; the claim-file palette at M5 | `DI-UI-02`…`-07`, `DI-FR-SH-01` (now met page by page) | — |
+| ~~M2~~ | ~~API and mock layer~~ | **Withdrawn in v0.4 — folded into M3+.** The axios client, `AppError`, the `api` registry and the mock layer were built at M3 for the `auth` resource; each later page adds its resources, mocks, fixtures and scenarios | [06](06-api-contracts.md), [07](07-data-models.md) | Each page: its endpoints mocked, its scenarios run, no mock code in the production build |
+| M3 | Sign in and session | `/login` (dev Demo accounts), `AuthProvider` (JWT), guards, `/forbidden`, idle timeout, sign-out. **Plus the shared pieces it needs:** Tailwind theme from the tokens; Button, TextField, PasswordField, Dialog; the API client and `auth` module; the mock layer | `DI-FR-LG-*`, `DI-FR-SH-09` | N1–N5 pass. **Status: built 1 Dec 2026 on `feature/m3-sign-in`, awaiting the project owner's review.** N1–N3 and N5 pass; N4 is partly covered (refresh and replay tested; the sign-out after a failed refresh comes with the first data screen, M4) |
 | M4 | Dashboard (DEV) | Header, cards, search, filters, tabs, table, sort, pin, pagination, drawer, URL state | `DI-FR-DB-*` | D1 visual parity; Dashboard E2E |
 | M5 | Claim file shell and Overview | `ClaimFileLayout`, `ClaimHeader`, `NoticeCentre`, Overview summary, readiness, Attention Required, Conversation / Documents / Conclusion tabs | `DI-FR-SH-02`…`-08`, `DI-FR-OV-*` | Overview states match Design §5a |
 | M6 | Eligibility Recommendation | Issue rows, pills and rule; Facts, Conversation, Documents, Conclusion, Notes tabs | `DI-FR-EL-*` | Design §5b parity; rule unit tests |
@@ -70,14 +80,12 @@ The frontend is built against the mocks while the BFF is built in parallel.
 | Milestone | Must be answered to finish | Can start with an assumption |
 |---|---|---|
 | M0 | None — `Q27` answered (the app goes in `webapp/` here) | — |
-| M1 | — | Token names for the claim-file palette (Proposed) |
-| M2 | `Q31` (shared reflection contract owner) | `Q20`–`Q23`, `Q25` mocked as the PRD describes |
-| M3 | `Q3` (token lifetimes, idle) | 15-minute access token, 15-minute idle |
+| M3 | `Q3` (token lifetimes, idle) | 15-minute access token, 15-minute idle, sign-out 2 minutes after the warning |
 | M4 | `Q1` (Dashboard in production? Claim Adjudication target) | A10: open the first not-completed claim |
-| M5 | `Q4` (readiness formula), `Q24` (quality ratings), `Q6` | PRD formula; ratings shown from mock data |
+| M5 | `Q4` (readiness formula), `Q24` (quality ratings), `Q6` | PRD formula; ratings shown from mock data; token names for the claim-file palette (Proposed) |
 | M7 | `Q11` (analysis endpoint), `Q12` (citations) | PLACEHOLDER fixture from the Analysis Lab sample |
 | M8 | `Q14` (final decision value), `Q15` (previous-week view), `Q16` (download) | View only; previous-week view behind a flag |
-| M9 | `Q5`, `Q9`, `Q10`, `Q13`, `Q20`, `Q22`, `Q23`, `Q25` (`Q29` answered: only the confirmed Skip) | 48 h / 2 business days / 2 attempts / 2 rounds |
+| M9 | `Q5`, `Q9`, `Q10`, `Q13`, `Q20`, `Q22`, `Q23`, `Q25`, `Q31` (shared reflection contract owner) (`Q29` answered: only the confirmed Skip) | 48 h / 2 business days / 2 attempts / 2 rounds |
 | M10 | `Q7`, `Q8`, `Q21` (decision model, Clear, templates) | Per-issue Allow / Deny / Clear as designed |
 | M11 | `Q33`, `Q34`, `Q35`; the accessibility lead's acceptance of the `Q28` reflow exception | Desktop-only (`Q28` answered), reflow recorded as a documented exception |
 | M12 | All backend gaps in [06 §8](06-api-contracts.md#8-gaps-for-the-backend-developer) | — |
@@ -121,8 +129,9 @@ See [01 §9.2](01-project-overview.md#92-risks) (`R1`–`R10`). The roadmap-spec
 | When | What is approved | By |
 |---|---|---|
 | Before M0 | Docs 01–11; starting development (the repository is decided, `Q27`) | Project owner |
-| End of M1 | Tokens and building blocks look like the prototype | Project owner |
-| End of M2 | The mock contract (PROVISIONAL / PLACEHOLDER shapes) | Backend developer |
+| ~~End of M1~~ | ~~Tokens and building blocks look like the prototype~~ — Withdrawn in v0.4; covered by each page review | — |
+| ~~End of M2~~ | ~~The mock contract~~ — Withdrawn in v0.4; each page's PROVISIONAL / PLACEHOLDER shapes go to the backend developer with that page | Backend developer |
+| **End of every page (M3–M10)** | The page side by side with the prototype; OK to merge and start the next page | Project owner |
 | End of M4, M6, M8, M10 | Screen demos against the prototype | Project owner |
 | End of M9 | The reflection workflow and lock behaviour | Project owner / NHES |
 | End of M11 | Accessibility evidence; security test evidence | Accessibility lead; security / compliance team |
@@ -143,9 +152,8 @@ See [01 §9.2](01-project-overview.md#92-risks) (`R1`–`R10`). The roadmap-spec
 | Milestone | Activity | Mapping |
 |---|---|---|
 | M0 | CI with lint (`jsx-a11y`), type-check, tests; dependency and secret scanning | `CMP-FED-RA-5`, `SA-11` |
-| M1 | Token contrast measurement; focus ring; target sizes; reduced motion | `CMP-A11Y-03`, `-08`, `-11`, `-15` |
-| M2 | Schema-built requests; `X-Request-Id`; safe `AppError`; no-mocks build check | `CMP-FED-SI-10`, `AU-3`, `SI-11`, `CM-7` |
-| M3 | Memory token; refresh flow; idle timeout; sign-out clear | `CMP-FED-AC-11`, `AC-12`, `IA-11`, `SC-23` |
+| M3 (incl. former M1, M2 work) | Memory token; refresh flow; idle timeout; sign-out clear. Schema-built requests; `X-Request-Id`; safe `AppError`; no-mocks build check. Focus ring and reduced motion for the sign-in components | `CMP-FED-AC-11`, `AC-12`, `IA-11`, `SC-23`, `SI-10`, `AU-3`, `SI-11`, `CM-7`; `CMP-A11Y-08`, `-15` |
+| M3–M10 (former M1) | Token contrast measurement and target sizes, as each page adds its tokens and controls | `CMP-A11Y-03`, `-11` |
 | M4–M10 | Per-component accessibility contracts; text-only rendering; storage and URL rules | `CMP-A11Y-*`, `CMP-FED-SC-28`, `AC-6` |
 | M11 | Manual WCAG matrix, screen readers, HTML validation, header / CSP checks, SBOM | `CMP-A11Y-*`, `CMP-W3C-*`, `CMP-FED-SC-7`, `SR-3` |
 | M12–M13 | Backend audit and authorization evidence; HOST attestations; evidence sign-off | `CMP-FED-AU-*`, `AC-3`, `HOST-*` (`Q34`) |

@@ -36,7 +36,7 @@ The React app is a faithful rebuild, not a redesign (`DI-UI-01`). Any change to 
    - the 1440 / 1280 / 1024 px layouts
 
 3. **Map styles to tokens.**
-   - Every value comes from the tokens in `docs/05` §1 via the Tailwind `@theme` (`DI-UI-02`). That includes the claim-file palette from `app-new.css` / `ai-analysis-brief.css`, which becomes named tokens at M1.
+   - Every value comes from the tokens in `docs/05` §1 via the Tailwind `@theme` (`DI-UI-02`). That includes the claim-file palette from `app-new.css` / `ai-analysis-brief.css`, which becomes named tokens with the claim file (M5).
    - Don't port `app-new.css` verbatim; reproduce its rendered look.
    - The default shadcn look must never appear (`DI-UI-03`).
 
