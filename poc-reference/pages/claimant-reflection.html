@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Response to additional questions | ClaimInsights</title>
+    <link
+      rel="stylesheet"
+      href="https://cdn.jsdelivr.net/npm/@picocss/pico@2/css/pico.min.css"
+    />
+    <link rel="stylesheet" href="../css/app-new.css?v=434" />
+  </head>
+  <body>
+    <div class="app-shell">
+      <aside class="sidebar">
+        <a class="brand" href="claims.html"
+          ><span class="brand-mark">CI</span><strong>ClaimInsights</strong></a
+        >
+        <nav class="side-nav">
+          <a class="side-link active" href="claims.html"
+            ><i data-lucide="history"></i> Claims List</a
+          >
+          <a class="side-link" href="new-weekly-claim.html"
+            ><i data-lucide="circle-plus"></i> New Weekly Claim</a
+          >
+        </nav>
+        <footer class="side-footer">
+          <a class="side-link sidebar-account" href="claimant-profile.html"
+            ><i data-lucide="circle-user-round"></i> Jordan Lee</a
+          >
+          <a class="side-link" href="login.html"
+            ><i data-lucide="log-out"></i> Sign out</a
+          >
+        </footer>
+      </aside>
+
+      <div class="workspace">
+        <header class="page-topbar">
+          <div class="topbar-title">
+            <a class="back-button" href="claims.html" aria-label="Back to claims list"
+              ><i data-lucide="arrow-left"></i
+            ></a>
+            <div>
+              <h1>Response to Additional Questions</h1>
+              <p>
+                Period: <span data-rq-claim-label>your previous claim</span>
+              </p>
+            </div>
+          </div>
+        </header>
+
+        <main class="content rq-response-page" data-rq-response-page>
+          <!-- No open questions -->
+          <section class="card rq-empty" data-rq-state="empty" hidden>
+            <span class="rq-empty-icon"><i data-lucide="circle-check-big"></i></span>
+            <h2>You have no questions to answer</h2>
+            <p>
+              Your claim reviewer has not asked for anything else. You can
+              file a new claim.
+            </p>
+            <div class="rq-actions">
+              <a class="button secondary" href="claims.html">Back to Claims List</a>
+              <a class="button" href="new-weekly-claim.html"
+                >New Weekly Claim <i data-lucide="arrow-right"></i
+              ></a>
+            </div>
+          </section>
+
+          <!-- Questions to answer -->
+          <div class="rq-response-body" data-rq-state="form" hidden>
+            <!-- Last 10 minutes before the reply deadline: a live countdown alert (filled by reflection-channel.js) -->
+            <div class="rq-urgent" data-rq-urgent hidden role="alert">
+              <span class="rq-urgent-icon"><i data-lucide="timer"></i></span>
+              <div class="rq-urgent-copy">
+                <strong>Less than 10 minutes left to reply</strong>
+                <span>Submit your answers before <b data-rq-urgent-at></b>. After that, your claim reviewer will continue without them.</span>
+              </div>
+              <span class="rq-urgent-clock" data-rq-urgent-clock aria-label="Time left">10:00</span>
+            </div>
+            <section class="card rq-section is-collapsed" aria-labelledby="rq-convo-title"><!-- starts collapsed (user, 2026-10-21) -->
+              <header class="rq-section-head">
+                <span class="rq-section-icon"><i data-lucide="messages-square"></i></span>
+                <div>
+                  <h2 id="rq-convo-title">Certified conversation</h2>
+                  <p>
+                    Review what you told us for the period
+                    <span data-rq-claim-label>your previous claim</span> before
+                    you answer.
+                  </p>
+                </div>
+                <button
+                  class="section-collapse-btn rq-collapse-btn"
+                  type="button"
+                  aria-expanded="false"
+                  aria-controls="rq-convo-body"
+                  aria-label="Expand claim conversation"
+                  data-rq-collapse
+                >
+                  <span>Expand</span><i data-lucide="chevron-down"></i>
+                </button>
+              </header>
+              <div class="transcript-body rq-convo" id="rq-convo-body" data-rq-convo hidden></div>
+            </section>
+
+            <section class="card rq-section" aria-labelledby="rq-questions-title">
+              <header class="rq-section-head">
+                <span class="rq-section-icon rq-q-icon"
+                  ><i data-lucide="message-circle-question"></i
+                ></span>
+                <div>
+                  <h2 id="rq-questions-title">Additional questions</h2>
+                  <p>Your claim can’t be processed until these questions are answered.</p>
+                </div>
+                <div class="rq-head-meta">
+                  <span class="rq-due" data-rq-due hidden></span>
+                </div>
+              </header>
+              <div class="rq-answer-list" data-rq-questions></div>
+              <footer class="rq-submit-bar">
+                <span data-rq-submit-hint>Answer every question to submit.</span>
+                <button class="button" type="button" data-rq-submit disabled>
+                  <i data-lucide="send"></i> Submit answers
+                </button>
+              </footer>
+            </section>
+          </div>
+
+          <!-- Answers sent -->
+          <div class="rq-response-body" data-rq-state="done" hidden>
+            <section class="card rq-done">
+              <span class="rq-empty-icon"><i data-lucide="circle-check-big"></i></span>
+              <!-- user, 2026-10-23: "recorded", no sub text, one Close button back to the claims list -->
+              <h2>Thank you, your answers were recorded</h2>
+              <div class="rq-actions">
+                <a class="button" href="claims.html">Close</a>
+              </div>
+            </section>
+            <section class="card rq-section" aria-label="Your answers">
+              <header class="rq-section-head">
+                <span class="rq-section-icon"><i data-lucide="list-checks"></i></span>
+                <div>
+                  <h2>Your answers</h2>
+                  <p>What you sent to your claim reviewer.</p>
+                </div>
+              </header>
+              <div class="rq-answer-list" data-rq-answered></div>
+            </section>
+          </div>
+        </main>
+      </div>
+    </div>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <script src="../js/prototype-new.js?v=307"></script>
+    <script src="../js/reflection-channel.js?v=11"></script>
+  </body>
+</html>

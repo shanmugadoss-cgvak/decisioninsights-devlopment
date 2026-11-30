@@ -1,0 +1,182 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Adjudicator dashboard | ClaimInsights</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@picocss/pico@2/css/pico.min.css" />
+    <link rel="stylesheet" href="../css/app-new.css?v=434" />
+  </head>
+  <body class="adjudicator-dashboard-page">
+    <div class="app-shell adjudicator-shell" data-app-shell data-sidebar-storage-key="adjudicatorSidebarCollapsed" data-sidebar-label="adjudicator sidebar">
+      <aside class="sidebar adjudicator-sidebar" data-sidebar>
+        <div class="sidebar-brand-row">
+          <a class="brand" href="adjudicator-dashboard.html">
+            <span class="brand-mark">CI</span><strong>ClaimInsights</strong>
+          </a>
+          <button class="sidebar-toggle" type="button" data-sidebar-toggle aria-label="Collapse adjudicator sidebar" aria-expanded="true"><i data-lucide="panel-left-close"></i></button>
+        </div>
+
+        <nav class="side-nav" aria-label="Adjudicator navigation">
+          <a class="side-link active" href="adjudicator-dashboard.html" aria-label="Dashboard" aria-current="page"><i data-lucide="layout-dashboard"></i><span>Dashboard</span></a>
+        </nav>
+
+        <footer class="side-footer">
+          <section class="adjudicator-profile" aria-label="Adjudicator profile">
+            <span class="profile-avatar">SJ</span>
+            <span><strong>Sarah Johnson</strong><small>Adjudicator</small></span>
+          </section>
+          <a class="side-link signout-compact" href="login.html" aria-label="Sign Out"><i data-lucide="log-out"></i><span>Sign Out</span></a>
+        </footer>
+      </aside>
+
+      <div class="workspace">
+        <header class="page-topbar adjudicator-topbar">
+          <div>
+            <h1>Adjudicator Workspace</h1>
+            <p>Sarah Johnson <span aria-hidden="true">·</span> Adjudicator</p>
+          </div>
+          <p class="queue-message"><i data-lucide="inbox"></i><strong>8 claims</strong> awaiting review</p>
+        </header>
+
+        <main class="content adjudicator-content">
+          <section class="metric-grid" aria-label="Queue summary">
+            <article class="metric-card">
+              <span class="metric-icon blue"><i data-lucide="inbox"></i></span>
+              <div><small>My queue</small><strong>8</strong><span>claims assigned</span></div>
+            </article>
+            <article class="metric-card">
+              <span class="metric-icon red"><i data-lucide="calendar-clock"></i></span>
+              <div><small>Due today</small><strong>3</strong><span>1 high priority</span></div>
+            </article>
+            <article class="metric-card">
+              <span class="metric-icon orange"><i data-lucide="timer"></i></span>
+              <div><small>In progress</small><strong>3</strong><span>Avg. age 1.8 days</span></div>
+            </article>
+            <article class="metric-card">
+              <span class="metric-icon green"><i data-lucide="badge-check"></i></span>
+              <div><small>Completed today</small><strong>6</strong><span>Last at 11:35 AM</span></div>
+            </article>
+          </section>
+
+          <div class="dashboard-grid">
+            <section class="card queue-card" id="claim-queue">
+              <header class="queue-titlebar">
+                <div><h2>Assigned claims</h2></div>
+                <!-- Opens the claim file / adjudication page (user, 2026-10-22) -->
+                <a class="button small queue-adjudicate" href="claim-file-process-new.html"><i data-lucide="gavel"></i> Claim Adjudication</a>
+              </header>
+              <div class="claim-searchbar" role="search" aria-label="Search claims">
+                <label><span class="search-input"><i data-lucide="search"></i><input type="search" aria-label="Claim ID" placeholder="Search claim ID" data-claim-search="id" /><button class="clear-search-button" type="button" data-clear-search aria-label="Clear claim ID search"><i data-lucide="x"></i></button></span></label>
+                <label><span class="search-input"><i data-lucide="user-search"></i><input type="search" aria-label="Claimant name" placeholder="Search claimant" data-claim-search="name" /><button class="clear-search-button" type="button" data-clear-search aria-label="Clear claimant name search"><i data-lucide="x"></i></button></span></label>
+                <label><span class="search-input"><i data-lucide="scan-search"></i><input type="search" aria-label="General search" placeholder="Priority, status, issue, employer…" data-claim-search="general" /><button class="clear-search-button" type="button" data-clear-search aria-label="Clear general search"><i data-lucide="x"></i></button></span></label>
+                <button class="advanced-filter-toggle" type="button" data-advanced-filter-toggle aria-expanded="false"><i data-lucide="sliders-horizontal"></i> Filters <i data-lucide="chevron-down"></i></button>
+                <button class="primary-search-button" type="button" data-apply-claim-filters><i data-lucide="search"></i> Search</button>
+                <button class="clear-all-filters-button" type="button" data-clear-claim-filters>Clear all</button>
+              </div>
+              <div class="advanced-filter-panel" data-advanced-filter-panel hidden>
+                <label><span class="visually-hidden">Priority</span><select aria-label="Priority" data-advanced-priority><option value="">Any priority</option><option value="high">High</option><option value="medium">Medium</option><option value="low">Low</option></select></label>
+                <fieldset><legend class="visually-hidden">Due date</legend><div><span class="date-filter-input" data-placeholder="Due date from"><input type="date" aria-label="Due date from" data-due-start /></span><span class="date-filter-input" data-placeholder="Due date to"><input type="date" aria-label="Due date to" data-due-end /></span></div></fieldset>
+                <fieldset><legend class="visually-hidden">Filed date</legend><div><span class="date-filter-input" data-placeholder="Filed date from"><input type="date" aria-label="Filed date from" data-filed-start /></span><span class="date-filter-input" data-placeholder="Filed date to"><input type="date" aria-label="Filed date to" data-filed-end /></span></div></fieldset>
+              </div>
+              <div class="claim-filter-tabs" role="tablist" aria-label="Filter claims">
+                <button class="active" type="button" role="tab" aria-selected="true" data-queue-filter="all">All Claims <span>8</span></button>
+                <button type="button" role="tab" aria-selected="false" data-queue-filter="status-new">New <span>3</span></button>
+                <button type="button" role="tab" aria-selected="false" data-queue-filter="status-in-progress">In Progress <span>3</span></button>
+                <button type="button" role="tab" aria-selected="false" data-queue-filter="status-completed">Completed <span>2</span></button>
+                <button type="button" role="tab" aria-selected="false" data-queue-filter="pinned"><i data-lucide="pin"></i> Pinned Claims <span data-pinned-count>0</span></button>
+                <output class="filed-range-days" data-filed-range-days aria-live="polite">Claims from last 30 days</output>
+              </div>
+
+              <div class="adjudicator-table" role="table" aria-label="Assigned claims">
+                <div class="adjudicator-row adjudicator-head" role="row">
+                  <span role="columnheader"><span class="visually-hidden">Pin claim</span></span>
+                  <span role="columnheader" aria-sort="none"><button type="button" data-sort-key="name">Claimant <i data-lucide="chevrons-up-down"></i></button></span>
+                  <span role="columnheader" aria-sort="none"><button type="button" data-sort-key="id">Claim ID <i data-lucide="chevrons-up-down"></i></button></span>
+                  <span role="columnheader" aria-sort="none"><button type="button" data-sort-key="priority">Priority <i data-lucide="chevrons-up-down"></i></button></span>
+                  <span role="columnheader" aria-sort="none"><button type="button" data-sort-key="status">Status <i data-lucide="chevrons-up-down"></i></button></span>
+                  <span role="columnheader" aria-sort="none"><button type="button" data-sort-key="due">Due <i data-lucide="chevrons-up-down"></i></button></span>
+                  <span role="columnheader" aria-sort="none"><button type="button" data-sort-key="confidence">AI confidence <i data-lucide="chevrons-up-down"></i></button></span>
+                  <span role="columnheader">Action</span>
+                </div>
+                <div class="adjudicator-row" role="row" tabindex="0" data-claim-row data-priority="high" data-status="in-progress" data-name="Paul Nader" data-id="CLM-2024-0520-001234" data-issue="Availability (Medical)" data-week="Aug 8, 2026" data-amount="$486.00" data-employer="Northstar Logistics" data-filed="May 20 · On time" data-filed-date="2026-08-20" data-due="Today · 4:00 PM" data-due-date="2026-09-04" data-confidence="92" data-documents="4 documents" data-note="Medical evidence received">
+                  <button class="pin-button" type="button" data-pin-claim aria-label="Pin Paul Nader claim" aria-pressed="false"><i data-lucide="pin"></i></button>
+                  <span class="claimant-cell"><span class="table-avatar">PN</span><span><strong>Paul Nader</strong><small>XXX-XX-4821</small></span></span>
+                  <span>CLM-2024-0520-001234</span><span><i class="priority-dot high"></i> High</span><span><span class="pill progress">In Progress</span></span><span class="due-today">Today</span><span class="confidence high" style="--confidence:92%">92%</span><span class="row-actions"><a class="icon-button" href="claim-file-process-new.html" aria-label="Open Paul Nader claim"><i data-lucide="arrow-up-right"></i></a></span>
+                </div>
+                <div class="adjudicator-row" role="row" tabindex="0" data-claim-row data-priority="high" data-status="new" data-name="Maria Garcia" data-id="CLM-2024-0520-001235" data-issue="Separation from employment" data-week="Aug 8, 2026" data-amount="$512.00" data-employer="Atlas Health Group" data-filed="May 20 · On time" data-filed-date="2026-08-20" data-due="Today · 5:30 PM" data-due-date="2026-09-04" data-confidence="88" data-documents="3 documents" data-note="Employer response pending">
+                  <button class="pin-button" type="button" data-pin-claim aria-label="Pin Maria Garcia claim" aria-pressed="false"><i data-lucide="pin"></i></button>
+                  <span class="claimant-cell"><span class="table-avatar">MG</span><span><strong>Maria Garcia</strong><small>XXX-XX-7712</small></span></span>
+                  <span>CLM-2024-0520-001235</span><span><i class="priority-dot high"></i> High</span><span><span class="pill neutral">New</span></span><span class="due-today">Today</span><span class="confidence high" style="--confidence:88%">88%</span><span class="row-actions"><a class="icon-button" href="claim-file-process-new.html" aria-label="Open Maria Garcia claim"><i data-lucide="arrow-up-right"></i></a></span>
+                </div>
+                <div class="adjudicator-row" role="row" tabindex="0" data-claim-row data-priority="medium" data-status="in-progress" data-name="Robert Davis" data-id="CLM-2024-0519-001198" data-issue="Identity verification" data-week="Aug 1, 2026" data-amount="$438.00" data-employer="Blue Ridge Retail" data-filed="May 19 · On time" data-filed-date="2026-08-19" data-due="Tomorrow · 12:00 PM" data-due-date="2026-09-05" data-confidence="76" data-documents="5 documents" data-note="Identity match needs review">
+                  <button class="pin-button" type="button" data-pin-claim aria-label="Pin Robert Davis claim" aria-pressed="false"><i data-lucide="pin"></i></button>
+                  <span class="claimant-cell"><span class="table-avatar">RD</span><span><strong>Robert Davis</strong><small>XXX-XX-3901</small></span></span>
+                  <span>CLM-2024-0519-001198</span><span><i class="priority-dot medium"></i> Medium</span><span><span class="pill progress">In Progress</span></span><span>Tomorrow</span><span class="confidence" style="--confidence:76%">76%</span><span class="row-actions"><a class="icon-button" href="claim-file-process-new.html" aria-label="Open Robert Davis claim"><i data-lucide="arrow-up-right"></i></a></span>
+                </div>
+                <div class="adjudicator-row" role="row" tabindex="0" data-claim-row data-priority="medium" data-status="new" data-name="Linda Martinez" data-id="CLM-2024-0519-001199" data-issue="Able and available" data-week="Aug 1, 2026" data-amount="$461.00" data-employer="Citywide Foods" data-filed="May 19 · On time" data-filed-date="2026-08-19" data-due="Tomorrow · 3:00 PM" data-due-date="2026-09-05" data-confidence="69" data-documents="2 documents" data-note="Claimant statement received">
+                  <button class="pin-button" type="button" data-pin-claim aria-label="Pin Linda Martinez claim" aria-pressed="false"><i data-lucide="pin"></i></button>
+                  <span class="claimant-cell"><span class="table-avatar">LM</span><span><strong>Linda Martinez</strong><small>XXX-XX-6678</small></span></span>
+                  <span>CLM-2024-0519-001199</span><span><i class="priority-dot medium"></i> Medium</span><span><span class="pill neutral">New</span></span><span>Tomorrow</span><span class="confidence" style="--confidence:69%">69%</span><span class="row-actions"><a class="icon-button" href="claim-file-process-new.html" aria-label="Open Linda Martinez claim"><i data-lucide="arrow-up-right"></i></a></span>
+                </div>
+                <div class="adjudicator-row" role="row" tabindex="0" data-claim-row data-priority="low" data-status="new" data-name="David Wilson" data-id="CLM-2024-0518-001156" data-issue="Wage discrepancy" data-week="Jul 25, 2026" data-amount="$395.00" data-employer="Keystone Services" data-filed="May 18 · On time" data-filed-date="2026-08-18" data-due="Aug 28 · 5:00 PM" data-due-date="2026-08-28" data-confidence="60" data-documents="3 documents" data-note="Wage records attached">
+                  <button class="pin-button" type="button" data-pin-claim aria-label="Pin David Wilson claim" aria-pressed="false"><i data-lucide="pin"></i></button>
+                  <span class="claimant-cell"><span class="table-avatar">DW</span><span><strong>David Wilson</strong><small>XXX-XX-9014</small></span></span>
+                  <span>CLM-2024-0518-001156</span><span><i class="priority-dot low"></i> Low</span><span><span class="pill neutral">New</span></span><span>Aug 28</span><span class="confidence" style="--confidence:60%">60%</span><span class="row-actions"><a class="icon-button" href="claim-file-process-new.html" aria-label="Open David Wilson claim"><i data-lucide="arrow-up-right"></i></a></span>
+                </div>
+                <div class="adjudicator-row" role="row" tabindex="0" data-claim-row data-priority="high" data-status="completed" data-name="Nina Patel" data-id="CLM-2024-0517-001141" data-issue="Refusal of work" data-week="Jul 25, 2026" data-amount="$503.00" data-employer="Summit Care" data-filed="May 17 · On time" data-filed-date="2026-08-17" data-due="Completed Aug 26" data-due-date="2026-08-26" data-confidence="95" data-documents="6 documents" data-note="Determination issued">
+                  <button class="pin-button" type="button" data-pin-claim aria-label="Pin Nina Patel claim" aria-pressed="false"><i data-lucide="pin"></i></button>
+                  <span class="claimant-cell"><span class="table-avatar">NP</span><span><strong>Nina Patel</strong><small>XXX-XX-2210</small></span></span>
+                  <span>CLM-2024-0517-001141</span><span><i class="priority-dot high"></i> High</span><span><span class="pill success">Completed</span></span><span>Aug 26</span><span class="confidence high" style="--confidence:95%">95%</span><span class="row-actions"><a class="icon-button" href="claim-file-process-new.html" aria-label="Open Nina Patel claim"><i data-lucide="arrow-up-right"></i></a></span>
+                </div>
+                <div class="adjudicator-row" role="row" tabindex="0" data-claim-row data-priority="medium" data-status="completed" data-name="Marcus Brown" data-id="CLM-2024-0516-001103" data-issue="Discharge for misconduct" data-week="Jul 18, 2026" data-amount="$447.00" data-employer="Meridian Manufacturing" data-filed="May 16 · On time" data-filed-date="2026-08-16" data-due="Completed Aug 25" data-due-date="2026-08-25" data-confidence="84" data-documents="7 documents" data-note="Determination issued">
+                  <button class="pin-button" type="button" data-pin-claim aria-label="Pin Marcus Brown claim" aria-pressed="false"><i data-lucide="pin"></i></button>
+                  <span class="claimant-cell"><span class="table-avatar">MB</span><span><strong>Marcus Brown</strong><small>XXX-XX-5532</small></span></span>
+                  <span>CLM-2024-0516-001103</span><span><i class="priority-dot medium"></i> Medium</span><span><span class="pill success">Completed</span></span><span>Aug 25</span><span class="confidence high" style="--confidence:84%">84%</span><span class="row-actions"><a class="icon-button" href="claim-file-process-new.html" aria-label="Open Marcus Brown claim"><i data-lucide="arrow-up-right"></i></a></span>
+                </div>
+                <div class="adjudicator-row" role="row" tabindex="0" data-claim-row data-priority="low" data-status="in-progress" data-name="Emily Chen" data-id="CLM-2024-0515-001087" data-issue="Earnings review" data-week="Jul 18, 2026" data-amount="$372.00" data-employer="Harbor Tech" data-filed="May 15 · On time" data-filed-date="2026-08-15" data-due="Aug 30 · 2:00 PM" data-due-date="2026-08-30" data-confidence="72" data-documents="4 documents" data-note="Payroll records under review">
+                  <button class="pin-button" type="button" data-pin-claim aria-label="Pin Emily Chen claim" aria-pressed="false"><i data-lucide="pin"></i></button>
+                  <span class="claimant-cell"><span class="table-avatar">EC</span><span><strong>Emily Chen</strong><small>XXX-XX-1189</small></span></span>
+                  <span>CLM-2024-0515-001087</span><span><i class="priority-dot low"></i> Low</span><span><span class="pill progress">In Progress</span></span><span>Aug 30</span><span class="confidence" style="--confidence:72%">72%</span><span class="row-actions"><a class="icon-button" href="claim-file-process-new.html" aria-label="Open Emily Chen claim"><i data-lucide="arrow-up-right"></i></a></span>
+                </div>
+                <div class="queue-empty" data-queue-empty hidden><i data-lucide="pin-off"></i><strong>No claims here yet</strong><span>Pin a claim from another tab to keep it close at hand.</span></div>
+              </div>
+              <footer class="queue-footer">
+                <span data-queue-summary>Showing 1–5 of 8 claims</span>
+                <nav class="queue-pagination" aria-label="Claims pages" data-queue-pagination></nav>
+              </footer>
+            </section>
+          </div>
+        </main>
+      </div>
+    </div>
+    <div class="claim-drawer-backdrop" data-claim-drawer-backdrop></div>
+    <aside class="claim-details-drawer" data-claim-drawer aria-live="polite" aria-labelledby="drawer-claim-title">
+      <header class="claim-drawer-header">
+        <div><p class="eyebrow">Selected claim</p><h2 id="drawer-claim-title" data-detail-name>Paul Nader</h2><span data-detail-id>CLM-2024-0520-001234</span></div>
+        <button class="close-button" type="button" data-close-claim-drawer aria-label="Close claim details"><i data-lucide="x"></i></button>
+      </header>
+      <div class="claim-drawer-body">
+        <section class="drawer-section">
+          <h3>Claim overview</h3>
+          <dl class="drawer-facts">
+            <div><dt>Issue</dt><dd data-detail-issue>Availability (Medical)</dd></div>
+            <div><dt>Benefit week</dt><dd data-detail-week>Aug 8, 2026</dd></div>
+            <div><dt>Claim amount</dt><dd data-detail-amount>$486.00</dd></div>
+            <div><dt>Employer</dt><dd data-detail-employer>Northstar Logistics</dd></div>
+            <div><dt>Filed</dt><dd data-detail-filed>May 20 · On time</dd></div>
+            <div><dt>Due</dt><dd data-detail-due>Today · 4:00 PM</dd></div>
+          </dl>
+        </section>
+        <section class="drawer-section">
+          <h3>AI assessment</h3>
+          <div class="drawer-confidence"><span><b>Confidence score</b><strong data-detail-confidence>92%</strong></span><i><b data-detail-confidence-bar style="width:92%"></b></i></div>
+          <div class="drawer-evidence"><i data-lucide="paperclip"></i><span><strong data-detail-documents>4 documents</strong><small data-detail-note>Medical evidence received</small></span></div>
+        </section>
+      </div>
+      <footer><a class="button" href="claim-file-process-new.html">Review claim <i data-lucide="arrow-right"></i></a></footer>
+    </aside>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <script src="../js/prototype-new.js?v=307"></script>
+  </body>
+</html>

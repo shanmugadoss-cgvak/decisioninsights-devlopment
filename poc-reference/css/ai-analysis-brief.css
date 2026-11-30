@@ -1,0 +1,201 @@
+/* =========================================================
+   AI Analysis — Briefing (issue-card "Analysis" tab) + trace drawer.
+   Ported from pages/ai-analysis-lab.html; scoped under .aib / .aib-drawer
+   so it does not collide with app-new.css or Pico.
+   ========================================================= */
+.aib, .aib-drawer {
+  --aib-line: #e2e8f0; --aib-line-2: #cbd5e1;
+  --aib-text: #0f172a; --aib-text-2: #334155; --aib-muted: #64748b; --aib-faint: #94a3b8;
+  --aib-brand: #2563eb; --aib-brand-strong: #1e40af; --aib-brand-bg: #eff6ff; --aib-brand-line: #bfdbfe;
+  --aib-ai: #7c3aed; --aib-ai-bg: #f5f3ff; --aib-ai-line: #ddd6fe;
+  --aib-ok: #15803d; --aib-ok-bg: #f0fdf4; --aib-ok-line: #bbf7d0;
+  --aib-warn: #b45309; --aib-warn-bg: #fffbeb; --aib-warn-line: #fde68a;
+  --aib-bad: #b91c1c; --aib-bad-bg: #fef2f2; --aib-bad-line: #fecaca;
+  --aib-neutral-bg: #f8fafc;
+  --aib-radius-sm: 8px;
+  --aib-shadow: 0 1px 3px rgba(15,23,42,.06), 0 1px 2px rgba(15,23,42,.04);
+  color: var(--aib-text);
+  font-family: Manrope, system-ui, sans-serif;
+  font-weight: 500;
+  line-height: 1.45;
+}
+.aib svg.lucide, .aib-drawer svg.lucide { width: 16px; height: 16px; flex: 0 0 auto; }
+
+/* Panel: white, compact padding. Height cap (340px) + scroll from app-new.css is kept. */
+.issue-tab-panel[data-issue-panel="ai"] { background: #fff !important; padding: 12px !important; }
+
+/* ---------- Pico resets ---------- */
+.aib button, .aib-drawer button { width: auto; margin: 0; box-shadow: none; text-transform: none; line-height: inherit; }
+.aib table, .aib-drawer table { margin: 0; }
+.aib mark, .aib-drawer mark { padding: 0 2px; }
+.aib-drawer blockquote { margin: 0; }
+.aib-drawer dl, .aib-drawer dd { margin: 0; }
+.aib-drawer h2, .aib-drawer h4, .aib-drawer h5, .aib h4 { color: var(--aib-text); --pico-color: var(--aib-text); }
+
+/* ---------- Atoms ---------- */
+.aib { min-width: 0; }
+.aib .an { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; font-size: 12.5px; }
+.aib .sec { border: 1px solid var(--aib-line); border-radius: var(--aib-radius-sm); background: #fff; }
+.aib .sec > header { display: flex; align-items: center; gap: 8px; padding: 10px 12px; border-bottom: 1px solid var(--aib-line); }
+.aib .sec > header h4 { margin: 0; font-size: 13px; font-weight: 800; line-height: 1.45; }
+.aib .sec > header .count { margin-left: auto; font-size: 11px; font-weight: 800; color: var(--aib-muted); background: #f1f5f9; border-radius: 999px; padding: 2px 8px; }
+.aib .sec > .body { padding: 8px 10px; }
+.aib .sec > .body.flush { padding: 0; }
+.aib .ico, .aib-drawer .ico { width: 26px; height: 26px; border-radius: 7px; display: grid; place-items: center; flex: 0 0 26px; }
+.aib .ico svg, .aib-drawer .ico svg { width: 14px; height: 14px; }
+.aib .ico.facts { background: var(--aib-brand-bg); color: var(--aib-brand); }
+.aib .ico.trace, .aib-drawer .ico.trace { background: #ecfeff; color: #0e7490; }
+
+.aib .st, .aib-drawer .st { display: inline-flex; align-items: center; gap: 4px; font-size: 10px; font-weight: 800; letter-spacing: .03em; padding: 2px 7px; border-radius: 999px; border: 1px solid; white-space: nowrap; text-transform: uppercase; line-height: 1.45; }
+.aib .st svg, .aib-drawer .st svg { width: 11px; height: 11px; }
+.aib .st.established, .aib-drawer .st.established { color: var(--aib-ok); background: var(--aib-ok-bg); border-color: var(--aib-ok-line); }
+.aib .st.partial, .aib-drawer .st.partial { color: var(--aib-warn); background: var(--aib-warn-bg); border-color: var(--aib-warn-line); }
+.aib .st.disputed, .aib-drawer .st.disputed { color: var(--aib-bad); background: var(--aib-bad-bg); border-color: var(--aib-bad-line); }
+.aib .st.missing, .aib-drawer .st.missing { color: #475569; background: #f1f5f9; border-color: var(--aib-line-2); border-style: dashed; }
+
+.aib .src { display: inline-flex; align-items: center; gap: 4px; font-size: 11px; font-weight: 600; color: var(--aib-text-2); background: #f8fafc; border: 1px solid var(--aib-line); border-radius: 6px; padding: 1px 6px; white-space: nowrap; margin: 2px 4px 2px 0; cursor: pointer; line-height: 1.45; }
+.aib .src svg { width: 11px; height: 11px; color: var(--aib-muted); }
+.aib .src:hover { border-color: var(--aib-brand-line); background: var(--aib-brand-bg); color: var(--aib-brand-strong); }
+/* Evidence chips open the right-side drawer: same ↗ as the ID / policy links */
+.aib .src::after { content: "↗"; margin-left: -1px; color: var(--aib-brand-strong); font-size: .9em; font-weight: 700; }
+
+.aib .cf, .aib-drawer .cf { font-weight: 800; font-size: 12px; white-space: nowrap; }
+.aib .cf.high, .aib-drawer .cf.high { color: var(--aib-ok); }
+.aib .cf.mid, .aib-drawer .cf.mid { color: var(--aib-warn); }
+.aib .cf.low, .aib-drawer .cf.low { color: var(--aib-bad); }
+.aib .cf.none, .aib-drawer .cf.none { color: var(--aib-muted); }
+.aib .muted, .aib-drawer .muted { color: var(--aib-muted); }
+
+/* ---------- Tables ---------- */
+.aib .tbl-wrap { overflow-x: auto; }
+.aib .tbl { width: 100%; border-collapse: collapse; border-spacing: 0; font-size: 12.5px; }
+.aib .tbl th { text-align: left; font-size: 11px; font-weight: 800; color: var(--aib-muted); text-transform: uppercase; letter-spacing: .04em; padding: 7px 8px; border: 0; border-bottom: 1px solid var(--aib-line); background: var(--aib-neutral-bg); white-space: nowrap; }
+.aib .tbl td { padding: 6px 8px; border: 0; border-bottom: 1px solid #f1f5f9; vertical-align: top; background: #fff; color: var(--aib-text); font-size: 12.5px; font-weight: 500; }
+.aib .tbl tr:last-child td { border-bottom: 0; }
+.aib .tbl td.q { font-weight: 700; color: var(--aib-text); }
+.aib .tbl td.n { font-weight: 700; }
+.aib .tbl .note { font-size: 11.5px; margin-top: 2px; display: flex; align-items: center; gap: 4px; }
+.aib .tbl .note svg { width: 13px; height: 13px; }
+
+/* ---------- KPI chips ---------- */
+.aib .brief-kpis { display: flex; gap: 8px; flex-wrap: wrap; }
+.aib .kchip { display: inline-flex; align-items: center; gap: 6px; padding: 6px 10px; border-radius: 999px; border: 1px solid var(--aib-line); background: #fff; font-size: 12px; font-weight: 700; }
+.aib .kchip b { font-size: 13px; }
+.aib .kchip.ok { border-color: var(--aib-ok-line); background: var(--aib-ok-bg); color: var(--aib-ok); }
+.aib .kchip.warn { border-color: var(--aib-warn-line); background: var(--aib-warn-bg); color: var(--aib-warn); }
+.aib .kchip.ai { border-color: var(--aib-ai-line); background: var(--aib-ai-bg); color: var(--aib-ai); }
+.aib .kchip.trace { border-color: #a5f3fc; background: #ecfeff; color: #0e7490; }
+
+/* ---------- Trace links ---------- */
+.aib .tr, .aib-drawer .tr { display: inline-flex; align-items: center; gap: 2px; border: 0; background: none; padding: 0; color: var(--aib-brand-strong); font-weight: 700; font-size: inherit; cursor: pointer; white-space: nowrap; border-radius: 0; }
+.aib .tr:hover, .aib-drawer .tr:hover { text-decoration: underline; }
+.aib .tr::after, .aib-drawer .tr::after { content: "↗"; font-size: .85em; margin-left: 1px; }
+.aib .tr.plain::after, .aib-drawer .tr.plain::after { content: none; }
+.aib .tr.id, .aib-drawer .tr.id { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: .92em; }
+.aib-drawer .tr.plain { white-space: normal; text-align: left; }
+.aib-drawer .tr.id { font-family: inherit; font-size: inherit; }
+.aib .pol-name, .aib-drawer .pol-name { display: block; color: var(--aib-muted); font-size: 11px; font-weight: 500; }
+.aib-drawer .caveat { display: inline-flex; gap: 5px; align-items: center; font-size: 11.5px; font-weight: 700; color: var(--aib-bad); }
+.aib-drawer .caveat svg { width: 12px; height: 12px; }
+
+/* ---------- Trace drawer ---------- */
+/* Drawer shell = the app's Claimant History drawer (app-new.css .history-backdrop / -drawer / -head / -close / -body / -section):
+   same dim backdrop, 500px slate panel sliding in from the right, gradient header with a round icon, white section cards */
+.aib-drawer-bk { position: fixed; inset: 0; z-index: 950; background: rgba(15, 23, 42, 0.42); opacity: 0; transition: opacity .25s ease; }
+.aib-drawer-bk.is-open { opacity: 1; }
+.aib-drawer { position: fixed; top: 0; right: 0; bottom: 0; z-index: 951; display: flex; flex-direction: column; width: min(500px, 100vw); background: #f8fafc; box-shadow: -16px 0 40px rgba(15, 23, 42, 0.2); font-size: 13px; transform: translateX(100%); transition: transform .25s ease; }
+.aib-drawer.is-open { transform: translateX(0); }
+.aib-drawer[hidden], .aib-drawer-bk[hidden] { display: none; }
+.aib-drawer > .aib-head { display: grid; grid-template-columns: 38px minmax(0, 1fr) auto; align-items: center; gap: 12px; padding: 16px 18px; border-bottom: 1px solid #e2e8f0; background: linear-gradient(145deg, #fff, #eff6ff); }
+.aib-drawer .aib-head-icon { display: grid; place-items: center; width: 38px; height: 38px; border-radius: 50%; background: #fff; color: #1d4ed8; box-shadow: 0 1px 3px rgba(15, 23, 42, 0.1); }
+.aib-drawer .aib-head-icon svg { width: 19px; height: 19px; }
+.aib-drawer .aib-head h2 { margin: 0; font-size: 17px; font-weight: 800; line-height: 1.25; color: #0f172a; letter-spacing: 0; }
+.aib-drawer .aib-head p { margin: 2px 0 0; font-size: 12px; font-weight: 500; line-height: 1.35; color: #64748b; }
+.aib-drawer .aib-head .x { display: grid; place-items: center; width: 34px; height: 34px; padding: 0; border: 1px solid #e2e8f0; border-radius: 10px; background: #fff; color: #475569; cursor: pointer; }
+.aib-drawer .aib-head .x:hover { background: #f1f5f9; color: #0f172a; }
+.aib-drawer .aib-head .x svg { width: 17px; height: 17px; }
+.aib-drawer .nav { display: flex; gap: 6px; padding: 10px 18px; border-bottom: 1px solid #e2e8f0; background: #fff; }
+.aib-drawer .btn { display: inline-flex; align-items: center; gap: 6px; padding: 5px 12px; border: 1px solid #e2e8f0; border-radius: 999px; background: #fff; color: #334155; font-size: 12px; font-weight: 700; cursor: pointer; box-shadow: 0 1px 2px rgba(15, 23, 42, 0.05); }
+.aib-drawer .btn:hover { border-color: #cbd5e1; color: #0f172a; }
+.aib-drawer .dbody { flex: 1; display: grid; gap: 14px; align-content: start; padding: 16px 18px 24px; overflow-y: auto; scrollbar-width: thin; scrollbar-color: #cbd5e1 transparent; }
+.aib-drawer h5 { margin: 4px 0 0; font-size: 13px; font-weight: 800; color: #1e293b; }
+.aib-drawer .stack { display: grid; gap: 4px; }
+/* Section card = .history-section */
+.aib-drawer .aib-sec { border: 1px solid #e2e8f0; border-radius: 14px; background: #fff; box-shadow: 0 1px 3px rgba(15, 23, 42, 0.05); }
+.aib-drawer .aib-sec > h3 { display: flex; align-items: center; gap: 8px; margin: 0; padding: 9px 12px 9px 14px; border-bottom: 1px solid #eef2f7; border-radius: 14px 14px 0 0; background: linear-gradient(145deg, #fff, #f5f9ff); font-size: 13px; font-weight: 800; line-height: 1.3; color: #1e293b; }
+.aib-drawer .aib-sec > h3 > svg { width: 15px; height: 15px; color: #2563eb; }
+.aib-drawer .aib-sec-body { display: grid; gap: 12px; padding: 12px 14px 14px; }
+.aib-drawer .kv { display: grid; grid-template-columns: 96px minmax(0,1fr); gap: 8px 10px; align-items: center; font-size: 12.5px; }
+.aib-drawer .kv dt { color: #64748b; font-size: 12px; font-weight: 600; }
+.aib-drawer .ground-note { font-size: 11.5px; color: var(--aib-muted); display: flex; gap: 6px; align-items: flex-start; }
+.aib-drawer .ground-note svg { width: 13px; height: 13px; margin-top: 1px; }
+
+.aib-drawer .reason { display: grid; grid-template-columns: 1fr; gap: 6px; align-items: start; padding: 10px 12px; border: 1px solid #dbeafe; border-radius: 10px; background: #f5f9ff; }
+.aib-drawer .reason > b { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 800; color: #1e40af; white-space: nowrap; }
+.aib-drawer .reason > b svg { width: 14px; height: 14px; color: #2563eb; }
+.aib-drawer .reason-p { color: #334155; font-size: 13px; line-height: 1.55; }
+
+/* Finding drawer: Trace path section header holds the related facts as pill tabs = the app's Overview tabs (.ov-header-tabs) */
+.aib-drawer .fact-tabs { display: flex; align-items: center; gap: 5px; margin-left: auto; }
+.aib-drawer .fact-tabs-label { margin-right: 2px; color: #64748b; font-size: 11.5px; font-weight: 600; }
+.aib-drawer .fact-tab { min-width: 40px; padding: 3px 11px; border: 1px solid #e2e8f0; border-radius: 999px; background: #fff; box-shadow: 0 1px 2px rgba(15, 23, 42, 0.05); color: #64748b; font-size: 12px; font-weight: 600; line-height: 1.3; cursor: pointer; transition: border-color .15s ease, color .15s ease; }
+.aib-drawer .fact-tab:hover { border-color: #cbd5e1; color: #334155; }
+.aib-drawer .fact-tab.is-active, .aib-drawer .fact-tab.is-active:hover { border-color: #2563eb; color: #1e40af; font-weight: 800; box-shadow: 0 2px 8px rgba(37, 99, 235, 0.12); }
+.aib-drawer .fact-panel[hidden] { display: none; }
+/* Finding drawer: in-page links (jump to a trace step, never a new page). Policy / Evidence are chips; ↓ marks "shown below" */
+.aib-drawer .tr.jump::after { content: "↓"; margin-left: 3px; font-size: .9em; }
+.aib-drawer .kv dd.jumps { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; }
+/* Policy row: short id chip + the policy name as wrapping text next to it (a long name in the chip ran out of the card) */
+.aib-drawer .kv .jump-name { min-width: 0; color: #475569; font-size: 12px; font-weight: 600; line-height: 1.35; }
+.aib-drawer .tr.jump.chip { gap: 5px; padding: 2px 9px; border: 1px solid var(--aib-brand-line); border-radius: 999px; background: var(--aib-brand-bg); font-size: 12px; line-height: 18px; }
+.aib-drawer .tr.jump.chip svg { width: 13px; height: 13px; }
+.aib-drawer .tr.jump.chip:hover { border-color: var(--aib-brand); text-decoration: none; }
+.aib-drawer .reason .tr.jump { justify-self: start; }
+.aib-drawer .tr.jump.chip.is-active { border-color: var(--aib-brand-strong); background: var(--aib-brand-strong); color: #fff; }
+/* The step picked from a chip stays selected: blue 2px card + tint + "Selected" tag + filled rail icon; the other steps are dimmed */
+.aib-drawer .step.is-target .gcard { position: relative; border: 2px solid var(--aib-brand); background: #f5f9ff; box-shadow: 0 0 0 4px rgba(37, 99, 235, .14); animation: aib-pop .35s ease; }
+/* "Selected ✕" tag on the highlighted card: click (or Esc) clears the highlight */
+.aib-drawer .sel-clear { position: absolute; top: -11px; right: 10px; display: inline-flex; align-items: center; gap: 3px; padding: 0 6px 0 9px; border: 0; border-radius: 999px; background: #2563eb; color: #fff; font-size: 10.5px; font-weight: 700; line-height: 20px; cursor: pointer; box-shadow: 0 1px 3px rgba(37, 99, 235, .35); }
+.aib-drawer .sel-clear svg { width: 12px; height: 12px; }
+.aib-drawer .sel-clear:hover { background: #1e40af; }
+.aib-drawer .step.is-target .rail span { border-color: var(--aib-brand); background: var(--aib-brand); color: #fff; box-shadow: 0 0 0 4px rgba(37, 99, 235, .18); }
+.aib-drawer .fact-panel.has-target .step:not(.is-target) > div:last-child { opacity: .45; transition: opacity .2s ease; }
+.aib-drawer .fact-panel.has-target .step:not(.is-target):hover > div:last-child { opacity: 1; }
+@keyframes aib-pop { 0% { transform: scale(.98); } 60% { transform: scale(1.01); } 100% { transform: none; } }
+.aib-drawer .fact-id { color: #1e40af; font-weight: 800; }
+.aib-drawer .chain { display: grid; gap: 0; margin: 4px 0 2px; }
+.aib-drawer .step { display: grid; grid-template-columns: 26px minmax(0,1fr); gap: 10px; }
+.aib-drawer .step .rail { position: relative; display: flex; justify-content: center; }
+.aib-drawer .step .rail::before { content: ""; position: absolute; top: 0; bottom: 0; width: 2px; background: var(--aib-line); }
+.aib-drawer .step:first-child .rail::before { top: 13px; }
+.aib-drawer .step:last-child .rail::before { bottom: calc(100% - 13px); }
+.aib-drawer .step .rail span { position: relative; z-index: 1; width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; background: #fff; border: 1px solid var(--aib-line-2); }
+.aib-drawer .step .rail span svg { width: 13px; height: 13px; }
+.aib-drawer .step.fact .rail span { color: var(--aib-brand); border-color: var(--aib-brand-line); background: var(--aib-brand-bg); }
+.aib-drawer .step.conv .rail span { color: #0e7490; border-color: #a5f3fc; background: #ecfeff; }
+.aib-drawer .step.ev .rail span { color: var(--aib-ok); border-color: var(--aib-ok-line); background: var(--aib-ok-bg); }
+.aib-drawer .step.pol .rail span { color: var(--aib-ai); border-color: var(--aib-ai-line); background: var(--aib-ai-bg); }
+.aib-drawer .step.bad .rail span { color: var(--aib-bad); border-color: var(--aib-bad-line); background: var(--aib-bad-bg); }
+.aib-drawer .step > div:last-child { padding-bottom: 10px; min-width: 0; }
+
+.aib-drawer .gcard { border: 1px solid #e2e8f0; border-radius: 12px; background: #fff; padding: 10px 12px; font-size: 12.5px; }
+.aib-drawer .gcard header { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin-bottom: 6px; font-size: 12px; font-weight: 700; color: #475569; }
+.aib-drawer .gcard header svg { width: 14px; height: 14px; color: #2563eb; }
+.aib-drawer .gcard header .tr { font-size: 12px; }
+.aib-drawer .gcard header .right { margin-left: auto; color: #64748b; font-size: 11.5px; font-weight: 500; }
+/* Status badges in the drawer = the app's soft pills (.hw-badge): sentence case, no border */
+.aib-drawer .st { padding: 1px 8px; border: 0; border-radius: 999px; font-size: 11px; font-weight: 700; letter-spacing: 0; text-transform: none; }
+.aib-drawer .st.established { background: #dcfce7; color: #047857; }
+.aib-drawer .st.partial { background: #fef3c7; color: #92400e; }
+.aib-drawer .st.disputed { background: #fee2e2; color: #b91c1c; }
+.aib-drawer .st.missing { background: #f1f5f9; color: #475569; }
+.aib-drawer .gcard .gtitle { font-weight: 700; margin-bottom: 4px; }
+.aib-drawer .gcard .gtitle .muted { font-weight: 500; }
+.aib-drawer .gcard blockquote { padding: 6px 9px; border: 0; border-left: 3px solid #67e8f9; background: #f8feff; border-radius: 0 6px 6px 0; color: var(--aib-text); font-style: italic; font-size: 12.5px; }
+.aib-drawer .gcard .q { color: var(--aib-muted); font-size: 12px; margin-bottom: 4px; }
+.aib-drawer .gcard .snip { margin: 0; padding: 6px 9px; background: var(--aib-neutral-bg); border-radius: 6px; color: var(--aib-text-2); font-size: 13px; line-height: 1.55; }
+.aib-drawer .gcard.pol .snip { background: #fbfaff; }
+.aib-drawer .gcard.bad { border-color: var(--aib-bad-line); background: var(--aib-bad-bg); }
+.aib-drawer .gcard mark { background: #fef08a; color: inherit; border-radius: 3px; }
+.aib-drawer .gcard.pol mark { background: #e9d5ff; }
+.aib-drawer .gcard .rel { margin-top: 6px; font-size: 11.5px; color: var(--aib-muted); display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }

@@ -1,0 +1,1015 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Claim file | DecisionInsights</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@picocss/pico@2/css/pico.min.css" />
+    <link rel="stylesheet" href="../css/app-new.css?v=434" />
+    <link rel="stylesheet" href="../css/ai-analysis-brief.css?v=9" />
+  </head>
+  <body>
+    <div class="app-shell adjudicator-shell" data-app-shell data-sidebar-storage-key="adjudicatorSidebarCollapsed" data-sidebar-label="adjudicator sidebar">
+      <aside class="sidebar adjudicator-sidebar" data-sidebar>
+        <div class="sidebar-brand-row">
+          <a class="brand" href="adjudicator-dashboard.html"><span class="brand-mark">DI</span><strong>DecisionInsights</strong></a>
+          <button class="sidebar-toggle" type="button" data-sidebar-toggle aria-label="Collapse adjudicator sidebar" aria-expanded="true"><i data-lucide="panel-left-close"></i></button>
+        </div>
+        <nav class="side-nav" aria-label="Adjudicator navigation">
+          <a class="side-link active" href="adjudicator-dashboard.html" aria-label="Dashboard"><i data-lucide="layout-dashboard"></i><span>Dashboard</span></a>
+        </nav>
+        <footer class="side-footer">
+          <section class="adjudicator-profile" aria-label="Adjudicator profile"><span class="profile-avatar">SJ</span><span><strong>Sarah Johnson</strong><small>Adjudicator</small></span></section>
+          <a class="side-link signout-compact" href="login.html" aria-label="Sign Out"><i data-lucide="log-out"></i><span>Sign Out</span></a>
+        </footer>
+      </aside>
+
+      <div class="workspace">
+        <header class="page-topbar claim-file-topbar">
+          <div class="topbar-inner claim-topbar-card">
+            <div class="topbar-main">
+            <div class="topbar-title">
+              <a class="back-button" href="adjudicator-dashboard.html" aria-label="Back to dashboard"><i data-lucide="arrow-left"></i></a>
+              <h1>Paul Nader</h1>
+              <span class="topbar-divider" aria-hidden="true"></span>
+              <div class="topbar-meta">
+                <div class="topbar-meta-item">
+                  <span class="meta-label">Week Ending</span>
+                  <span class="meta-value">08/08/2026</span>
+                </div>
+                <span class="topbar-divider" aria-hidden="true"></span>
+                <div class="topbar-meta-item">
+                  <span class="meta-label">Filed On</span>
+                  <span class="meta-value">08/09/2026</span>
+                </div>
+              </div>
+              <span class="topbar-divider" aria-hidden="true"></span>
+              <button class="history-btn" type="button" aria-haspopup="dialog" aria-controls="claimant-history" aria-expanded="false" title="Claimant history: previous claims, prior adjudications and related records" data-history-open><i data-lucide="calendar-clock"></i><span>History</span><i data-lucide="arrow-up-right" class="history-btn-go"></i></button>
+            </div>
+            <div class="topbar-status"><span class="pill banner-status-pill topbar-status-pill" data-banner-status data-status="open"><i data-lucide="circle-dot"></i> Open</span></div>
+            </div>
+            <div class="topbar-side">
+            <div class="notice-center" data-notice-center>
+            <div class="banner-notification notice-lock" data-adjudication-lock hidden role="status"><span class="banner-notification-icon"><i data-lucide="lock"></i></span><span data-adjudication-lock-text>Adjudication process locked — review reflection questions to proceed.</span></div>
+            <div class="banner-notification" data-status-notification hidden role="status" aria-live="polite">
+              <span class="banner-notification-icon"><i data-lucide="bell-ring"></i></span>
+              <span data-notification-text></span>
+              <button type="button" class="banner-notification-dismiss" data-dismiss-notification aria-label="Dismiss notification"><i data-lucide="x"></i></button>
+            </div>
+            <div class="banner-notification notice-audit" data-rq-decision-audit hidden><span data-rq-decision-audit-text></span></div>
+            </div>
+<button class="test-answer-icon" data-test-answer hidden type="button" title="Test: Simulate claimant response" aria-label="Simulate claimant response (test)"><i data-lucide="message-circle-reply"></i></button></div>
+          </div>
+        </header>
+
+        <main class="content claim-file-content">
+
+          <div class="history-view-banner" data-history-view-banner hidden role="status"></div>
+
+          <div class="claim-file-grid">
+            <section class="claim-file-main">
+                <section class="card overview-card" style="padding:0;overflow:hidden;position:relative;">
+                  <header class="adjudicator-decision-header eligibility-recommendation-header" style="background:linear-gradient(135deg,#f8fafc 0%,#ffffff 55%,#eff6ff 100%);">
+                  <div class="adjudicator-decision-heading">
+                    <span class="adjudicator-decision-icon" style="background:linear-gradient(145deg,#2563eb,#10b981);box-shadow:0 4px 12px rgba(37,99,235,0.22),inset 0 1px 0 rgba(255,255,255,0.18);border-color:rgba(255,255,255,0.18);"><i data-lucide="layout-dashboard"></i></span>
+                    <div>
+                      <h2>Overview</h2>
+                      <span class="adjudicator-decision-subtitle">AI generated summary of the claim</span>
+                    </div>
+                  </div>
+                    <div class="header-action-group">
+                    <nav class="ov-header-tabs" role="tablist" aria-label="Overview details" data-ov-tabs>
+                      <button type="button" role="tab" aria-selected="false" data-ov-tab="conversation"><i data-lucide="messages-square"></i> Conversation</button>
+                      <button type="button" role="tab" aria-selected="false" data-ov-tab="documents"><i data-lucide="paperclip"></i> Documents <span class="ov-tab-count">6</span></button>
+                      <button type="button" role="tab" aria-selected="false" data-ov-tab="conclusion"><i data-lucide="file-check"></i> Conclusion</button>
+                    </nav>
+                    <button class="section-collapse-btn" type="button" aria-expanded="true" data-section-toggle="overview" aria-label="Collapse Overview"><span>Collapse</span><i data-lucide="chevron-up"></i></button>
+                  </div>
+                </header>
+                  <div class="overview-tab-body" data-overview-body>
+                  <div class="issue-tab-panel" data-ov-panel="conversation" hidden>
+                  <button type="button" class="ov-back-btn" data-ov-back aria-label="Close and go back to the overview" title="Close (back to overview)"><i data-lucide="x"></i></button>
+                        <div class="ev-toolbar" data-ev-toolbar>
+                          <span class="ev-title"><i data-lucide="text-search"></i> Facts found in this conversation <small data-ev-summary></small></span>
+                          <div class="ev-filters" aria-label="Filter facts by issue">
+                            <button type="button" class="ev-chip active" data-ev-filter="all">All <span data-ev-count="all"></span></button>
+                            <button type="button" class="ev-chip ev-able" data-ev-filter="able"><i></i>Able To Work <span data-ev-count="able"></span></button>
+                            <button type="button" class="ev-chip ev-avail" data-ev-filter="avail"><i></i>Available For Work <span data-ev-count="avail"></span></button>
+                            <button type="button" class="ev-chip ev-refusal" data-ev-filter="refusal"><i></i>Work Refusal <span data-ev-count="refusal"></span></button>
+                          </div>
+                          <button type="button" class="ev-expand-all" data-ev-expand-all aria-pressed="false">Expand all</button>
+                        </div>
+                        <div class="transcript-body claim-transcript-inline issue-conversation">
+                          <div class="transcript-line">
+                            <span class="message-avatar ci-avatar" aria-label="ClaimInsights">CI</span>
+                            <div><strong>ClaimInsights Assistant</strong><span>08/09/2026 10:14 AM</span><p>Were you physically able to work during the week ending August 8?</p></div>
+                          </div>
+                          <div class="transcript-line user">
+                            <div><strong>Paul Nader</strong><span>08/09/2026 10:15 AM</span><p>I was <mark class="ev ev-able">hospitalized Monday and Tuesday</mark>. My doctor cleared me Wednesday morning, and I was <mark class="ev ev-avail">available after that</mark>.</p><div class="ev-note" data-ev-note><button type="button" class="ev-toggle" aria-expanded="false" data-ev-toggle><span class="ev-dots" aria-hidden="true"><i class="ev-able"></i><i class="ev-avail"></i></span>2 facts found<i data-lucide="chevron-down"></i></button><ul class="ev-detail" hidden><li class="ev-fact ev-able" data-ev-issue="able"><span class="ev-tag">Able To Work</span><b>Dates unable to work</b><span class="ev-val">Entire week (limited 2 days)</span><span class="ev-sources"><span class="ev-src chat"><i data-lucide="messages-square"></i>Conversation</span><span class="ev-src doc"><i data-lucide="file-text"></i>Hospital Discharge Summary</span></span></li><li class="ev-fact ev-avail" data-ev-issue="avail"><span class="ev-tag">Available For Work</span><b>Available after discharge</b><span class="ev-val">Yes, from 08/05</span><span class="ev-sources"><span class="ev-src chat"><i data-lucide="messages-square"></i>Conversation</span><span class="ev-src doc"><i data-lucide="file-text"></i>Hospital Discharge Summary</span></span></li></ul></div></div>
+                            <span class="message-avatar"><i data-lucide="user"></i></span>
+                          </div>
+                          <div class="transcript-line">
+                            <span class="message-avatar ci-avatar" aria-label="ClaimInsights">CI</span>
+                            <div><strong>ClaimInsights Assistant</strong><span>08/09/2026 10:14 AM</span><p>Were you available for work after your discharge?</p></div>
+                          </div>
+                          <div class="transcript-line user">
+                            <div><strong>Paul Nader</strong><span>08/09/2026 10:15 AM</span><p>Yes, I was <mark class="ev ev-avail">available after discharge on 08/05 with no restrictions</mark>. I confirmed my schedule.</p><div class="ev-note" data-ev-note><button type="button" class="ev-toggle" aria-expanded="false" data-ev-toggle><span class="ev-dots" aria-hidden="true"><i class="ev-avail"></i></span>1 fact found<i data-lucide="chevron-down"></i></button><ul class="ev-detail" hidden><li class="ev-fact ev-avail" data-ev-issue="avail"><span class="ev-tag">Available For Work</span><b>Available after discharge</b><span class="ev-val">Yes, from 08/05</span><span class="ev-sources"><span class="ev-src chat"><i data-lucide="messages-square"></i>Conversation</span><span class="ev-src doc"><i data-lucide="file-text"></i>Hospital Discharge Summary</span></span></li></ul></div></div>
+                            <span class="message-avatar"><i data-lucide="user"></i></span>
+                          </div>
+                          <div class="transcript-line">
+                            <span class="message-avatar ci-avatar" aria-label="ClaimInsights Assistant">CI</span>
+                            <div><strong>ClaimInsights Assistant</strong><span>08/09/2026 10:15 AM</span><p>What caused you to be unable to work?</p></div>
+                          </div>
+                          <div class="transcript-line user">
+                            <div><strong>Paul Nader</strong><span>08/09/2026 10:15 AM</span><p>I <mark class="ev ev-able">slipped on ice outside my apartment, broke my right wrist</mark>, and went to the <mark class="ev ev-able">ER on 08/03</mark>.</p><div class="ev-note" data-ev-note><button type="button" class="ev-toggle" aria-expanded="false" data-ev-toggle><span class="ev-dots" aria-hidden="true"><i class="ev-able"></i></span>2 facts found<i data-lucide="chevron-down"></i></button><ul class="ev-detail" hidden><li class="ev-fact ev-able" data-ev-issue="able"><span class="ev-tag">Able To Work</span><b>Cause of incapacity</b><span class="ev-val">Slipped on ice, broke right wrist, ER</span><span class="ev-sources"><span class="ev-src chat"><i data-lucide="messages-square"></i>Conversation</span><span class="ev-src doc"><i data-lucide="file-text"></i>Hospital Discharge Summary</span></span></li><li class="ev-fact ev-able" data-ev-issue="able"><span class="ev-tag">Able To Work</span><b>Incapacity began</b><span class="ev-val">08/03/2026</span><span class="ev-sources"><span class="ev-src chat"><i data-lucide="messages-square"></i>Conversation</span><span class="ev-src doc"><i data-lucide="file-text"></i>Hospital Discharge Summary</span></span></li></ul></div></div>
+                            <span class="message-avatar"><i data-lucide="user"></i></span>
+                          </div>
+                          <div class="transcript-line">
+                            <span class="message-avatar ci-avatar" aria-label="ClaimInsights Assistant">CI</span>
+                            <div><strong>ClaimInsights Assistant</strong><span>08/09/2026 10:15 AM</span><p>Did you have transportation available for all scheduled shifts?</p></div>
+                          </div>
+                          <div class="transcript-line user">
+                            <div><strong>Paul Nader</strong><span>08/09/2026 10:15 AM</span><p>Yes, <mark class="ev ev-avail">I had transportation and I was ready for all shifts</mark>. No missed days after 08/05.</p><div class="ev-note" data-ev-note><button type="button" class="ev-toggle" aria-expanded="false" data-ev-toggle><span class="ev-dots" aria-hidden="true"><i class="ev-avail"></i></span>1 fact found<i data-lucide="chevron-down"></i></button><ul class="ev-detail" hidden><li class="ev-fact ev-avail" data-ev-issue="avail"><span class="ev-tag">Available For Work</span><b>Transportation</b><span class="ev-val">Available</span><span class="ev-sources"><span class="ev-src chat"><i data-lucide="messages-square"></i>Conversation only</span></span></li></ul></div></div>
+                            <span class="message-avatar"><i data-lucide="user"></i></span>
+                          </div>
+                          <div class="transcript-line">
+                            <span class="message-avatar ci-avatar" aria-label="ClaimInsights">CI</span>
+                            <div><strong>ClaimInsights Assistant</strong><span>08/09/2026 10:15 AM</span><p>Did you refuse any work or miss a scheduled interview after your discharge?</p></div>
+                          </div>
+                          <div class="transcript-line user">
+                            <div><strong>Paul Nader</strong><span>08/09/2026 10:16 AM</span><p>No. I <mark class="ev ev-refusal">completed both required job contacts</mark> and <mark class="ev ev-refusal">did not turn down any work</mark>.</p><div class="ev-note" data-ev-note><button type="button" class="ev-toggle" aria-expanded="false" data-ev-toggle><span class="ev-dots" aria-hidden="true"><i class="ev-refusal"></i></span>2 facts found<i data-lucide="chevron-down"></i></button><ul class="ev-detail" hidden><li class="ev-fact ev-refusal" data-ev-issue="refusal"><span class="ev-tag">Work Refusal</span><b>Work search contacts</b><span class="ev-val">2 completed</span><span class="ev-sources"><span class="ev-src chat"><i data-lucide="messages-square"></i>Conversation</span><span class="ev-src doc"><i data-lucide="file-text"></i>Work Search Record</span></span></li><li class="ev-fact ev-refusal" data-ev-issue="refusal"><span class="ev-tag">Work Refusal</span><b>Work refusal</b><span class="ev-val">None reported</span><span class="ev-sources"><span class="ev-src chat"><i data-lucide="messages-square"></i>Conversation</span><span class="ev-src doc"><i data-lucide="file-text"></i>Employer Response</span></span></li></ul></div></div>
+                            <span class="message-avatar"><i data-lucide="user"></i></span>
+                          </div>
+                          <div class="transcript-line">
+                            <span class="message-avatar ci-avatar" aria-label="ClaimInsights Assistant">CI</span>
+                            <div><strong>ClaimInsights Assistant</strong><span>08/09/2026 10:16 AM</span><p>Do you have medical documentation to support this?</p></div>
+                          </div>
+                          <div class="transcript-line user">
+                            <div><strong>Paul Nader</strong><span>08/09/2026 10:16 AM</span><p><mark class="ev ev-able">I can't find it right now</mark>, but I have the discharge summary. <mark class="ev ev-able">The cast comes off September 3</mark>.</p><div class="ev-note" data-ev-note><button type="button" class="ev-toggle" aria-expanded="false" data-ev-toggle><span class="ev-dots" aria-hidden="true"><i class="ev-able"></i></span>2 facts found<i data-lucide="chevron-down"></i></button><ul class="ev-detail" hidden><li class="ev-fact ev-able is-gap" data-ev-issue="able"><span class="ev-tag">Able To Work</span><b>Medical documentation</b><span class="ev-val">Not provided</span><span class="ev-sources"><span class="ev-src none"><i data-lucide="file-x"></i>No document uploaded</span></span></li><li class="ev-fact ev-able" data-ev-issue="able"><span class="ev-tag">Able To Work</span><b>Able to work now</b><span class="ev-val">Cast off Sept 3, cleared 08/05</span><span class="ev-sources"><span class="ev-src chat"><i data-lucide="messages-square"></i>Conversation</span><span class="ev-src doc"><i data-lucide="file-text"></i>Doctor's Note</span></span></li></ul></div></div>
+                            <span class="message-avatar"><i data-lucide="user"></i></span>
+                          </div>
+                          <div class="transcript-line">
+                            <span class="message-avatar ci-avatar" aria-label="ClaimInsights Assistant">CI</span>
+                            <div><strong>ClaimInsights Assistant</strong><span>08/09/2026 10:16 AM</span><p>Did you miss any scheduled interviews or trainings?</p></div>
+                          </div>
+                          <div class="transcript-line user">
+                            <div><strong>Paul Nader</strong><span>08/09/2026 10:16 AM</span><p>No, I <mark class="ev ev-refusal">attended everything required and was on time</mark>.</p><div class="ev-note" data-ev-note><button type="button" class="ev-toggle" aria-expanded="false" data-ev-toggle><span class="ev-dots" aria-hidden="true"><i class="ev-refusal"></i></span>1 fact found<i data-lucide="chevron-down"></i></button><ul class="ev-detail" hidden><li class="ev-fact ev-refusal" data-ev-issue="refusal"><span class="ev-tag">Work Refusal</span><b>Work refusal</b><span class="ev-val">None reported</span><span class="ev-sources"><span class="ev-src chat"><i data-lucide="messages-square"></i>Conversation</span><span class="ev-src doc"><i data-lucide="file-text"></i>Employer Response</span></span></li></ul></div></div>
+                            <span class="message-avatar"><i data-lucide="user"></i></span>
+                          </div>
+                          <div class="transcript-line">
+                            <span class="message-avatar ci-avatar" aria-label="ClaimInsights Assistant">CI</span>
+                            <div><strong>ClaimInsights Assistant</strong><span>08/09/2026 10:16 AM</span><p>Can you confirm your availability for the entire week?</p></div>
+                          </div>
+                          <div class="transcript-line user">
+                            <div><strong>Paul Nader</strong><span>08/09/2026 10:17 AM</span><p><mark class="ev ev-able">For 08/03-08/04 I was in hospital</mark>, but <mark class="ev ev-avail">from 08/05 onward I was fully available</mark>.</p><div class="ev-note" data-ev-note><button type="button" class="ev-toggle" aria-expanded="false" data-ev-toggle><span class="ev-dots" aria-hidden="true"><i class="ev-able"></i><i class="ev-avail"></i></span>2 facts found<i data-lucide="chevron-down"></i></button><ul class="ev-detail" hidden><li class="ev-fact ev-able" data-ev-issue="able"><span class="ev-tag">Able To Work</span><b>Dates unable to work</b><span class="ev-val">08/03 to 08/04</span><span class="ev-sources"><span class="ev-src chat"><i data-lucide="messages-square"></i>Conversation</span><span class="ev-src doc"><i data-lucide="file-text"></i>Hospital Discharge Summary</span></span></li><li class="ev-fact ev-avail" data-ev-issue="avail"><span class="ev-tag">Available For Work</span><b>Available after discharge</b><span class="ev-val">Yes, from 08/05</span><span class="ev-sources"><span class="ev-src chat"><i data-lucide="messages-square"></i>Conversation</span><span class="ev-src doc"><i data-lucide="file-text"></i>Hospital Discharge Summary</span></span></li></ul></div></div>
+                            <span class="message-avatar"><i data-lucide="user"></i></span>
+                          </div>
+                          <div class="transcript-line">
+                            <span class="message-avatar ci-avatar" aria-label="ClaimInsights Assistant">CI</span>
+                            <div><strong>ClaimInsights Assistant</strong><span>08/09/2026 10:16 AM</span><p>Did any employer offer you suitable work this week?</p></div>
+                          </div>
+                          <div class="transcript-line user">
+                            <div><strong>Paul Nader</strong><span>08/09/2026 10:16 AM</span><p>No offers were made. <mark class="ev ev-refusal">I applied to two places</mark> but haven't heard back yet.</p><div class="ev-note" data-ev-note><button type="button" class="ev-toggle" aria-expanded="false" data-ev-toggle><span class="ev-dots" aria-hidden="true"><i class="ev-refusal"></i></span>1 fact found<i data-lucide="chevron-down"></i></button><ul class="ev-detail" hidden><li class="ev-fact ev-refusal" data-ev-issue="refusal"><span class="ev-tag">Work Refusal</span><b>Work search contacts</b><span class="ev-val">2 completed</span><span class="ev-sources"><span class="ev-src chat"><i data-lucide="messages-square"></i>Conversation</span><span class="ev-src doc"><i data-lucide="file-text"></i>Work Search Record</span></span></li></ul></div></div>
+                            <span class="message-avatar"><i data-lucide="user"></i></span>
+                          </div>
+                          <div class="transcript-line">
+                            <span class="message-avatar ci-avatar" aria-label="ClaimInsights Assistant">CI</span>
+                            <div><strong>ClaimInsights Assistant</strong><span>08/09/2026 10:17 AM</span><p>Are you currently able to work with any restrictions?</p></div>
+                          </div>
+                          <div class="transcript-line user">
+                            <div><strong>Paul Nader</strong><span>08/09/2026 10:17 AM</span><p>Doctor said <mark class="ev ev-able">no lifting over 10 pounds and no typing with that hand</mark>, but <mark class="ev ev-able">cleared me for light duty on 08/05</mark>.</p><div class="ev-note" data-ev-note><button type="button" class="ev-toggle" aria-expanded="false" data-ev-toggle><span class="ev-dots" aria-hidden="true"><i class="ev-able"></i></span>1 fact found<i data-lucide="chevron-down"></i></button><ul class="ev-detail" hidden><li class="ev-fact ev-able" data-ev-issue="able"><span class="ev-tag">Able To Work</span><b>Medical work restrictions</b><span class="ev-val">No lifting over 10 lbs, no typing</span><span class="ev-sources"><span class="ev-src chat"><i data-lucide="messages-square"></i>Conversation</span><span class="ev-src doc"><i data-lucide="file-text"></i>Hospital Discharge Summary</span></span></li></ul></div></div>
+                            <span class="message-avatar"><i data-lucide="user"></i></span>
+                          </div>
+                          <div class="transcript-line">
+                            <span class="message-avatar ci-avatar" aria-label="ClaimInsights Assistant">CI</span>
+                            <div><strong>ClaimInsights Assistant</strong><span>08/09/2026 10:17 AM</span><p>Have you been searching for work as required?</p></div>
+                          </div>
+                          <div class="transcript-line user">
+                            <div><strong>Paul Nader</strong><span>08/09/2026 10:17 AM</span><p>Yes, <mark class="ev ev-refusal">I did my two work searches</mark> and logged them in the Work Search Record.</p><div class="ev-note" data-ev-note><button type="button" class="ev-toggle" aria-expanded="false" data-ev-toggle><span class="ev-dots" aria-hidden="true"><i class="ev-refusal"></i></span>1 fact found<i data-lucide="chevron-down"></i></button><ul class="ev-detail" hidden><li class="ev-fact ev-refusal" data-ev-issue="refusal"><span class="ev-tag">Work Refusal</span><b>Work search contacts</b><span class="ev-val">2 completed</span><span class="ev-sources"><span class="ev-src chat"><i data-lucide="messages-square"></i>Conversation</span><span class="ev-src doc"><i data-lucide="file-text"></i>Work Search Record</span></span></li></ul></div></div>
+                            <span class="message-avatar"><i data-lucide="user"></i></span>
+                          </div>
+                          <div class="transcript-line">
+                            <span class="message-avatar ci-avatar" aria-label="ClaimInsights Assistant">CI</span>
+                            <div><strong>ClaimInsights Assistant</strong><span>08/09/2026 10:17 AM</span><p>Did your employer report any refusal?</p></div>
+                          </div>
+                          <div class="transcript-line user">
+                            <div><strong>Paul Nader</strong><span>08/09/2026 10:18 AM</span><p>No, <mark class="ev ev-refusal">employer confirmed I didn't refuse anything</mark>.</p><div class="ev-note" data-ev-note><button type="button" class="ev-toggle" aria-expanded="false" data-ev-toggle><span class="ev-dots" aria-hidden="true"><i class="ev-refusal"></i></span>1 fact found<i data-lucide="chevron-down"></i></button><ul class="ev-detail" hidden><li class="ev-fact ev-refusal" data-ev-issue="refusal"><span class="ev-tag">Work Refusal</span><b>Work refusal</b><span class="ev-val">None reported</span><span class="ev-sources"><span class="ev-src chat"><i data-lucide="messages-square"></i>Conversation</span><span class="ev-src doc"><i data-lucide="file-text"></i>Employer Response</span></span></li></ul></div></div>
+                            <span class="message-avatar"><i data-lucide="user"></i></span>
+                          </div>
+                        </div>
+                  </div>
+                  <div class="issue-tab-panel" data-ov-panel="documents" hidden>
+                  <button type="button" class="ov-back-btn" data-ov-back aria-label="Close and go back to the overview" title="Close (back to overview)"><i data-lucide="x"></i></button>
+                        <div class="issue-docs">
+                          <div class="doc-grid">
+                            <div class="doc-card"><span class="file-icon"><i data-lucide="file-text"></i></span><span><strong>Hospital Discharge Summary.pdf</strong><small>05/20/2026 · 1.8 MB</small></span><button class="button secondary small" type="button">View</button></div>
+                            <div class="doc-card"><span class="file-icon"><i data-lucide="file-text"></i></span><span><strong>Doctor&apos;s Note.pdf</strong><small>05/20/2026 · 640 KB</small></span><button class="button secondary small" type="button">View</button></div>
+                            <div class="doc-card"><span class="file-icon"><i data-lucide="messages-square"></i></span><span><strong>Conversation Transcript.pdf</strong><small>05/09/2026 · Transcript</small></span><button class="button secondary small" type="button">View</button></div>
+                            <div class="doc-card"><span class="file-icon"><i data-lucide="file-text"></i></span><span><strong>Schedule Confirmation.pdf</strong><small>05/09/2026 · 120 KB</small></span><button class="button secondary small" type="button">View</button></div>
+                            <div class="doc-card"><span class="file-icon image"><i data-lucide="image"></i></span><span><strong>Work Search Record.png</strong><small>05/20/2026 · 920 KB</small></span><button class="button secondary small" type="button">View</button></div>
+                            <div class="doc-card"><span class="file-icon"><i data-lucide="file-text"></i></span><span><strong>Employer Response.pdf</strong><small>05/20/2026 · 85 KB</small></span><button class="button secondary small" type="button">View</button></div>
+                          </div>
+                        </div>
+                  </div>
+                  <div class="issue-tab-panel overview-summary-panel active" data-ov-panel="summary">
+                  <div class="ds-top">
+                    <section class="ds-card ds-glance" aria-labelledby="ds-glance-title">
+                      <header class="rail-widget-head ds-head"><span class="rail-widget-icon" aria-hidden="true"><i data-lucide="scan-eye"></i></span><div><h3 id="ds-glance-title">Claim Insights</h3><p>Key facts collected for this claim</p></div></header>
+                      <dl class="ds-kv ds-card-body">
+                        <div><dt>Reported circumstance</dt><dd><span class="ds-chip blue"><i data-lucide="activity"></i> Hospitalization + childcare</span></dd></div>
+                        <div><dt>Conversation quality</dt><dd class="ds-quality" data-score="4"><span class="ds-stars" role="img" aria-label="Conversation quality: 4 out of 5, Good"><span class="ds-star on" aria-hidden="true"><i data-lucide="star"></i></span><span class="ds-star on" aria-hidden="true"><i data-lucide="star"></i></span><span class="ds-star on" aria-hidden="true"><i data-lucide="star"></i></span><span class="ds-star on" aria-hidden="true"><i data-lucide="star"></i></span><span class="ds-star" aria-hidden="true"><i data-lucide="star"></i></span></span><span class="ds-quality-label">Good <small>4 / 5,</small></span><span class="ds-quality-facts"><b>18</b> critical facts <span class="ds-sep">·</span> <span class="ds-warn-text">2 unresolved</span></span></dd></div>
+                        <div><dt>Document quality</dt><dd class="ds-quality" data-score="3"><span class="ds-stars" role="img" aria-label="Document quality: 3 out of 5, Fair"><span class="ds-star on" aria-hidden="true"><i data-lucide="star"></i></span><span class="ds-star on" aria-hidden="true"><i data-lucide="star"></i></span><span class="ds-star on" aria-hidden="true"><i data-lucide="star"></i></span><span class="ds-star" aria-hidden="true"><i data-lucide="star"></i></span><span class="ds-star" aria-hidden="true"><i data-lucide="star"></i></span></span><span class="ds-quality-label">Fair <small>3 / 5</small></span></dd></div>
+                        <div><dt>Current status</dt><dd data-glance-status></dd></div>
+                        <div><dt>Documents received</dt><dd><b>6</b> of 7 received <span class="ds-sep">·</span> <span class="ds-bad-text">1 missing</span></dd></div>
+                        <div><dt>Reflection questions</dt><dd><span class="ds-chip green"><i data-lucide="circle-check"></i> Answered</span></dd></div>
+                        <div class="ds-glance-progress"><dt>Adjudication Readiness</dt><dd><div class="ds-meter amber" role="meter" tabindex="0" aria-valuenow="76" aria-valuemin="0" aria-valuemax="100" aria-label="Adjudication Readiness: 76%. Hover or focus for how it is calculated" data-readiness-meter><i style="width:76%"></i><span>76%</span></div><button class="ds-ready-info" type="button" aria-label="How Adjudication Readiness is calculated" data-readiness-info><i data-lucide="info"></i></button></dd></div>
+                      </dl>
+                    </section>
+                    <section class="ds-card ds-attn" aria-labelledby="ds-attn-title">
+                      <header class="rail-widget-head ds-head has-count"><span class="rail-widget-icon attn" aria-hidden="true"><i data-lucide="triangle-alert"></i></span><div><h3 id="ds-attn-title">Attention Required</h3><p>Review each flag, then select <b>Resolve</b></p></div><span class="ds-count red" data-ds-attn-count>0</span></header>
+                      <ul class="ds-attn-list ds-card-body" data-ds-attn-list>
+                      </ul>
+                    </section>
+                  </div>
+
+                  </div>
+                  <div class="issue-tab-panel overview-summary-panel overview-conclusion-panel" data-ov-panel="conclusion" hidden>
+                  <button type="button" class="ov-back-btn" data-ov-back aria-label="Close and go back to the overview" title="Close (back to overview)"><i data-lucide="x"></i></button>
+                  <div class="decision-summary" data-decision-summary style="margin:0;">
+                    <div class="decision-summary-top">
+                      <div class="decision-summary-titles">
+                        <strong>Overall Conclusion</strong>
+                      </div>
+                    </div>
+                    <p class="decision-summary-text">Based on the collected facts, supporting evidence, and applicable policy, the claimant meets the eligibility requirements for this benefit week. The medical limitation was temporary and ended during the claim week, with documented clearance and no refusal of suitable work.</p>
+                    <div class="decision-full-summary" data-decision-full-summary>
+                      <section class="summary-block">
+                        <h3>Review Claim Summary</h3>
+
+                        <p>Paul Nader filed a weekly certification for the week ending 08/08/2026 on 08/09/2026. The claim was flagged for review because the claimant reported being unable to work for part of the week due to a medical condition. ClaimInsights reviewed the claim conversation, uploaded documents, and employer records to evaluate three eligibility issues: Able To Work, Available For Work, and Work Refusal.</p>
+
+                        <p>The claimant slipped on ice on 08/03, fractured his right wrist, and was admitted through the emergency room. The Hospital Discharge Summary confirms a two-day admission from 08/03 to 08/04. A Doctor's Note dated 08/05 clears the claimant for light duty with temporary restrictions of no lifting over 10 pounds and no typing with the injured hand.</p>
+                       </section>
+                    </div>
+                  </div>
+                  </div>
+                  </div>
+                </section>
+
+                            <section class="card eligibility-card eligibility-section" style="padding:0;overflow:hidden;position:relative;">
+                  <header class="adjudicator-decision-header eligibility-recommendation-header" style="background:linear-gradient(135deg,#f8fafc 0%,#ffffff 55%,#f0fdf4 100%);">
+                  <div class="adjudicator-decision-heading">
+                    <span class="adjudicator-decision-icon" style="background:linear-gradient(145deg,#065f46,#10b981);box-shadow:0 4px 12px rgba(16,185,129,0.22),inset 0 1px 0 rgba(255,255,255,0.18);border-color:rgba(255,255,255,0.18);"><i data-lucide="badge-check"></i></span>
+                    <div>
+                      <h2>Eligibility Recommendation</h2>
+                      <span class="adjudicator-decision-subtitle">Review per-issue evidence before determination</span>
+                    </div>
+                  </div>
+                    <div class="header-action-group">
+                    <button class="section-collapse-btn" type="button" aria-expanded="true" data-section-toggle="eligibility" aria-label="Collapse Eligibility Recommendation"><span>Collapse</span><i data-lucide="chevron-up"></i></button>
+                  </div>
+                </header>
+                <div data-eligibility-body style="padding:var(--space-3);background:#fff;display:flex;flex-direction:column;">
+
+                  <article class="issue-card" data-issue-card data-issue="able">
+                    <button class="issue-heading" type="button" aria-expanded="false" data-issue-toggle><span class="issue-left"><i data-lucide="activity"></i><strong title="Able To Work">Able</strong><span class="issue-claimant-combo" title="Claimant answer: Yes"><small>Claimant Answer</small><span class="claimant-answer yes issue-claimant">Yes</span></span><span class="issue-rec-combo" title="AI recommendation: Deny · Sub type: Illness or Injury · AI confidence: 98%"><small data-short="AI">AI Recommendation</small><span class="rec-chip negative">Deny</span><span class="rec-chip sub">Illness or Injury</span><span class="rec-chip conf high">98%</span></span></span><span class="issue-toggle-label"><span>Show More</span><i data-lucide="chevron-down"></i></span></button>
+                    <div class="issue-detail">
+                      <nav class="issue-tabs" role="tablist" aria-label="Able To Work details" data-issue-tabs>
+                        <button class="active" type="button" role="tab" aria-selected="true" data-issue-tab="facts"><i data-lucide="scan-text"></i> Facts</button>
+                        <button type="button" role="tab" aria-selected="false" data-issue-tab="conversation"><i data-lucide="messages-square"></i> Conversation</button>
+                        <button type="button" role="tab" aria-selected="false" data-issue-tab="documents"><i data-lucide="paperclip"></i> Documents</button>
+                        <button type="button" role="tab" aria-selected="false" data-issue-tab="ai"><i data-lucide="sparkles"></i> Analysis</button>
+                        <button type="button" role="tab" aria-selected="false" data-issue-tab="overview"><i data-lucide="layout-list"></i> Conclusion</button>
+                        <button type="button" role="tab" aria-selected="false" data-issue-tab="notes"><i data-lucide="sticky-note"></i> Notes</button><button type="button" class="issue-notes-close" data-issue-notes-close hidden aria-label="Close notes and return to Facts" title="Close notes"><i data-lucide="x"></i></button>
+                      </nav>
+                      <div class="issue-tab-panel" data-issue-panel="overview" hidden>
+                        <div class="issue-summary">
+                          <div class="issue-subtype-row"><small class="eyebrow small">Subtype</small><span class="pill mini" style="background:#eff6ff;border-color:#bfdbfe;color:#1e40af;font-weight:700">Illness or Injury</span></div>
+                          <small class="eyebrow small">Summary</small>
+                          <strong>No disqualifying condition identified</strong>
+                          <p class="muted">Medical limitation was temporary and ended during the claim week. Hospitalization covered 08/03–08/04 with clearance on 08/05. Available after discharge and no work was refused.</p>
+                          <div class="full-details" data-full-details>
+                            <section class="detail-block">
+                              <h4>Reason</h4>
+                              <p class="muted">Based on the collected facts, supporting evidence, and applicable policy, the claimant meets the eligibility requirements for this benefit week. The medical limitation was temporary and ended during the claim week, with documented clearance and no refusal of suitable work.</p>
+                            </section>
+                            <section class="detail-block">
+                              <h4>Key Findings</h4>
+                              <ul class="detail-list">
+                                <li><strong>Hospitalized for 2 days (08/03–08/04)</strong> — confirmed via Hospital Discharge Summary</li>
+                                <li><strong>Cleared to work on 08/05 with no restrictions</strong> — documented in Doctor's Note</li>
+                                <li><strong>Available for all scheduled shifts after discharge</strong> — confirmed in claim conversation</li>
+                                <li><strong>Completed two required work search contacts</strong> — no offers declined, verified via Work Search Record</li>
+                              </ul>
+                            </section>
+                          </div>
+                        </div>
+                      </div>
+                      <div class="issue-tab-panel" data-issue-panel="ai" hidden>
+                        <div class="aib" data-aib></div>
+                      </div>
+                      <div class="issue-tab-panel active" data-issue-panel="facts">
+                        <div class="issue-facts">
+                          <div class="facts-table-wrapper compact">
+                            <table class="facts-table">
+                              <thead><tr><th>ClaimInsights question</th><th>Claimant Answer</th><th>Remark</th><th>Evidence</th><th>Confidence</th></tr></thead>
+                              <tbody>
+                                <tr><td>What made claimant unable to work</td><td>Slipped on ice, broke right wrist, ER</td><td><span class="fact-status established">ESTABLISHED</span></td><td>Hospital Discharge Summary</td><td><span class="fact-confidence high">88%</span></td></tr>
+                                <tr><td>Date incapacity began</td><td>2026-08-03</td><td><span class="fact-status established">ESTABLISHED</span></td><td>Hospital Discharge Summary</td><td><span class="fact-confidence high">90%</span></td></tr>
+                                <tr><td>Dates unable to work</td><td>Entire week (limited 2 days)</td><td><span class="fact-status established">ESTABLISHED</span></td><td>Hospital Discharge Summary</td><td><span class="fact-confidence high">90%</span></td></tr>
+                                <tr><td>Medical work restrictions</td><td>No lifting &gt;10 lbs, no typing</td><td><span class="fact-status established">ESTABLISHED</span></td><td>Claimant + hospital record</td><td><span class="fact-confidence high">88%</span></td></tr>
+                                <tr><td>Supporting medical documentation</td><td class="fact-value-muted"> - </td><td><span class="fact-status not-provided">NOT_PROVIDED</span></td><td>N/A</td><td><span class="fact-confidence medium">50%</span></td></tr>
+                                <tr><td>Able to work now</td><td>Not yet; cast off Sept 3 — but cleared 08/05 per note</td><td><span class="fact-status established">ESTABLISHED</span></td><td>Claimant statement</td><td><span class="fact-confidence high">88%</span></td></tr>
+                              </tbody>
+                            </table>
+                          </div>
+                        </div>
+                      </div>
+                      <div class="issue-tab-panel" data-issue-panel="documents" hidden>
+                        <div class="issue-docs">
+                          <div class="doc-grid">
+                            <div class="doc-card"><span class="file-icon"><i data-lucide="file-text"></i></span><span><strong>Hospital Discharge Summary.pdf</strong><small>05/20/2026 · 1.8 MB</small></span><button class="button secondary small" type="button">View</button></div>
+                            <div class="doc-card"><span class="file-icon"><i data-lucide="file-text"></i></span><span><strong>Doctor&apos;s Note.pdf</strong><small>05/20/2026 · 640 KB</small></span><button class="button secondary small" type="button">View</button></div>
+                            <div class="doc-card"><span class="file-icon"><i data-lucide="file-text"></i></span><span><strong>Hospital Discharge Summary.pdf</strong><small>05/20/2026 · 1.8 MB</small></span><button class="button secondary small" type="button">View</button></div>
+                            <div class="doc-card"><span class="file-icon"><i data-lucide="file-text"></i></span><span><strong>Doctor&apos;s Note.pdf</strong><small>05/20/2026 · 640 KB</small></span><button class="button secondary small" type="button">View</button></div>
+                            <div class="doc-card"><span class="file-icon"><i data-lucide="file-text"></i></span><span><strong>Doctor&apos;s Note.pdf</strong><small>05/20/2026 · 640 KB</small></span><button class="button secondary small" type="button">View</button></div>
+                          </div>
+                        </div>
+                      </div>
+                      <div class="issue-tab-panel" data-issue-panel="conversation" hidden>
+                        <div class="ev-toolbar is-issue" data-ev-toolbar>
+                          <span class="ev-title"><i data-lucide="text-search"></i> Facts found in this conversation <small data-ev-summary></small></span>
+                          <button type="button" class="ev-expand-all" data-ev-expand-all aria-pressed="false">Expand all</button>
+                        </div>
+                        <div class="transcript-body claim-transcript-inline issue-conversation">
+                          <div class="transcript-line">
+                            <span class="message-avatar ci-avatar" aria-label="ClaimInsights">CI</span>
+                            <div><strong>ClaimInsights Assistant</strong><span>08/09/2026 10:14 AM</span><p>Were you physically able to work during the week ending August 8?</p></div>
+                          </div>
+                          <div class="transcript-line user">
+                            <div><strong>Paul Nader</strong><span>08/09/2026 10:15 AM</span><p>I was <mark class="ev ev-able">hospitalized Monday and Tuesday</mark>. My doctor cleared me Wednesday morning, and I was available after that.</p><div class="ev-note" data-ev-note><button type="button" class="ev-toggle" aria-expanded="false" data-ev-toggle><span class="ev-dots" aria-hidden="true"><i class="ev-able"></i></span>1 fact found<i data-lucide="chevron-down"></i></button><ul class="ev-detail" hidden><li class="ev-fact ev-able" data-ev-issue="able"><span class="ev-tag">Able To Work</span><b>Dates unable to work</b><span class="ev-val">Entire week (limited 2 days)</span><span class="ev-sources"><span class="ev-src chat"><i data-lucide="messages-square"></i>Conversation</span><span class="ev-src doc"><i data-lucide="file-text"></i>Hospital Discharge Summary</span></span></li></ul></div></div>
+                            <span class="message-avatar"><i data-lucide="user"></i></span>
+                          </div>
+                          <div class="transcript-line">
+                            <span class="message-avatar ci-avatar" aria-label="ClaimInsights Assistant">CI</span>
+                            <div><strong>ClaimInsights Assistant</strong><span>08/09/2026 10:15 AM</span><p>What caused you to be unable to work?</p></div>
+                          </div>
+                          <div class="transcript-line user">
+                            <div><strong>Paul Nader</strong><span>08/09/2026 10:15 AM</span><p>I <mark class="ev ev-able">slipped on ice outside my apartment, broke my right wrist</mark>, and went to the <mark class="ev ev-able">ER on 08/03</mark>.</p><div class="ev-note" data-ev-note><button type="button" class="ev-toggle" aria-expanded="false" data-ev-toggle><span class="ev-dots" aria-hidden="true"><i class="ev-able"></i></span>2 facts found<i data-lucide="chevron-down"></i></button><ul class="ev-detail" hidden><li class="ev-fact ev-able" data-ev-issue="able"><span class="ev-tag">Able To Work</span><b>Cause of incapacity</b><span class="ev-val">Slipped on ice, broke right wrist, ER</span><span class="ev-sources"><span class="ev-src chat"><i data-lucide="messages-square"></i>Conversation</span><span class="ev-src doc"><i data-lucide="file-text"></i>Hospital Discharge Summary</span></span></li><li class="ev-fact ev-able" data-ev-issue="able"><span class="ev-tag">Able To Work</span><b>Incapacity began</b><span class="ev-val">08/03/2026</span><span class="ev-sources"><span class="ev-src chat"><i data-lucide="messages-square"></i>Conversation</span><span class="ev-src doc"><i data-lucide="file-text"></i>Hospital Discharge Summary</span></span></li></ul></div></div>
+                            <span class="message-avatar"><i data-lucide="user"></i></span>
+                          </div>
+                          <div class="transcript-line">
+                            <span class="message-avatar ci-avatar" aria-label="ClaimInsights Assistant">CI</span>
+                            <div><strong>ClaimInsights Assistant</strong><span>08/09/2026 10:16 AM</span><p>Do you have medical documentation to support this?</p></div>
+                          </div>
+                          <div class="transcript-line user">
+                            <div><strong>Paul Nader</strong><span>08/09/2026 10:16 AM</span><p><mark class="ev ev-able">I can't find it right now</mark>, but I have the discharge summary. <mark class="ev ev-able">The cast comes off September 3</mark>.</p><div class="ev-note" data-ev-note><button type="button" class="ev-toggle" aria-expanded="false" data-ev-toggle><span class="ev-dots" aria-hidden="true"><i class="ev-able"></i></span>2 facts found<i data-lucide="chevron-down"></i></button><ul class="ev-detail" hidden><li class="ev-fact ev-able is-gap" data-ev-issue="able"><span class="ev-tag">Able To Work</span><b>Medical documentation</b><span class="ev-val">Not provided</span><span class="ev-sources"><span class="ev-src none"><i data-lucide="file-x"></i>No document uploaded</span></span></li><li class="ev-fact ev-able" data-ev-issue="able"><span class="ev-tag">Able To Work</span><b>Able to work now</b><span class="ev-val">Cast off Sept 3, cleared 08/05</span><span class="ev-sources"><span class="ev-src chat"><i data-lucide="messages-square"></i>Conversation</span><span class="ev-src doc"><i data-lucide="file-text"></i>Doctor's Note</span></span></li></ul></div></div>
+                            <span class="message-avatar"><i data-lucide="user"></i></span>
+                          </div>
+                          <div class="transcript-line">
+                            <span class="message-avatar ci-avatar" aria-label="ClaimInsights Assistant">CI</span>
+                            <div><strong>ClaimInsights Assistant</strong><span>08/09/2026 10:17 AM</span><p>Are you currently able to work with any restrictions?</p></div>
+                          </div>
+                          <div class="transcript-line user">
+                            <div><strong>Paul Nader</strong><span>08/09/2026 10:17 AM</span><p>Doctor said <mark class="ev ev-able">no lifting over 10 pounds and no typing with that hand</mark>, but <mark class="ev ev-able">cleared me for light duty on 08/05</mark>.</p><div class="ev-note" data-ev-note><button type="button" class="ev-toggle" aria-expanded="false" data-ev-toggle><span class="ev-dots" aria-hidden="true"><i class="ev-able"></i></span>1 fact found<i data-lucide="chevron-down"></i></button><ul class="ev-detail" hidden><li class="ev-fact ev-able" data-ev-issue="able"><span class="ev-tag">Able To Work</span><b>Medical work restrictions</b><span class="ev-val">No lifting over 10 lbs, no typing</span><span class="ev-sources"><span class="ev-src chat"><i data-lucide="messages-square"></i>Conversation</span><span class="ev-src doc"><i data-lucide="file-text"></i>Hospital Discharge Summary</span></span></li></ul></div></div>
+                            <span class="message-avatar"><i data-lucide="user"></i></span>
+                          </div>
+                        </div>
+                      </div>
+                      <div class="issue-tab-panel" data-issue-panel="notes" hidden>
+                        <div class="issue-notes">
+                          <div class="issue-notes-add">
+                            <textarea placeholder="Add a note for Able To Work..." rows="1" data-issue-note-input></textarea>
+                            <button class="button small" type="button" data-add-issue-note><i data-lucide="save"></i> Save Note</button>
+                          </div>
+                          <div class="notes-empty-mini"><i data-lucide="sticky-note"></i><strong>No notes for this issue</strong><span>Notes added per issue will appear here. Use Adjudicator Decision to add global notes.</span></div>
+                          <div class="issue-notes-list" data-issue-notes-list></div>
+                        </div>
+                      </div>
+                    </div>
+                  </article>
+
+                  <article class="issue-card" data-issue-card data-issue="available">
+                    <button class="issue-heading" type="button" aria-expanded="false" data-issue-toggle><span class="issue-left"><i data-lucide="calendar-check"></i><strong title="Available For Work">Available</strong><span class="issue-claimant-combo" title="Claimant answer: Yes"><small>Claimant Answer</small><span class="claimant-answer yes issue-claimant">Yes</span></span><span class="issue-rec-combo" title="AI recommendation: No issue found · AI confidence: 94%"><small data-short="AI">AI Recommendation</small><span class="rec-chip sub none">No issue</span><span class="rec-chip conf high">94%</span></span></span><span class="issue-toggle-label"><span>Show More</span><i data-lucide="chevron-down"></i></span></button>
+                    <div class="issue-detail">
+                      <nav class="issue-tabs" role="tablist" aria-label="Available For Work details" data-issue-tabs>
+                        <button class="active" type="button" role="tab" aria-selected="true" data-issue-tab="facts"><i data-lucide="scan-text"></i> Facts</button>
+                        <button type="button" role="tab" aria-selected="false" data-issue-tab="conversation"><i data-lucide="messages-square"></i> Conversation</button>
+                        <button type="button" role="tab" aria-selected="false" data-issue-tab="documents"><i data-lucide="paperclip"></i> Documents</button>
+                        <button type="button" role="tab" aria-selected="false" data-issue-tab="ai"><i data-lucide="sparkles"></i> Analysis</button>
+                        <button type="button" role="tab" aria-selected="false" data-issue-tab="overview"><i data-lucide="layout-list"></i> Conclusion</button>
+                        <button type="button" role="tab" aria-selected="false" data-issue-tab="notes"><i data-lucide="sticky-note"></i> Notes</button><button type="button" class="issue-notes-close" data-issue-notes-close hidden aria-label="Close notes and return to Facts" title="Close notes"><i data-lucide="x"></i></button>
+                      </nav>
+                      <div class="issue-tab-panel" data-issue-panel="overview" hidden>
+                        <div class="issue-summary">
+                          <div class="issue-subtype-row" hidden><small class="eyebrow small">Subtype</small><span class="pill mini" style="background:#f0fdf4;border-color:#a7f3d0;color:#065f46;font-weight:700">Family Responsibilities</span></div>
+                          <small class="eyebrow small">Summary</small>
+                          <strong>Availability requirement met</strong>
+                          <p class="muted">The claimant confirmed availability for all scheduled shifts after discharge on 08/05. Transportation and schedule confirmed, no conflicts.</p>
+                          <div class="full-details" data-full-details>
+                            <section class="detail-block">
+                              <h4>Reason</h4>
+                              <p class="muted">Claimant stated availability immediately after medical clearance on 08/05. No schedule conflicts or transportation issues were reported, satisfying availability criteria for the week.</p>
+                            </section>
+                            <section class="detail-block">
+                              <h4>Key Findings</h4>
+                              <ul class="detail-list">
+                                <li><strong>Available after discharge — Yes</strong> — from 08/05 per transcript</li>
+                                <li><strong>Schedule confirmed</strong> — no shifts missed post-discharge</li>
+                                <li><strong>Transportation available</strong> — confirmed by claimant</li>
+                              </ul>
+                            </section>
+                          </div>
+                        </div>
+                      </div>
+                      <div class="issue-tab-panel" data-issue-panel="ai" hidden>
+                        <div class="aib" data-aib></div>
+                      </div>
+                      <div class="issue-tab-panel active" data-issue-panel="facts">
+                        <div class="issue-facts">
+                          <div class="facts-table-wrapper compact">
+                            <table class="facts-table">
+                              <thead><tr><th>CI question</th><th>Claimant Answer</th><th>Remark</th><th>Evidence</th><th>Confidence</th></tr></thead>
+                              <tbody>
+                                <tr><td>Available after discharge</td><td>Yes — from 08/05</td><td><span class="fact-status established">ESTABLISHED</span></td><td>Claimant + hospital record</td><td><span class="fact-confidence high">90%</span></td></tr>
+                                <tr><td>Transportation</td><td>Available</td><td><span class="fact-status established">ESTABLISHED</span></td><td>Claimant statement</td><td><span class="fact-confidence high">88%</span></td></tr>
+                              </tbody>
+                            </table>
+                          </div>
+                        </div>
+                      </div>
+                      <div class="issue-tab-panel" data-issue-panel="documents" hidden>
+                        <div class="issue-docs">
+                          <div class="doc-grid">
+                            <div class="doc-card"><span class="file-icon"><i data-lucide="messages-square"></i></span><span><strong>Conversation Transcript.pdf</strong><small>05/09/2026 · Transcript</small></span><button class="button secondary small" type="button">View</button></div>
+                            <div class="doc-card"><span class="file-icon"><i data-lucide="file-text"></i></span><span><strong>Schedule Confirmation.pdf</strong><small>05/09/2026 · 120 KB</small></span><button class="button secondary small" type="button">View</button></div>
+                          </div>
+                        </div>
+                      </div>
+                      <div class="issue-tab-panel" data-issue-panel="conversation" hidden>
+                        <div class="ev-toolbar is-issue" data-ev-toolbar>
+                          <span class="ev-title"><i data-lucide="text-search"></i> Facts found in this conversation <small data-ev-summary></small></span>
+                          <button type="button" class="ev-expand-all" data-ev-expand-all aria-pressed="false">Expand all</button>
+                        </div>
+                        <div class="transcript-body claim-transcript-inline issue-conversation">
+                          <div class="transcript-line">
+                            <span class="message-avatar ci-avatar" aria-label="ClaimInsights">CI</span>
+                            <div><strong>ClaimInsights Assistant</strong><span>08/09/2026 10:14 AM</span><p>Were you available for work after your discharge?</p></div>
+                          </div>
+                          <div class="transcript-line user">
+                            <div><strong>Paul Nader</strong><span>08/09/2026 10:15 AM</span><p>Yes, I was <mark class="ev ev-avail">available after discharge on 08/05 with no restrictions</mark>. I confirmed my schedule.</p><div class="ev-note" data-ev-note><button type="button" class="ev-toggle" aria-expanded="false" data-ev-toggle><span class="ev-dots" aria-hidden="true"><i class="ev-avail"></i></span>1 fact found<i data-lucide="chevron-down"></i></button><ul class="ev-detail" hidden><li class="ev-fact ev-avail" data-ev-issue="avail"><span class="ev-tag">Available For Work</span><b>Available after discharge</b><span class="ev-val">Yes, from 08/05</span><span class="ev-sources"><span class="ev-src chat"><i data-lucide="messages-square"></i>Conversation</span><span class="ev-src doc"><i data-lucide="file-text"></i>Hospital Discharge Summary</span></span></li></ul></div></div>
+                            <span class="message-avatar"><i data-lucide="user"></i></span>
+                          </div>
+                          <div class="transcript-line">
+                            <span class="message-avatar ci-avatar" aria-label="ClaimInsights Assistant">CI</span>
+                            <div><strong>ClaimInsights Assistant</strong><span>08/09/2026 10:15 AM</span><p>Did you have transportation available for all scheduled shifts?</p></div>
+                          </div>
+                          <div class="transcript-line user">
+                            <div><strong>Paul Nader</strong><span>08/09/2026 10:15 AM</span><p>Yes, <mark class="ev ev-avail">I had transportation and I was ready for all shifts</mark>. No missed days after 08/05.</p><div class="ev-note" data-ev-note><button type="button" class="ev-toggle" aria-expanded="false" data-ev-toggle><span class="ev-dots" aria-hidden="true"><i class="ev-avail"></i></span>1 fact found<i data-lucide="chevron-down"></i></button><ul class="ev-detail" hidden><li class="ev-fact ev-avail" data-ev-issue="avail"><span class="ev-tag">Available For Work</span><b>Transportation</b><span class="ev-val">Available</span><span class="ev-sources"><span class="ev-src chat"><i data-lucide="messages-square"></i>Conversation only</span></span></li></ul></div></div>
+                            <span class="message-avatar"><i data-lucide="user"></i></span>
+                          </div>
+                          <div class="transcript-line">
+                            <span class="message-avatar ci-avatar" aria-label="ClaimInsights Assistant">CI</span>
+                            <div><strong>ClaimInsights Assistant</strong><span>08/09/2026 10:16 AM</span><p>Did you miss any scheduled interviews or trainings?</p></div>
+                          </div>
+                          <div class="transcript-line user">
+                            <div><strong>Paul Nader</strong><span>08/09/2026 10:16 AM</span><p>No, I attended everything required and was on time.</p></div>
+                            <span class="message-avatar"><i data-lucide="user"></i></span>
+                          </div>
+                          <div class="transcript-line">
+                            <span class="message-avatar ci-avatar" aria-label="ClaimInsights Assistant">CI</span>
+                            <div><strong>ClaimInsights Assistant</strong><span>08/09/2026 10:16 AM</span><p>Can you confirm your availability for the entire week?</p></div>
+                          </div>
+                          <div class="transcript-line user">
+                            <div><strong>Paul Nader</strong><span>08/09/2026 10:17 AM</span><p>For 08/03-08/04 I was in hospital, but <mark class="ev ev-avail">from 08/05 onward I was fully available</mark>.</p><div class="ev-note" data-ev-note><button type="button" class="ev-toggle" aria-expanded="false" data-ev-toggle><span class="ev-dots" aria-hidden="true"><i class="ev-avail"></i></span>1 fact found<i data-lucide="chevron-down"></i></button><ul class="ev-detail" hidden><li class="ev-fact ev-avail" data-ev-issue="avail"><span class="ev-tag">Available For Work</span><b>Available after discharge</b><span class="ev-val">Yes, from 08/05</span><span class="ev-sources"><span class="ev-src chat"><i data-lucide="messages-square"></i>Conversation</span><span class="ev-src doc"><i data-lucide="file-text"></i>Hospital Discharge Summary</span></span></li></ul></div></div>
+                            <span class="message-avatar"><i data-lucide="user"></i></span>
+                          </div>
+                        </div>
+                      </div>
+                      <div class="issue-tab-panel" data-issue-panel="notes" hidden>
+                        <div class="issue-notes">
+                          <div class="issue-notes-add">
+                            <textarea placeholder="Add a note for Available For Work..." rows="1" data-issue-note-input></textarea>
+                            <button class="button small" type="button" data-add-issue-note><i data-lucide="save"></i> Save Note</button>
+                          </div>
+                          <div class="notes-empty-mini"><i data-lucide="sticky-note"></i><strong>No notes for this issue</strong><span>Availability notes will appear here.</span></div>
+                          <div class="issue-notes-list" data-issue-notes-list></div>
+                        </div>
+                      </div>
+                    </div>
+                  </article>
+
+                  <article class="issue-card" data-issue-card data-issue="refusal">
+                    <button class="issue-heading" type="button" aria-expanded="false" data-issue-toggle><span class="issue-left"><i data-lucide="briefcase-business"></i><strong>Work Refusal</strong><span class="issue-claimant-combo" title="Claimant answer: No"><small>Claimant Answer</small><span class="claimant-answer yes issue-claimant">No</span></span><span class="issue-rec-combo" title="AI recommendation: No issue found · AI confidence: 88%"><small data-short="AI">AI Recommendation</small><span class="rec-chip sub none">No issue</span><span class="rec-chip conf high">88%</span></span></span><span class="issue-toggle-label"><span>Show More</span><i data-lucide="chevron-down"></i></span></button>
+                    <div class="issue-detail">
+                      <nav class="issue-tabs" role="tablist" aria-label="Work Refusal details" data-issue-tabs>
+                        <button class="active" type="button" role="tab" aria-selected="true" data-issue-tab="facts"><i data-lucide="scan-text"></i> Facts</button>
+                        <button type="button" role="tab" aria-selected="false" data-issue-tab="conversation"><i data-lucide="messages-square"></i> Conversation</button>
+                        <button type="button" role="tab" aria-selected="false" data-issue-tab="documents"><i data-lucide="paperclip"></i> Documents</button>
+                        <button type="button" role="tab" aria-selected="false" data-issue-tab="ai"><i data-lucide="sparkles"></i> Analysis</button>
+                        <button type="button" role="tab" aria-selected="false" data-issue-tab="overview"><i data-lucide="layout-list"></i> Conclusion</button>
+                        <button type="button" role="tab" aria-selected="false" data-issue-tab="notes"><i data-lucide="sticky-note"></i> Notes</button><button type="button" class="issue-notes-close" data-issue-notes-close hidden aria-label="Close notes and return to Facts" title="Close notes"><i data-lucide="x"></i></button>
+                      </nav>
+                      <div class="issue-tab-panel" data-issue-panel="overview" hidden>
+                        <div class="issue-summary">
+                          <div class="issue-subtype-row" hidden><small class="eyebrow small">Subtype</small><span class="pill mini" style="background:#fefce8;border-color:#fde68a;color:#92400e;font-weight:700">Corona Virus Related</span></div>
+                          <small class="eyebrow small">Summary</small>
+                          <strong>No refusal reported</strong>
+                          <p class="muted">No offer of suitable work was made or declined during this benefit week. Employer record aligns with claimant statement; two work-search contacts completed, no offers declined.</p>
+                          <div class="full-details" data-full-details>
+                            <section class="detail-block">
+                              <h4>Reason</h4>
+                              <p class="muted">No suitable work was refused. Claimant completed required work-search contacts and employer records show no offers were made or declined during the period.</p>
+                            </section>
+                            <section class="detail-block">
+                              <h4>Key Findings</h4>
+                              <ul class="detail-list">
+                                <li><strong>No offers declined</strong> — employer record aligned</li>
+                                <li><strong>Work search contacts — 2 completed</strong> — verified via Work Search Record</li>
+                                <li><strong>Employer response — no offer made</strong> — confirmed</li>
+                              </ul>
+                            </section>
+                          </div>
+                        </div>
+                      </div>
+                      <div class="issue-tab-panel" data-issue-panel="ai" hidden>
+                        <div class="aib" data-aib></div>
+                      </div>
+                      <div class="issue-tab-panel active" data-issue-panel="facts">
+                        <div class="issue-facts">
+                          <div class="facts-table-wrapper compact">
+                            <table class="facts-table">
+                              <thead><tr><th>CI question</th><th>Claimant Answer</th><th>Remark</th><th>Evidence</th><th>Confidence</th></tr></thead>
+                              <tbody>
+                                <tr><td>Work refusal</td><td>None reported</td><td><span class="fact-status established">ESTABLISHED</span></td><td>Claimant statement</td><td><span class="fact-confidence high">92%</span></td></tr>
+                                <tr><td>Work search contacts</td><td>2 completed</td><td><span class="fact-status established">ESTABLISHED</span></td><td>Work Search Record</td><td><span class="fact-confidence high">90%</span></td></tr>
+                              </tbody>
+                            </table>
+                          </div>
+                        </div>
+                      </div>
+                      <div class="issue-tab-panel" data-issue-panel="documents" hidden>
+                        <div class="issue-docs">
+                          <div class="doc-grid">
+                            <div class="doc-card"><span class="file-icon image"><i data-lucide="image"></i></span><span><strong>Work Search Record.png</strong><small>05/20/2026 · 920 KB</small></span><button class="button secondary small" type="button">View</button></div>
+                            <div class="doc-card"><span class="file-icon"><i data-lucide="file-text"></i></span><span><strong>Employer Response.pdf</strong><small>05/20/2026 · 85 KB</small></span><button class="button secondary small" type="button">View</button></div>
+                          </div>
+                        </div>
+                      </div>
+                      <div class="issue-tab-panel" data-issue-panel="conversation" hidden>
+                        <div class="ev-toolbar is-issue" data-ev-toolbar>
+                          <span class="ev-title"><i data-lucide="text-search"></i> Facts found in this conversation <small data-ev-summary></small></span>
+                          <button type="button" class="ev-expand-all" data-ev-expand-all aria-pressed="false">Expand all</button>
+                        </div>
+                        <div class="transcript-body claim-transcript-inline issue-conversation">
+                          <div class="transcript-line">
+                            <span class="message-avatar ci-avatar" aria-label="ClaimInsights">CI</span>
+                            <div><strong>ClaimInsights Assistant</strong><span>08/09/2026 10:15 AM</span><p>Did you refuse any work or miss a scheduled interview after your discharge?</p></div>
+                          </div>
+                          <div class="transcript-line user">
+                            <div><strong>Paul Nader</strong><span>08/09/2026 10:16 AM</span><p>No. I <mark class="ev ev-refusal">completed both required job contacts</mark> and <mark class="ev ev-refusal">did not turn down any work</mark>.</p><div class="ev-note" data-ev-note><button type="button" class="ev-toggle" aria-expanded="false" data-ev-toggle><span class="ev-dots" aria-hidden="true"><i class="ev-refusal"></i></span>2 facts found<i data-lucide="chevron-down"></i></button><ul class="ev-detail" hidden><li class="ev-fact ev-refusal" data-ev-issue="refusal"><span class="ev-tag">Work Refusal</span><b>Work search contacts</b><span class="ev-val">2 completed</span><span class="ev-sources"><span class="ev-src chat"><i data-lucide="messages-square"></i>Conversation</span><span class="ev-src doc"><i data-lucide="file-text"></i>Work Search Record</span></span></li><li class="ev-fact ev-refusal" data-ev-issue="refusal"><span class="ev-tag">Work Refusal</span><b>Work refusal</b><span class="ev-val">None reported</span><span class="ev-sources"><span class="ev-src chat"><i data-lucide="messages-square"></i>Conversation</span><span class="ev-src doc"><i data-lucide="file-text"></i>Employer Response</span></span></li></ul></div></div>
+                            <span class="message-avatar"><i data-lucide="user"></i></span>
+                          </div>
+                          <div class="transcript-line">
+                            <span class="message-avatar ci-avatar" aria-label="ClaimInsights Assistant">CI</span>
+                            <div><strong>ClaimInsights Assistant</strong><span>08/09/2026 10:16 AM</span><p>Did any employer offer you suitable work this week?</p></div>
+                          </div>
+                          <div class="transcript-line user">
+                            <div><strong>Paul Nader</strong><span>08/09/2026 10:16 AM</span><p>No offers were made. <mark class="ev ev-refusal">I applied to two places</mark> but haven't heard back yet.</p><div class="ev-note" data-ev-note><button type="button" class="ev-toggle" aria-expanded="false" data-ev-toggle><span class="ev-dots" aria-hidden="true"><i class="ev-refusal"></i></span>1 fact found<i data-lucide="chevron-down"></i></button><ul class="ev-detail" hidden><li class="ev-fact ev-refusal" data-ev-issue="refusal"><span class="ev-tag">Work Refusal</span><b>Work search contacts</b><span class="ev-val">2 completed</span><span class="ev-sources"><span class="ev-src chat"><i data-lucide="messages-square"></i>Conversation</span><span class="ev-src doc"><i data-lucide="file-text"></i>Work Search Record</span></span></li></ul></div></div>
+                            <span class="message-avatar"><i data-lucide="user"></i></span>
+                          </div>
+                          <div class="transcript-line">
+                            <span class="message-avatar ci-avatar" aria-label="ClaimInsights Assistant">CI</span>
+                            <div><strong>ClaimInsights Assistant</strong><span>08/09/2026 10:17 AM</span><p>Have you been searching for work as required?</p></div>
+                          </div>
+                          <div class="transcript-line user">
+                            <div><strong>Paul Nader</strong><span>08/09/2026 10:17 AM</span><p>Yes, <mark class="ev ev-refusal">I did my two work searches</mark> and logged them in the Work Search Record.</p><div class="ev-note" data-ev-note><button type="button" class="ev-toggle" aria-expanded="false" data-ev-toggle><span class="ev-dots" aria-hidden="true"><i class="ev-refusal"></i></span>1 fact found<i data-lucide="chevron-down"></i></button><ul class="ev-detail" hidden><li class="ev-fact ev-refusal" data-ev-issue="refusal"><span class="ev-tag">Work Refusal</span><b>Work search contacts</b><span class="ev-val">2 completed</span><span class="ev-sources"><span class="ev-src chat"><i data-lucide="messages-square"></i>Conversation</span><span class="ev-src doc"><i data-lucide="file-text"></i>Work Search Record</span></span></li></ul></div></div>
+                            <span class="message-avatar"><i data-lucide="user"></i></span>
+                          </div>
+                          <div class="transcript-line">
+                            <span class="message-avatar ci-avatar" aria-label="ClaimInsights Assistant">CI</span>
+                            <div><strong>ClaimInsights Assistant</strong><span>08/09/2026 10:17 AM</span><p>Did your employer report any refusal?</p></div>
+                          </div>
+                          <div class="transcript-line user">
+                            <div><strong>Paul Nader</strong><span>08/09/2026 10:18 AM</span><p>No, <mark class="ev ev-refusal">employer confirmed I didn't refuse anything</mark>.</p><div class="ev-note" data-ev-note><button type="button" class="ev-toggle" aria-expanded="false" data-ev-toggle><span class="ev-dots" aria-hidden="true"><i class="ev-refusal"></i></span>1 fact found<i data-lucide="chevron-down"></i></button><ul class="ev-detail" hidden><li class="ev-fact ev-refusal" data-ev-issue="refusal"><span class="ev-tag">Work Refusal</span><b>Work refusal</b><span class="ev-val">None reported</span><span class="ev-sources"><span class="ev-src chat"><i data-lucide="messages-square"></i>Conversation</span><span class="ev-src doc"><i data-lucide="file-text"></i>Employer Response</span></span></li></ul></div></div>
+                            <span class="message-avatar"><i data-lucide="user"></i></span>
+                          </div>
+                        </div>
+                      </div>
+                      <div class="issue-tab-panel" data-issue-panel="notes" hidden>
+                        <div class="issue-notes">
+                          <div class="issue-notes-add">
+                            <textarea placeholder="Add a note for Work Refusal..." rows="1" data-issue-note-input></textarea>
+                            <button class="button small" type="button" data-add-issue-note><i data-lucide="save"></i> Save Note</button>
+                          </div>
+                          <div class="notes-empty-mini"><i data-lucide="sticky-note"></i><strong>No notes for this issue</strong><span>Refusal-related notes will appear here.</span></div>
+                          <div class="issue-notes-list" data-issue-notes-list></div>
+                        </div>
+                      </div>
+                    </div>
+                  </article>
+                </div>
+              </section>
+
+              <section class="card adjudicator-decision-card" data-decision-card>
+                <header class="adjudicator-decision-header">
+                  <div class="adjudicator-decision-heading">
+                    <span class="adjudicator-decision-icon"><i data-lucide="gavel"></i></span>
+                    <div>
+                      <h2>Decision</h2>
+                      <span class="adjudicator-decision-subtitle">Review each issue determination, edit text if needed, then Allow or Deny</span>
+                    </div>
+                  </div>
+                  <div class="header-action-group">
+                    <!-- Reflection answers in (sent to claimant / call claimant): View Responses, the responses card shows only on click (user, 2026-11-03) -->
+                    <button class="section-collapse-btn decision-view-responses" type="button" aria-expanded="false" aria-controls="decision-rq-card" data-view-responses hidden><i data-lucide="messages-square"></i><span>View Responses</span></button>
+                    <button class="section-collapse-btn" type="button" aria-expanded="true" data-section-toggle="adjudicator" aria-label="Collapse Decision"><span>Collapse</span><i data-lucide="chevron-up"></i></button>
+                  </div>
+                </header>
+                <div data-adjudicator-body>
+                <div class="adjudicator-status-strip" data-decision-status-strip>
+                </div>
+                <section class="ds-card decision-rq" id="decision-rq-card" data-rq-flow-card aria-labelledby="decision-rq-title">
+                  <header class="rail-widget-head ds-head decision-rq-head">
+                    <span class="rail-widget-icon" aria-hidden="true"><i data-lucide="message-circle-question"></i></span>
+                    <div>
+                      <h3 id="decision-rq-title"><span data-response-title>Reflection Questions</span> <span class="rq-flow-ai" data-rq-flow-ai title="AI generated reflection questions"><i data-lucide="sparkles"></i> <b data-rq-flow-ai-count>2</b> AI Generated</span></h3>
+                      <p data-rq-flow-hint>Resolve before making a decision</p>
+                    </div>
+                    <div class="decision-rq-actions" data-rq-flow-actions>
+                      <div class="rq-menu" data-rq-menu>
+                        <button class="button small rq-flow-with rq-menu-toggle" type="button" aria-haspopup="menu" aria-expanded="false" data-rq-menu-toggle>
+                          <i data-lucide="list-checks"></i> <span data-rq-menu-label>Choose how to proceed</span> <i data-lucide="chevron-down" class="rq-menu-caret"></i>
+                        </button>
+                        <div class="rq-menu-list" role="menu" aria-label="How to proceed" data-rq-menu-list hidden>
+                          <button type="button" role="menuitemradio" aria-checked="false" data-rq-menu-item="handle" title="Ask by phone or in person and record the answers">
+                            <span class="rq-menu-ico handle"><i data-lucide="phone"></i></span>
+                            <span class="rq-menu-copy"><strong>Call Claimant</strong></span>
+                            <i data-lucide="check" class="rq-menu-check"></i>
+                          </button>
+                          <button type="button" role="menuitemradio" aria-checked="false" data-rq-menu-item="send" title="Claimant answers online; adjudication stays locked until a reply">
+                            <span class="rq-menu-ico send"><i data-lucide="send"></i></span>
+                            <span class="rq-menu-copy"><strong>Send to Claimant</strong></span>
+                            <i data-lucide="check" class="rq-menu-check"></i>
+                          </button>
+                          <button type="button" role="menuitem" class="is-skip" data-rq-menu-item="proceed" title="Skip the questions; adjudication unlocks immediately">
+                            <span class="rq-menu-ico proceed"><i data-lucide="arrow-right"></i></span>
+                            <span class="rq-menu-copy"><strong>Proceed without Reflection Questions</strong></span>
+                          </button>
+                        </div>
+                      </div>
+                      <button class="button small secondary rq-head-mode" type="button" aria-pressed="false" data-rq-head-mode="send" title="Send the questions to the claimant portal; adjudication stays locked until a reply"><i data-lucide="send"></i> Send to Claimant</button>
+                      <button class="button small secondary rq-head-mode" type="button" aria-pressed="false" data-rq-head-mode="handle" title="Ask by phone or in person and record the answers"><i data-lucide="phone"></i> Call Claimant</button>
+                      <button class="button small secondary rq-head-mode" type="button" data-rq-head-mode="proceed" title="Skip the questions; adjudication unlocks after confirmation"><i data-lucide="arrow-right"></i> Skip Questions</button>
+                    </div>
+                    <span class="decision-rq-pills"><span class="pill rq-flow-count" data-response-count hidden>0 responses</span><span class="pill rq-flow-status" data-rq-flow-status hidden></span><span data-response-status hidden></span></span>
+                    <button class="rail-collapse rq-record-toggle" type="button" aria-expanded="false" aria-label="Expand reflection questions" data-rq-record-toggle><i data-lucide="chevron-down"></i></button>
+                  </header>
+                  <div class="rq-flow-body ds-card-body" data-rq-flow-body hidden>
+                    <div class="decision-rq-row" data-rq-how-row hidden>
+                      <span class="decision-rq-label">How to proceed</span>
+                      <div class="rq-action-line">
+                      <div class="rq-action-selector" data-rq-action-selector role="radiogroup" aria-label="Choose how to ask the reflection questions">
+                        <label class="rq-action-option is-selected" data-rq-action="send" title="Claimant answers online. Adjudication stays locked until a reply or the deadline"><input type="radio" name="rq-action" value="send" checked><span class="rq-opt-icon send" aria-hidden="true"><i data-lucide="send"></i></span><span><strong>Send to Claimant</strong></span></label>
+                        <label class="rq-action-option" data-rq-action="handle" title="You ask by phone or in person and record the answers"><input type="radio" name="rq-action" value="handle"><span class="rq-opt-icon handle" aria-hidden="true"><i data-lucide="phone"></i></span><span><strong>Call Claimant</strong></span></label>
+                      </div>
+                      <button class="button small secondary rq-flow-without" type="button" data-rq-proceed-without title="Skip the questions. Applies immediately and unlocks adjudication"><i data-lucide="arrow-right"></i> Proceed without Reflection Questions</button>
+                      </div>
+                    </div>
+                    <div class="decision-rq-row is-stacked" data-rq-call-row hidden>
+                      <span class="decision-rq-label">Call claimant</span>
+                      <div class="rq-call">
+                        <div class="rq-call-outcomes" role="radiogroup" aria-label="Call outcome">
+                          <label class="rq-call-opt" data-rq-call-opt="answered"><input type="radio" name="rq-call-outcome" value="answered"><i data-lucide="phone-call"></i> Call answered</label>
+                          <label class="rq-call-opt" data-rq-call-opt="no-answer"><input type="radio" name="rq-call-outcome" value="no-answer"><i data-lucide="phone-missed"></i> No answer</label>
+                          <span class="rq-attempt-count" data-rq-attempt-count></span>
+                        </div>
+                        <!-- No answer (client, 2026-10-22): no expiry date / time fields. The call-back deadline is worked out by
+                             the system (2 business days, configurable in the backend). The adjudicator ticks to acknowledge the
+                             standard message left for the claimant, and can add their own message in the box below (always shown). -->
+                        <div class="rq-call-miss" data-rq-call-miss hidden>
+                          <label class="rq-call-ack"><input type="checkbox" data-rq-call-ack /><span data-rq-call-ack-text>I left a message asking the claimant to call back.</span></label>
+                          <textarea data-rq-call-note rows="2" maxlength="300" placeholder="Additional message (optional)"></textarea>
+                        </div>
+                        <ul class="rq-contact-list" data-rq-call-log hidden></ul>
+                      </div>
+                    </div>
+                    <div class="decision-rq-row is-stacked" data-rq-questions-row>
+                      <span class="decision-rq-label">Questions</span>
+                      <div class="rq-question-list" data-rq-question-list>
+                          <div class="rq-question" data-rq-item="rq-available"><input id="rq-available" type="checkbox" data-rq-question="Was Paul available after discharge?" data-rq-origin="ai" /><label class="rq-question-thread" for="rq-available"><span class="rq-message question"><span class="rq-bubble"><strong>Was Paul available after discharge?</strong></span></span></label><span class="rq-meta-right"><em class="rq-origin ai">AI Generated</em></span></div>
+                          <div class="rq-question" data-rq-item="rq-refusal"><input id="rq-refusal" type="checkbox" data-rq-question="Did Paul refuse suitable work?" data-rq-origin="ai" /><label class="rq-question-thread" for="rq-refusal"><span class="rq-message question"><span class="rq-bubble"><strong>Did Paul refuse suitable work?</strong></span></span></label><span class="rq-meta-right"><em class="rq-origin ai">AI Generated</em></span></div>
+                      </div>
+                    </div>
+                    <form class="rq-add-form decision-rq-row" data-rq-add-form><label class="decision-rq-label" for="new-rq">Add question</label><div><input id="new-rq" type="text" placeholder="Type your question here..." required /><button class="button secondary small" type="submit"><i data-lucide="plus"></i> Add</button></div></form>
+                    <footer class="decision-rq-footer"><span data-rq-status role="status" aria-live="polite"></span><button class="button small secondary" type="button" data-rq-cancel hidden title="Clear what you entered and go back to the question list">Cancel</button><button class="button small" type="button" data-rq-call-log-btn hidden><i data-lucide="phone-missed"></i>Log attempt</button><button class="button small" type="button" data-send-rq><i data-lucide="send"></i><span data-rq-primary-label>Send to Claimant</span></button></footer>
+                  </div>
+                  <div class="decision-rq-record ds-card-body" data-response-rq-card hidden>
+                    <div class="rq-contact-log" data-rq-contact-log hidden><span class="rq-contact-title">Contact attempts</span><ul class="rq-contact-list" data-rq-contact-list></ul></div>
+                    <div class="response-rq-body" data-response-rq-body>
+                      <div class="response-rq-list" data-response-rq-list></div>
+                      <div class="response-rq-empty response-rq-empty-compact" data-response-rq-empty>
+                        <span class="response-rq-empty-icon"><i data-lucide="inbox"></i></span>
+                        <div class="response-rq-empty-text"><strong>No responses yet</strong><span>Claimant responses will appear here as view-only.</span></div>
+                      </div>
+                      <div class="response-rq-empty response-rq-empty-compact response-rq-proceeded" data-response-proceeded hidden>
+                        <span class="response-rq-empty-icon"><i data-lucide="forward"></i></span>
+                        <div class="response-rq-empty-text"><strong>Proceeded without reflection questions</strong><span>Audited. Adjudication is now unlocked.</span></div>
+                      </div>
+                    </div>
+                  </div>
+                </section>
+
+                <div class="decision-issues" data-decision-issues>
+                  <article class="issue-card" data-issue-card data-issue="able">
+                    <button class="issue-heading" type="button" aria-expanded="false" data-issue-toggle><span class="decision-ai"><i data-lucide="activity"></i><strong title="Able To Work">Able</strong><span class="issue-ai-combo is-subtype" title="Sub type: Illness or Injury"><span class="iac-seg iac-sub blue"><b>Illness or Injury</b></span></span><span class="recommendation negative" title="AI recommendation: Deny">Deny</span></span><span class="decision-status pending" data-decision-status title="Adjudicator decision: Pending">Pending</span><span class="issue-toggle-label"><span>Show More</span><i data-lucide="chevron-down"></i></span></button>
+                    <div class="issue-detail">
+                      <div class="issue-tab-panel active">
+                        <div class="decision-reasoning">
+                          <div class="detail-block">
+                            <div class="reasoning-head"><h4 style="margin:0;font-size:10px;letter-spacing:0.06em;text-transform:uppercase;color:#475569;display:inline-flex;align-items:center;gap:6px;"><i data-lucide="sparkles" style="width:13px;height:13px;color:#2563eb"></i> AI REASONING</h4></div>
+                            <div class="reasoning-list" data-reasoning-list>
+                              <div class="reasoning-item"><p class="muted" data-decision-reasoning style="margin:0;padding:11px 12px;background:#fff;border:1px solid #e2e8f0;border-radius:10px;font-size:13px;line-height:1.6;color:#334155;">Based on the collected facts, supporting evidence, and applicable policy, the claimant meets the eligibility requirements for this benefit week. The medical limitation was temporary and ended during the claim week, with documented clearance and no refusal of suitable work.</p></div>
+                            </div>
+                          </div>
+                          <div class="decision-reasoning-actions" data-reasoning-response role="group" aria-label="Respond to AI reasoning" style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap;">
+                            <button type="button" class="reasoning-response-btn accept" data-reasoning-mode="accept" aria-pressed="false" style="flex:1;min-height:32px;border-radius:999px;border:1px solid #e2e8f0;background:#fff;color:#334155;font-size:11px;font-weight:700;display:inline-flex;align-items:center;justify-content:center;gap:6px;"><i data-lucide="thumbs-up" style="width:13px;height:13px"></i> Accept Reasoning</button>
+                            <button type="button" class="reasoning-response-btn add" data-reasoning-mode="add" aria-pressed="false" style="flex:1;min-height:32px;border-radius:999px;border:1px solid #e2e8f0;background:#fff;color:#334155;font-size:11px;font-weight:700;display:inline-flex;align-items:center;justify-content:center;gap:6px;"><i data-lucide="message-square-plus" style="width:13px;height:13px"></i> Add to Reasoning</button>
+                          </div>
+                          <div class="reasoning-reject-form" data-reasoning-reject-form hidden style="margin-top:10px;display:grid;gap:6px;">
+                            <label data-reasoning-form-label style="margin:0;font-size:10px;letter-spacing:0.06em;text-transform:uppercase;color:#475569;font-weight:700;">Additional Reasoning</label>
+                            <textarea data-reasoning-new-text rows="3" placeholder="Add to the AI reasoning" style="width:100%;padding:11px 12px;border:1px solid #cbd5e1;border-radius:10px;background:#fff;color:#334155;font-size:13px;line-height:1.6;font-family:inherit;resize:vertical;"></textarea>
+                            <div class="reasoning-form-actions"><button type="button" class="button small secondary" data-reasoning-cancel>Cancel</button><button type="button" class="button small" data-reasoning-save><i data-lucide="save"></i> Save reasoning</button></div>
+                          </div>
+                        </div>
+                        <div class="decision-determination" style="margin-top:14px;">
+                          <div class="decision-field-label" style="display:flex;align-items:center;justify-content:flex-start;gap:8px;margin:0 0 6px;font-size:10px;letter-spacing:0.06em;text-transform:uppercase;color:#475569;font-weight:700;"><label for="determination-able" style="display:inline-flex;align-items:center;gap:6px;"><i data-lucide="pencil-line" style="width:13px;height:13px;color:#2563eb"></i> DETERMINATION TEXT</label><span class="det-help"><i data-lucide="info"></i><span>AI generated · Please review and edit as appropriate because this text will be included in the determination text.</span></span><button type="button" class="determination-reset" data-determination-reset title="Reset to the AI reasoning — replaces your edits in the determination text" style="display:inline-flex;align-items:center;gap:4px;padding:0 9px;min-height:24px;border:1px solid #e2e8f0;border-radius:999px;background:#fff;color:#334155;font-size:11px;font-weight:600;"><i data-lucide="rotate-ccw" style="width:11px;height:11px"></i> Reset</button></div>
+                          <textarea id="determination-able" class="decision-determination-textarea" data-determination-text rows="3" style="width:100%;min-height:78px;padding:11px 12px;border:1px solid #cbd5e1;border-radius:10px;background:#fff;color:#334155;font-size:13px;line-height:1.6;">Based on the collected facts, supporting evidence, and applicable policy, the claimant meets the eligibility requirements for this benefit week. The medical limitation was temporary and ended during the claim week, with documented clearance and no refusal of suitable work.</textarea>
+                          <!-- Per-issue Submit (user, 2026-10-22): no Allow / Deny / Clear here. Submit saves this issue's decision
+                               only: the AI decision when "Accept Decision" is ticked, the opposite when it is unticked. -->
+                          <div class="issue-decision issue-submit" data-issue-decision>
+                            <span class="issue-submit-note" data-issue-submit-note>Saves the decision for this issue only.</span>
+                            <button type="button" class="button small issue-submit-btn" data-issue-submit aria-label="Submit the decision for Able To Work"><i data-lucide="send"></i> Submit Able</button>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  </article>
+                  <article class="issue-card" data-issue-card data-issue="available">
+                    <button class="issue-heading" type="button" aria-expanded="false" data-issue-toggle><span class="decision-ai"><i data-lucide="calendar-check"></i><strong title="Available For Work">Available</strong><span class="issue-ai-combo is-subtype is-none" title="Sub type: No issue"><span class="iac-seg iac-sub none"><b>No issue</b></span></span><span class="recommendation neutral is-hidden" aria-hidden="true">No issue found</span></span><span class="decision-status pending" data-decision-status title="Adjudicator decision: Pending">Pending</span><span class="issue-toggle-label"><span>Show More</span><i data-lucide="chevron-down"></i></span></button>
+                    <div class="issue-detail">
+                      <div class="issue-tab-panel active">
+                        <div class="decision-reasoning">
+                          <div class="detail-block">
+                            <div class="reasoning-head"><h4 style="margin:0;font-size:10px;letter-spacing:0.06em;text-transform:uppercase;color:#475569;display:inline-flex;align-items:center;gap:6px;"><i data-lucide="sparkles" style="width:13px;height:13px;color:#059669"></i> AI REASONING</h4></div>
+                            <div class="reasoning-list" data-reasoning-list>
+                              <div class="reasoning-item"><p class="muted" data-decision-reasoning style="margin:0;padding:11px 12px;background:#fff;border:1px solid #e2e8f0;border-radius:10px;font-size:13px;line-height:1.6;color:#334155;">Claimant stated availability immediately after medical clearance on 08/05. No schedule conflicts or transportation issues were reported, satisfying availability criteria for the week.</p></div>
+                            </div>
+                          </div>
+                          <div class="decision-reasoning-actions" data-reasoning-response role="group" aria-label="Respond to AI reasoning" style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap;">
+                            <button type="button" class="reasoning-response-btn accept" data-reasoning-mode="accept" aria-pressed="false" style="flex:1;min-height:32px;border-radius:999px;border:1px solid #e2e8f0;background:#fff;color:#334155;font-size:11px;font-weight:700;display:inline-flex;align-items:center;justify-content:center;gap:6px;"><i data-lucide="thumbs-up" style="width:13px;height:13px"></i> Accept Reasoning</button>
+                            <button type="button" class="reasoning-response-btn add" data-reasoning-mode="add" aria-pressed="false" style="flex:1;min-height:32px;border-radius:999px;border:1px solid #e2e8f0;background:#fff;color:#334155;font-size:11px;font-weight:700;display:inline-flex;align-items:center;justify-content:center;gap:6px;"><i data-lucide="message-square-plus" style="width:13px;height:13px"></i> Add to Reasoning</button>
+                          </div>
+                          <div class="reasoning-reject-form" data-reasoning-reject-form hidden style="margin-top:10px;display:grid;gap:6px;">
+                            <label data-reasoning-form-label style="margin:0;font-size:10px;letter-spacing:0.06em;text-transform:uppercase;color:#475569;font-weight:700;">Additional Reasoning</label>
+                            <textarea data-reasoning-new-text rows="3" placeholder="Add to the AI reasoning" style="width:100%;padding:11px 12px;border:1px solid #cbd5e1;border-radius:10px;background:#fff;color:#334155;font-size:13px;line-height:1.6;font-family:inherit;resize:vertical;"></textarea>
+                            <div class="reasoning-form-actions"><button type="button" class="button small secondary" data-reasoning-cancel>Cancel</button><button type="button" class="button small" data-reasoning-save><i data-lucide="save"></i> Save reasoning</button></div>
+                          </div>
+                        </div>
+                        <div class="decision-determination" style="margin-top:14px;">
+                          <div class="decision-field-label" style="display:flex;align-items:center;justify-content:flex-start;gap:8px;margin:0 0 6px;font-size:10px;letter-spacing:0.06em;text-transform:uppercase;color:#475569;font-weight:700;"><label for="determination-available" style="display:inline-flex;align-items:center;gap:6px;"><i data-lucide="pencil-line" style="width:13px;height:13px;color:#059669"></i> DETERMINATION TEXT</label><span class="det-help"><i data-lucide="info"></i><span>AI generated · Please review and edit as appropriate because this text will be included in the determination text.</span></span><button type="button" class="determination-reset" data-determination-reset title="Reset to the AI reasoning — replaces your edits in the determination text" style="display:inline-flex;align-items:center;gap:4px;padding:0 9px;min-height:24px;border:1px solid #e2e8f0;border-radius:999px;background:#fff;color:#334155;font-size:11px;font-weight:600;"><i data-lucide="rotate-ccw" style="width:11px;height:11px"></i> Reset</button></div>
+                          <textarea id="determination-available" class="decision-determination-textarea" data-determination-text rows="3" style="width:100%;min-height:78px;padding:11px 12px;border:1px solid #cbd5e1;border-radius:10px;background:#fff;color:#334155;font-size:13px;line-height:1.6;">Claimant stated availability immediately after medical clearance on 08/05. No schedule conflicts or transportation issues were reported, satisfying availability criteria for the week.</textarea>
+                          <!-- Per-issue Submit (user, 2026-10-22): no Allow / Deny / Clear here. Submit saves this issue's decision
+                               only: the AI decision when "Accept Decision" is ticked, the opposite when it is unticked. -->
+                          <div class="issue-decision issue-submit" data-issue-decision>
+                            <span class="issue-submit-note" data-issue-submit-note>Saves the decision for this issue only.</span>
+                            <button type="button" class="button small issue-submit-btn" data-issue-submit aria-label="Submit the decision for Available For Work"><i data-lucide="send"></i> Submit Available</button>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  </article>
+                  <article class="issue-card" data-issue-card data-issue="refusal">
+                    <button class="issue-heading" type="button" aria-expanded="false" data-issue-toggle><span class="decision-ai"><i data-lucide="briefcase-business"></i><strong>Work Refusal</strong><span class="issue-ai-combo is-subtype is-none" title="Sub type: No issue"><span class="iac-seg iac-sub none"><b>No issue</b></span></span><span class="recommendation neutral is-hidden" aria-hidden="true">No issue found</span></span><span class="decision-status pending" data-decision-status title="Adjudicator decision: Pending">Pending</span><span class="issue-toggle-label"><span>Show More</span><i data-lucide="chevron-down"></i></span></button>
+                    <div class="issue-detail">
+                      <div class="issue-tab-panel active">
+                        <div class="decision-reasoning">
+                          <div class="detail-block">
+                            <div class="reasoning-head"><h4 style="margin:0;font-size:10px;letter-spacing:0.06em;text-transform:uppercase;color:#475569;display:inline-flex;align-items:center;gap:6px;"><i data-lucide="sparkles" style="width:13px;height:13px;color:#d97706"></i> AI REASONING</h4></div>
+                            <div class="reasoning-list" data-reasoning-list>
+                              <div class="reasoning-item"><p class="muted" data-decision-reasoning style="margin:0;padding:11px 12px;background:#fff;border:1px solid #e2e8f0;border-radius:10px;font-size:13px;line-height:1.6;color:#334155;">No suitable work was refused. Claimant completed required work-search contacts and employer records show no offers were made or declined during the period.</p></div>
+                            </div>
+                          </div>
+                          <div class="decision-reasoning-actions" data-reasoning-response role="group" aria-label="Respond to AI reasoning" style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap;">
+                            <button type="button" class="reasoning-response-btn accept" data-reasoning-mode="accept" aria-pressed="false" style="flex:1;min-height:32px;border-radius:999px;border:1px solid #e2e8f0;background:#fff;color:#334155;font-size:11px;font-weight:700;display:inline-flex;align-items:center;justify-content:center;gap:6px;"><i data-lucide="thumbs-up" style="width:13px;height:13px"></i> Accept Reasoning</button>
+                            <button type="button" class="reasoning-response-btn add" data-reasoning-mode="add" aria-pressed="false" style="flex:1;min-height:32px;border-radius:999px;border:1px solid #e2e8f0;background:#fff;color:#334155;font-size:11px;font-weight:700;display:inline-flex;align-items:center;justify-content:center;gap:6px;"><i data-lucide="message-square-plus" style="width:13px;height:13px"></i> Add to Reasoning</button>
+                          </div>
+                          <div class="reasoning-reject-form" data-reasoning-reject-form hidden style="margin-top:10px;display:grid;gap:6px;">
+                            <label data-reasoning-form-label style="margin:0;font-size:10px;letter-spacing:0.06em;text-transform:uppercase;color:#475569;font-weight:700;">Additional Reasoning</label>
+                            <textarea data-reasoning-new-text rows="3" placeholder="Add to the AI reasoning" style="width:100%;padding:11px 12px;border:1px solid #cbd5e1;border-radius:10px;background:#fff;color:#334155;font-size:13px;line-height:1.6;font-family:inherit;resize:vertical;"></textarea>
+                            <div class="reasoning-form-actions"><button type="button" class="button small secondary" data-reasoning-cancel>Cancel</button><button type="button" class="button small" data-reasoning-save><i data-lucide="save"></i> Save reasoning</button></div>
+                          </div>
+                        </div>
+                        <div class="decision-determination" style="margin-top:14px;">
+                          <div class="decision-field-label" style="display:flex;align-items:center;justify-content:flex-start;gap:8px;margin:0 0 6px;font-size:10px;letter-spacing:0.06em;text-transform:uppercase;color:#475569;font-weight:700;"><label for="determination-refusal" style="display:inline-flex;align-items:center;gap:6px;"><i data-lucide="pencil-line" style="width:13px;height:13px;color:#d97706"></i> DETERMINATION TEXT</label><span class="det-help"><i data-lucide="info"></i><span>AI generated · Please review and edit as appropriate because this text will be included in the determination text.</span></span><button type="button" class="determination-reset" data-determination-reset title="Reset to the AI reasoning — replaces your edits in the determination text" style="display:inline-flex;align-items:center;gap:4px;padding:0 9px;min-height:24px;border:1px solid #e2e8f0;border-radius:999px;background:#fff;color:#334155;font-size:11px;font-weight:600;"><i data-lucide="rotate-ccw" style="width:11px;height:11px"></i> Reset</button></div>
+                          <textarea id="determination-refusal" class="decision-determination-textarea" data-determination-text rows="3" style="width:100%;min-height:78px;padding:11px 12px;border:1px solid #cbd5e1;border-radius:10px;background:#fff;color:#334155;font-size:13px;line-height:1.6;">No suitable work was refused. Claimant completed required work-search contacts and employer records show no offers were made or declined during the period.</textarea>
+                          <!-- Per-issue Submit (user, 2026-10-22): no Allow / Deny / Clear here. Submit saves this issue's decision
+                               only: the AI decision when "Accept Decision" is ticked, the opposite when it is unticked. -->
+                          <div class="issue-decision issue-submit" data-issue-decision>
+                            <span class="issue-submit-note" data-issue-submit-note>Saves the decision for this issue only.</span>
+                            <button type="button" class="button small issue-submit-btn" data-issue-submit aria-label="Submit the decision for Work Refusal"><i data-lucide="send"></i> Submit Work Refusal</button>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  </article>
+                </div>
+
+                <div class="adjudicator-notes-panel">
+                  <div class="adjudicator-notes-head">
+                    <label for="adjudicator-notes" class="adjudicator-notes-label"><i data-lucide="sticky-note"></i> Adjudicator Notes <span class="adjudicator-notes-optional">Optional</span></label>
+                    <span class="char-count" data-decision-char-count>0 / 2000</span>
+                  </div>
+                  <textarea id="adjudicator-notes" class="adjudicator-notes-textarea" placeholder="Add note..." maxlength="2000" rows="3" data-adjudicator-notes></textarea>
+                  <div class="adjudicator-notes-actions">
+                    <button class="button small issue-submit-btn decision-complete-btn" type="button" data-submit-decision-notes><i data-lucide="circle-check-big"></i> Complete</button>
+                  </div>
+                </div>
+                </div>
+              </section>
+            </section>
+
+            <aside class="claim-decision-rail">
+              <section class="card rail-widget timeline-widget" data-timeline-widget>
+                <header class="rail-widget-head has-collapse"><span class="rail-widget-icon" aria-hidden="true"><i data-lucide="history"></i></span><div><h3>Relevant Timeline</h3><p>Key events collected for this claim</p></div><button class="rail-collapse" type="button" aria-expanded="true" aria-label="Collapse timeline" data-widget-collapse><i data-lucide="chevron-up"></i></button></header>
+                <div class="rail-widget-body">
+                <ol class="relevant-timeline" aria-label="Relevant Timeline — chronological" data-timeline-list>
+                  <li class="rt-item">
+                    <div class="rt-item-head"><span class="rt-item-icon" title="Collected: 08/09/2026 10:05 · Employer Separation Notice" aria-label="Collected 08/09/2026 10:05"><i data-lucide="info"></i></span><time>07/31/2026</time></div>
+                    <p class="rt-item-text">Separated from Harbor Logistics — lack of work; last day worked 07/31</p>
+                  </li>
+                  <li class="rt-item">
+                    <div class="rt-item-head"><span class="rt-item-icon" title="Collected: 08/09/2026 10:12 · Claim conversation" aria-label="Collected 08/09/2026 10:12"><i data-lucide="info"></i></span><time>08/03/2026</time></div>
+                    <p class="rt-item-text">Slipped on ice outside apartment and went to the ER — reported by claimant</p>
+                  </li>
+                  <li class="rt-item">
+                    <div class="rt-item-head"><span class="rt-item-icon" title="Collected: 08/09/2026 10:15 · Hospital Discharge Summary" aria-label="Collected 08/09/2026 10:15"><i data-lucide="info"></i></span><time>08/04/2026 - 08/05/2026</time></div>
+                    <p class="rt-item-text">Hospitalized for 2 days — ER admission, right wrist fracture</p>
+                  </li>
+                  <li class="rt-item">
+                    <div class="rt-item-head"><span class="rt-item-icon" title="Collected: 08/09/2026 10:18 · Doctor's Note" aria-label="Collected 08/09/2026 10:18"><i data-lucide="info"></i></span><time>08/06/2026</time></div>
+                    <p class="rt-item-text">Cleared to work with no restrictions</p>
+                  </li>
+                  <li class="rt-item">
+                    <div class="rt-item-head"><span class="rt-item-icon" title="Collected: 08/09/2026 10:25 · Claim conversation" aria-label="Collected 08/09/2026 10:25"><i data-lucide="info"></i></span><time>08/06/2026</time></div>
+                    <p class="rt-item-text">Available for all scheduled shifts after discharge</p>
+                  </li>
+                  <li class="rt-item">
+                    <div class="rt-item-head"><span class="rt-item-icon" title="Collected: 08/09/2026 10:28 · Employer Response" aria-label="Collected 08/09/2026 10:28"><i data-lucide="info"></i></span><time>08/07/2026</time></div>
+                    <p class="rt-item-text">Employer response reviewed — no suitable work offered</p>
+                  </li>
+                  <li class="rt-item">
+                    <div class="rt-item-head"><span class="rt-item-icon" title="Collected: 08/09/2026 10:02 · Weekly certification" aria-label="Collected 08/09/2026 10:02"><i data-lucide="info"></i></span><time>08/08/2026</time></div>
+                    <p class="rt-item-text">Week ending 08/08 — claimant reported being unable to work part of the week due to injury</p>
+                  </li>
+                  <li class="rt-item">
+                    <div class="rt-item-head"><span class="rt-item-icon" title="Collected: 08/09/2026 10:02 · Weekly certification" aria-label="Collected 08/09/2026 10:02"><i data-lucide="info"></i></span><time>08/09/2026</time></div>
+                    <p class="rt-item-text">Weekly certification filed and flagged for adjudicator review</p>
+                  </li>
+                </ol>
+                </div>
+                <button class="rail-widget-link" type="button" data-timeline-toggle aria-expanded="false"><span>View more</span><i data-lucide="chevron-down"></i></button>
+              </section>
+
+              <section class="card rail-widget evidence-widget" data-evidence-widget>
+                <header class="rail-widget-head has-collapse"><span class="rail-widget-icon" aria-hidden="true"><i data-lucide="folder-check"></i></span><div><h3>Document List / Evidence Gap</h3><p>2 of 3 received · <span class="ev-gap-text">1 gap</span></p></div><button class="rail-collapse" type="button" aria-expanded="true" aria-label="Collapse document list" data-widget-collapse><i data-lucide="chevron-up"></i></button></header>
+                <div class="rail-widget-body">
+                  <div class="ev-table-wrap">
+                  <table class="evidence-table">
+                    <thead><tr><th scope="col">Description</th><th scope="col">Expected</th><th scope="col">Received</th><th scope="col">Relevance</th></tr></thead>
+                    <tbody>
+                      <tr><th scope="row">Hospital record</th><td>1</td><td>1</td><td><span class="ev-status ok" title="Complete" aria-label="Complete"><i data-lucide="check"></i></span></td></tr>
+                      <tr><th scope="row">Employer statement</th><td>1</td><td>1</td><td><span class="ev-status ok" title="Complete" aria-label="Complete"><i data-lucide="check"></i></span></td></tr>
+                      <tr class="is-gap"><th scope="row">Childcare evidence</th><td>1</td><td class="ev-miss">0</td><td><span class="ev-status nc" title="Not received" aria-label="Not received"><i data-lucide="x"></i></span></td></tr>
+                    </tbody>
+                  </table>
+                  </div>
+                </div>
+              </section>
+
+              <section class="card rail-widget reflection-widget">
+                <header class="rail-widget-head has-collapse"><span class="rail-widget-icon" aria-hidden="true"><i data-lucide="message-circle-question"></i></span><div><h3>Reflection Questions <span class="rq-title-count" data-rq-widget-count title="Reflection questions">2</span></h3><p>Questions to clarify with the claimant</p></div><button class="rail-collapse" type="button" aria-expanded="true" aria-label="Collapse reflection questions" data-widget-collapse><i data-lucide="chevron-up"></i></button></header>
+                <section class="rq-summary rail-widget-body" aria-labelledby="rq-summary-title">
+                  <div class="rq-status-list" data-widget-question-list>
+                    <div class="rq-status-item" data-widget-question="Was Paul available after discharge?" data-origin="ai"><i data-lucide="message-circle-question"></i><span><strong>Was Paul available after discharge?</strong><span class="rq-meta"><em class="rq-origin ai">AI Generated</em></span></span></div>
+                    <div class="rq-status-item" data-widget-question="Did Paul refuse suitable work?" data-origin="ai"><i data-lucide="message-circle-question"></i><span><strong>Did Paul refuse suitable work?</strong><span class="rq-meta"><em class="rq-origin ai">AI Generated</em></span></span></div>
+                  </div>
+                  <div class="rq-widget-empty" data-widget-empty hidden>
+                    <span class="rq-widget-empty-icon"><i data-lucide="inbox"></i></span>
+                    <strong>No reflection questions available</strong>
+                    <span>No AI or adjudicator questions to display.</span>
+                  </div>
+                </section>
+                <button class="rail-widget-link rq-review-action" type="button" data-open-rq>Review Reflection Questions <i data-lucide="chevron-right"></i></button>
+                <!-- once the questions are resolved, the link above is replaced by how the adjudicator proceeded (user, 2026-10-26) -->
+                <div class="rq-outcome" data-rq-outcome hidden><span class="rq-outcome-label">How we proceeded</span><strong data-rq-outcome-text></strong></div>
+              </section>
+
+              <section class="card rail-widget notes-widget" data-rail-notes-widget>
+                <header class="rail-widget-head notes-widget-head has-collapse">
+                  <span class="rail-widget-icon" aria-hidden="true"><i data-lucide="notebook-pen"></i></span>
+                  <div><h3>Notes <span class="rail-count" data-rail-notes-total>0</span></h3><p>Add or review notes on this claim</p></div>
+                  <button class="rail-collapse" type="button" aria-expanded="true" aria-label="Collapse notes" data-widget-collapse><i data-lucide="chevron-up"></i></button>
+                </header>
+                <div class="notes-widget-body">
+                  <div class="notes-compose" data-rail-note-compose>
+                    <textarea rows="1" maxlength="500" placeholder="Add a note on this claim..." aria-label="New note" title="Enter to add · Shift+Enter for a new line" data-rail-note-input></textarea>
+                    <button class="button small" type="button" data-rail-note-add disabled><i data-lucide="save"></i> Save </button>
+                  </div>
+                  <ol class="notes-feed" data-rail-notes-feed></ol>
+                  <div class="notes-feed-empty" data-rail-notes-empty>
+                    <span><i data-lucide="notebook"></i></span>
+                    <strong>No notes available</strong>
+                    <small>Add a note above, or from an issue's Notes tab or the Adjudicator Decision.</small>
+                  </div>
+                </div>
+              </section>
+
+
+            </aside>
+          </div>
+        </main>
+      </div>
+    </div>
+
+
+    <div class="modal-backdrop" data-sent-questions-modal>
+      <section class="modal rq-modal" role="dialog" aria-modal="true" aria-labelledby="sent-questions-title" tabindex="-1">
+        <header class="rq-modal-head"><div><h2 id="sent-questions-title">Send to Claimant — Awaiting Response</h2><p>Response Not Received — adjudication locked until response or deadline.</p></div><button class="close-button" type="button" data-close-modal aria-label="Close"><i data-lucide="x"></i></button></header>
+        <div class="rq-modal-body"><main><div data-sent-rounds>
+            <section data-sent-round="1" hidden><h3 class="rq-round-title"><span>Initial Questions — Send to Claimant</span><span class="rq-round-date" data-sent-round-date="1"></span><span class="rq-business-badge mini" style="margin-left:auto">Send to Claimant</span></h3><div class="rq-question-list" data-sent-round-list="1"></div></section>
+            <section data-sent-round="2" hidden><h3 class="rq-round-title"><span>Additional Follow-up — Send to Claimant</span><span class="rq-round-date" data-sent-round-date="2"></span><span class="rq-business-badge mini" style="margin-left:auto">Follow-up</span></h3><div class="rq-question-list" data-sent-round-list="2"></div></section>
+          </div><div class="rq-question-list" data-sent-questions-list hidden></div><div class="notes-empty" data-sent-empty><span class="notes-empty-icon"><i data-lucide="send"></i></span><strong>No questions sent</strong><span>Sent questions will appear here.</span></div></main></div>
+        <footer class="rq-modal-footer"><button class="button small" type="button" data-close-modal>Close</button></footer>
+      </section>
+    </div>
+
+    <div class="modal-backdrop" data-answered-questions-modal>
+      <section class="modal rq-modal" role="dialog" aria-modal="true" aria-labelledby="answered-questions-title" tabindex="-1">
+        <header class="rq-modal-head"><div><h2 id="answered-questions-title">Response to Reflection Questions</h2><p>View-only claimant responses — audited.</p></div><button class="close-button" type="button" data-close-modal aria-label="Close"><i data-lucide="x"></i></button></header>
+        <div class="rq-modal-body"><main><div data-answered-rounds>
+            <section data-answered-round="1" hidden><h3 class="rq-round-title"><span>Initial Responses — Response to Reflection Questions</span><span class="rq-round-date" data-answered-round-date="1"></span><span class="rq-round-count" data-answered-round-count="1"></span><span class="rq-business-badge mini" style="margin-left:auto">Response Received</span></h3><div class="rq-question-list" data-answered-round-list="1"></div></section>
+            <section data-answered-round="2" hidden><h3 class="rq-round-title"><span>Additional Follow-up Responses</span><span class="rq-round-date" data-answered-round-date="2"></span><span class="rq-round-count" data-answered-round-count="2"></span><span class="rq-business-badge mini" style="margin-left:auto">Follow-up Response</span></h3><div class="rq-question-list" data-answered-round-list="2"></div></section>
+          </div><div class="rq-question-list" data-answered-questions-list hidden></div><div class="notes-empty" data-answered-empty><span class="notes-empty-icon"><i data-lucide="circle-check"></i></span><strong>No answers yet</strong><span>Claimant answers will appear here.</span></div></main></div>
+        <footer class="rq-modal-footer"><button class="button small" type="button" data-close-modal>Close</button></footer>
+      </section>
+    </div>
+
+    <div class="modal-backdrop" data-full-summary-modal>
+      <section class="modal rq-modal full-summary-modal" role="dialog" aria-modal="true" aria-labelledby="full-summary-title" tabindex="-1">
+        <header class="rq-modal-head"><div><h2 id="full-summary-title">Full Recommendation Summary</h2><p>Full AI generated claim summary</p></div><button class="close-button" type="button" data-close-modal aria-label="Close summary"><i data-lucide="x"></i></button></header>
+        <div class="rq-modal-body">
+          <main>
+            <div class="full-summary-content">
+              <section class="summary-block">
+                <h3>Summary</h3>
+                <p class="justify">Based on the collected facts, supporting evidence, and applicable policy, the claimant meets the eligibility requirements for this benefit week. The medical limitation was temporary and ended during the claim week, with documented clearance and no refusal of suitable work. All required work search contacts were completed and availability was confirmed for scheduled shifts after discharge.</p>
+              </section>
+              <section class="summary-block">
+                <h3>Key Findings</h3>
+                <ul class="summary-findings">
+                  <li><strong>Hospitalized for 2 days (08/03–08/04)</strong> — confirmed via Hospital Discharge Summary</li>
+                  <li><strong>Cleared to work on 08/05 with no restrictions</strong> — documented in Doctor's Note</li>
+                  <li><strong>Available for all scheduled shifts after discharge</strong> — confirmed in claim conversation</li>
+                  <li><strong>Completed two required work search contacts</strong> — no offers declined, verified via Work Search Record</li>
+                </ul>
+              </section>
+              <div class="summary-confidence-card">
+                <div class="confidence-item"><small>Recommended Decision</small><strong>Eligible for Benefits</strong></div>
+                <div class="confidence-item"><small>AI Confidence</small><strong>92% <span>High</span></strong></div>
+              </div>
+            </div>
+          </main>
+        </div>
+        <footer class="rq-modal-footer"><button class="button small" type="button" data-close-modal>Close</button></footer>
+      </section>
+    </div>
+
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <!-- Claimant history: right-side drawer -->
+    <div class="history-backdrop" data-history-backdrop hidden></div>
+    <aside class="history-drawer" id="claimant-history" role="dialog" aria-modal="true" aria-labelledby="history-title" tabindex="-1" data-history-drawer hidden>
+      <header class="history-head">
+        <span class="history-head-icon" aria-hidden="true"><i data-lucide="history"></i></span>
+        <div>
+          <h2 id="history-title">Claimant History</h2>
+          <p>Paul Nader · Search and review previous claims</p>
+        </div>
+        <button class="history-close" type="button" aria-label="Close claimant history" data-history-close><i data-lucide="x"></i></button>
+      </header>
+      <div class="history-body" data-history-body></div>
+    </aside>
+    <script src="../js/ai-analysis-brief.js?v=11"></script>
+    <script src="../js/prototype-new.js?v=307"></script><script src="../js/reflection-channel.js?v=11"></script>
+  </body>
+</html>

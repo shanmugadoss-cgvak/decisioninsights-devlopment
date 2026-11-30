@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Sign in | ClaimInsights</title>
+    <link
+      rel="stylesheet"
+      href="https://cdn.jsdelivr.net/npm/@picocss/pico@2/css/pico.min.css"
+    />
+    <link rel="stylesheet" href="../css/app-new.css?v=434" />
+  </head>
+  <body>
+    <main class="login-page">
+      <span class="dot-grid left"></span><span class="dot-grid right"></span>
+      <form class="login-card" data-login-form>
+        <div class="login-logo">
+          <span class="brand-mark">CI</span
+          ><strong>Claim<span class="brand-accent">Insights</span></strong>
+        </div>
+        <p>Sign in to continue to your workspace</p>
+        <div class="field">
+          <label for="email">Email address</label>
+          <div class="input-icon">
+            <i data-lucide="mail"></i
+            ><input
+              id="email"
+              type="email"
+              value="jordanlee@localhost.com"
+              autocomplete="email"
+              required
+            />
+          </div>
+        </div>
+        <div class="field">
+          <label for="password">Password</label>
+          <div class="input-icon">
+            <i data-lucide="lock-keyhole"></i
+            ><input
+              id="password"
+              type="password"
+              value="claimdemo"
+              autocomplete="current-password"
+              required
+            /><button
+              class="password-toggle"
+              type="button"
+              data-toggle-password
+              aria-label="Show password"
+            >
+              <i data-lucide="eye"></i>
+            </button>
+          </div>
+        </div>
+        <button class="button" type="submit">
+          Sign in <i data-lucide="arrow-right"></i>
+        </button>
+        <div class="login-trust">
+          <i data-lucide="shield-check"></i><span>Secure prototype access</span>
+        </div>
+        <section class="demo-accounts" aria-label="Demo accounts">
+          <p>Demo accounts</p>
+          <div>
+            <button type="button" data-demo-account="claimant" data-email="jordanlee@localhost.com" data-password="claimdemo"><span><strong>Claimant</strong><small>jordanlee@localhost.com</small></span><i data-lucide="user-round"></i></button>
+            <button type="button" data-demo-account="adjudicator" data-email="sarah.johnson@localhost.com" data-password="adjudicatordemo"><span><strong>Adjudicator</strong><small>sarah.johnson@localhost.com</small></span><i data-lucide="briefcase-business"></i></button>
+          </div>
+        </section>
+      </form>
+    </main>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <script src="../js/prototype-new.js?v=307"></script>
+  </body>
+</html>

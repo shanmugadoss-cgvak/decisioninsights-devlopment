@@ -1,0 +1,463 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Review and certify | ClaimInsights</title>
+    <link
+      rel="stylesheet"
+      href="https://cdn.jsdelivr.net/npm/@picocss/pico@2/css/pico.min.css"
+    />
+    <link rel="stylesheet" href="../css/app-new.css?v=434" />
+  </head>
+  <body>
+    <div class="app-shell" data-app-shell>
+      <aside class="sidebar journey-sidebar" data-sidebar>
+        <div class="sidebar-brand-row">
+          <a class="brand" href="claims.html"
+            ><span class="brand-mark">CI</span><strong>ClaimInsights</strong></a
+          ><button
+            class="sidebar-toggle"
+            type="button"
+            data-sidebar-toggle
+            aria-label="Collapse claim journey"
+            aria-expanded="true"
+          >
+            <i data-lucide="panel-left-close"></i>
+          </button>
+        </div>
+        <section class="claim-journey" aria-labelledby="journey-title">
+          <div class="journey-heading journey-copy">
+            <p>Hi, Jordan Lee!</p>
+            <h2 id="journey-title">Your Weekly Claim</h2>
+          </div>
+          <div class="flow-nav">
+            <div class="flow-step complete">
+              <span class="journey-marker"><i data-lucide="check"></i></span
+              ><span class="journey-copy"
+                ><strong>Claim Conversation</strong
+                ><small>Fact-finding complete</small></span
+              >
+            </div>
+            <div class="flow-step active" data-review-step aria-current="step">
+              <span class="journey-marker">2</span
+              ><span class="journey-copy"
+                ><strong>Review &amp; Certify</strong
+                ><small>Current step</small></span
+              >
+            </div>
+            <div class="flow-step">
+              <span class="journey-marker" data-final-step>3</span
+              ><span class="journey-copy"
+                ><strong>Submit Claim</strong><small>Confirmation</small></span
+              >
+            </div>
+          </div>
+        </section>
+        <div class="side-assistance journey-copy">
+          <section class="sidebar-info privacy-info">
+            <i data-lucide="shield-check"></i>
+            <div>
+              <strong>Your Privacy Matters</strong
+              ><span
+                >Your claim and documents are encrypted and saved
+                automatically.</span
+              >
+            </div>
+          </section>
+          <section class="sidebar-info help-info">
+            <i data-lucide="headphones"></i>
+            <div>
+              <strong>Need help?</strong
+              ><span>Call 1-800-555-0148<br />Mon–Fri, 8 AM–6 PM</span>
+            </div>
+          </section>
+        </div>
+        <footer class="side-footer">
+          <a class="side-link sidebar-account" href="claimant-profile.html"
+            ><i data-lucide="circle-user-round"></i
+            ><span class="journey-copy">Jordan Lee</span></a
+          ><a class="side-link" href="login.html"
+            ><i data-lucide="log-out"></i
+            ><span class="journey-copy">Sign out</span></a
+          >
+        </footer>
+      </aside>
+
+      <div class="workspace">
+        <header class="page-topbar">
+          <div class="topbar-title">
+            <a
+              class="back-button"
+              href="claimant-chat.html"
+              data-review-back
+              aria-label="Back to weekly claim assistant"
+              ><i data-lucide="arrow-left"></i
+            ></a>
+            <div>
+              <h1 data-review-title>Review &amp; Certify</h1>
+              <p data-review-subtitle>
+                Confirm your answers and documents before submitting.
+              </p>
+            </div>
+          </div>
+          <div
+            class="autosave-status"
+            role="status"
+            aria-label="Automatically saved; all changes are protected"
+          >
+            <i data-lucide="cloud-check"></i><span>Saved</span>
+          </div>
+        </header>
+        <main class="content" data-review-content>
+          <div class="review-grid">
+            <div class="review-main">
+              <section class="card summary-card">
+                <header class="summary-head">
+                  <div>
+                    <p class="section-kicker">Weekly claim</p>
+                    <h2>Claim Summary</h2>
+                  </div>
+                </header>
+                <dl class="summary-grid">
+                  <dt>Claim Period</dt>
+                  <dd>08/16/2026–08/22/2026</dd>
+                  <dt>Summary</dt>
+                  <dd>
+                    An unexpected illness prevented timely access to the online
+                    claim system. Jordan remained able and available to work,
+                    did not refuse suitable work, and had no earnings to report.
+                    Supporting medical and employer documents were provided.
+                  </dd>
+                  <dt>Claim Transcript</dt>
+                  <dt>
+                    <div class="transcript-actions">
+                      <button
+                        class="button secondary small"
+                        type="button"
+                        data-open-transcript
+                      >
+                        <i data-lucide="eye"></i> View Transcript</button
+                      ><button
+                        class="button secondary small"
+                        type="button"
+                        data-download-transcript
+                      >
+                        <i data-lucide="file-down"></i> Download PDF
+                      </button>
+                    </div>
+                  </dt>
+                </dl>
+              </section>
+              <section class="card certify-card" data-certify-card>
+                <label class="certify-label"
+                  ><input type="checkbox" data-certify-check />
+                  <span
+                    >I certify that the information provided is true and
+                    complete to the best of my knowledge.</span
+                  ></label
+                ><button
+                  class="button"
+                  type="button"
+                  data-submit-claim
+                  disabled
+                >
+                  Certify and Submit
+                </button>
+              </section>
+            </div>
+
+            <aside class="review-side">
+              <section class="card side-card">
+                <h2>
+                  Uploaded Documents
+                  <span class="count" data-upload-count>3</span>
+                </h2>
+                <div class="file-list" data-file-list>
+                  <div class="file-row">
+                    <span class="file-icon document" aria-hidden="true"
+                      ><span class="file-type">PDF</span></span
+                    >
+                    <div>
+                      <strong>Medical-note.pdf</strong><span>248 KB</span>
+                    </div>
+                    <div class="file-actions">
+                      <button
+                        type="button"
+                        data-view-document
+                        data-filename="Medical-note.pdf"
+                        aria-label="View Medical-note.pdf"
+                        title="View document"
+                      >
+                        <i data-lucide="eye"></i></button
+                      ><button
+                        type="button"
+                        data-remove-document
+                        aria-label="Remove Medical-note.pdf"
+                        title="Remove document"
+                      >
+                        <i data-lucide="trash-2"></i>
+                      </button>
+                    </div>
+                  </div>
+                  <div class="file-row">
+                    <span class="file-icon document" aria-hidden="true"
+                      ><span class="file-type">PDF</span></span
+                    >
+                    <div>
+                      <strong>Employer-letter.pdf</strong><span>184 KB</span>
+                    </div>
+                    <div class="file-actions">
+                      <button
+                        type="button"
+                        data-view-document
+                        data-filename="Employer-letter.pdf"
+                        aria-label="View Employer-letter.pdf"
+                        title="View document"
+                      >
+                        <i data-lucide="eye"></i></button
+                      ><button
+                        type="button"
+                        data-remove-document
+                        aria-label="Remove Employer-letter.pdf"
+                        title="Remove document"
+                      >
+                        <i data-lucide="trash-2"></i>
+                      </button>
+                    </div>
+                  </div>
+                  <div class="file-row">
+                    <span class="file-icon image" aria-hidden="true"
+                      ><span class="file-type">JPG</span></span
+                    >
+                    <div>
+                      <strong>Supporting-document.jpg</strong
+                      ><span>1.2 MB</span>
+                    </div>
+                    <div class="file-actions">
+                      <button
+                        type="button"
+                        data-view-document
+                        data-filename="Supporting-document.jpg"
+                        aria-label="View Supporting-document.jpg"
+                        title="View document"
+                      >
+                        <i data-lucide="eye"></i></button
+                      ><button
+                        type="button"
+                        data-remove-document
+                        aria-label="Remove Supporting-document.jpg"
+                        title="Remove document"
+                      >
+                        <i data-lucide="trash-2"></i>
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              </section>
+              <section class="card side-card" data-checkpoints>
+                <h2>Conversation Checkpoint <span class="count">3</span></h2>
+                <div class="checkpoint-warning">
+                  <i data-lucide="history"></i> Restoring reorganizes the active
+                  conversation. Your earlier history remains retained.
+                </div>
+                <div class="checkpoint-row">
+                  <i data-lucide="flag"></i>
+                  <div>
+                    <strong>Reason for late filing</strong
+                    ><small>Unexpected illness</small>
+                  </div>
+                  <button type="button" data-restore>Restore</button>
+                </div>
+                <div class="checkpoint-row">
+                  <i data-lucide="flag"></i>
+                  <div>
+                    <strong>Eligibility answers</strong
+                    ><small>Able and available</small>
+                  </div>
+                  <button type="button" data-restore>Restore</button>
+                </div>
+                <div class="checkpoint-row">
+                  <i data-lucide="flag"></i>
+                  <div>
+                    <strong>Evidence added</strong><small>3 documents</small>
+                  </div>
+                  <button type="button" data-restore>Restore</button>
+                </div>
+              </section>
+            </aside>
+          </div>
+        </main>
+      </div>
+    </div>
+
+    <div class="modal-backdrop" data-transcript-modal>
+      <section
+        class="modal transcript-modal"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="transcript-title"
+      >
+        <header class="transcript-modal-head">
+          <div>
+            <h2 id="transcript-title">Claim Transcript</h2>
+            <p>Jordan Lee · Period 08/16/2026–08/22/2026</p>
+          </div>
+          <div class="transcript-modal-actions">
+            <button
+              class="button secondary"
+              type="button"
+              data-download-transcript
+            >
+              <i data-lucide="file-down"></i> Download PDF</button
+            ><button
+              class="button secondary"
+              type="button"
+              data-print-transcript
+            >
+              <i data-lucide="printer"></i> Print
+            </button>
+          </div>
+          <button
+            class="close-button"
+            type="button"
+            data-close-modal
+            aria-label="Close transcript"
+          >
+            <i data-lucide="x"></i>
+          </button>
+        </header>
+        <div class="transcript-body">
+          <div class="transcript-line">
+            <span class="message-avatar ci-avatar" aria-label="ClaimInsights"
+              >CI</span
+            >
+            <div>
+              <strong>Claim Assistant</strong><span>10:42 AM</span>
+              <p>What prevented you from filing on time?</p>
+            </div>
+          </div>
+          <div class="transcript-line user">
+            <div>
+              <span>10:43 AM </span><strong>You</strong>
+              <p>
+                I was unexpectedly ill and could not access the claim system.
+              </p>
+            </div>
+            <span class="message-avatar"><i data-lucide="user"></i></span>
+          </div>
+          <div class="transcript-line">
+            <span class="message-avatar ci-avatar" aria-label="ClaimInsights"
+              >CI</span
+            >
+            <div>
+              <strong>Claim Assistant</strong><span>10:44 AM</span>
+              <p>
+                What date did your illness begin, and when were you able to file
+                again?
+              </p>
+            </div>
+          </div>
+          <div class="transcript-line user">
+            <div>
+              <span>10:46 AM </span><strong>You</strong>
+              <p>It began July 20, and I was able to file again on July 26.</p>
+            </div>
+            <span class="message-avatar"><i data-lucide="user"></i></span>
+          </div>
+          <div class="transcript-line">
+            <span class="message-avatar ci-avatar" aria-label="ClaimInsights"
+              >CI</span
+            >
+            <div>
+              <strong>Claim Assistant</strong><span>10:48 AM</span>
+              <p>Fact-finding is complete. Your answers are ready to review.</p>
+            </div>
+          </div>
+        </div>
+        <footer class="transcript-footer">
+          5 messages . Generated 08/28/2026 at 08:48 PM
+        </footer>
+      </section>
+    </div>
+
+    <div class="modal-backdrop" data-document-modal>
+      <section
+        class="modal document-modal"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="document-title"
+      >
+        <header>
+          <div>
+            <p class="modal-kicker">Document preview</p>
+            <h2 id="document-title" data-document-title>Document</h2>
+          </div>
+          <button
+            class="close-button"
+            type="button"
+            data-close-modal
+            aria-label="Close document preview"
+          >
+            <i data-lucide="x"></i>
+          </button>
+        </header>
+        <div class="document-preview">
+          <i data-lucide="file-check-2"></i><strong>Preview available</strong
+          ><span>This prototype represents the secure document viewer.</span>
+        </div>
+      </section>
+    </div>
+
+    <div class="modal-backdrop" data-restore-modal>
+      <section
+        class="modal"
+        role="alertdialog"
+        aria-modal="true"
+        aria-labelledby="restore-title"
+      >
+        <span class="modal-icon warning"><i data-lucide="history"></i></span>
+        <p class="modal-kicker" id="restore-title">Restore Checkpoint</p>
+        <h2>Continue from this point?</h2>
+        <p class="modal-warning-copy">
+          Your active conversation will be reorganized from this checkpoint.
+          Previous and alternate conversation history will remain retained.
+        </p>
+        <div class="modal-actions">
+          <button class="button" type="button" data-confirm-restore>
+            Restore Conversation</button
+          ><button class="button secondary" type="button" data-close-modal>
+            Cancel
+          </button>
+        </div>
+      </section>
+    </div>
+
+    <div class="modal-backdrop submission-backdrop" data-submission-modal>
+      <section
+        class="modal success-card"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="submission-title"
+      >
+        <span class="modal-icon"><i data-lucide="check"></i></span>
+        <p class="modal-kicker">Submission Complete</p>
+        <h2 id="submission-title">Weekly claim submitted successfully.</h2>
+        <p>
+          Your claim and <span data-submitted-document-count>3</span> supporting
+          documents were successfully submitted.
+        </p>
+        <div class="modal-details">
+          <div><span>Claimant</span><strong>Jordan Lee</strong></div>
+          <div>
+            <span>Claim Week</span><strong>08/16/2026–08/22/2026</strong>
+          </div>
+        </div>
+        <a class="button" href="claims.html">Close</a>
+      </section>
+    </div>
+
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <script src="../js/prototype-new.js?v=307"></script>
+  </body>
+</html>

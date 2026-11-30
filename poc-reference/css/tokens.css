@@ -1,0 +1,115 @@
+:root {
+  /* Core brand palette */
+  --navy-950: #071a3d;
+  --navy-900: #0b2b5d;
+  --navy-800: #123b76;
+  --brand-700: #24509d;
+  --brand-600: #3565bd;
+  --brand-500: #4e7bd1;
+  --brand-300: #a8bfee;
+  --brand-200: #cddbf5;
+  --brand-100: #e6edfb;
+  --brand-50: #f2f6fd;
+  --accent-700: #08756d;
+  --accent-600: #0b8b7f;
+  --accent-100: #dff4f0;
+
+  /* Semantic surfaces */
+  --page: #f4f7fb;
+  --page-accent: #edf2f9;
+  --card: #ffffff;
+  --surface-raised: #ffffff;
+  --surface-subtle: #f8fafd;
+  --surface-hover: #f1f5fb;
+  --surface-selected: #edf3ff;
+  --surface-overlay: rgba(6, 18, 43, .66);
+
+  /* Content and dividers */
+  --text: #172238;
+  --text-soft: #4f5d72;
+  --muted: #748197;
+  --text-inverse: #ffffff;
+  --action-primary-text: var(--brand-100);
+  --action-primary-highlight: inset 0 1px 0 rgba(168, 191, 238, .34);
+  --checkbox-border: var(--line-strong);
+  --checkbox-checked: var(--brand-600);
+  --checkbox-checkmark: var(--brand-50);
+  --radio-border: var(--line-strong);
+  --radio-checked: var(--brand-600);
+  --radio-dot: var(--brand-50);
+  --line: #d6deea;
+  --line-soft: #e7ecf3;
+  --line-strong: #b7c3d5;
+
+  /* Feedback */
+  --green: #0f8052;
+  --green-strong: #0a6842;
+  --green-bg: #e4f5ec;
+  --green-line: #b9e2cc;
+  --red: #c83e4d;
+  --red-strong: #a92b39;
+  --red-bg: #fdecef;
+  --red-line: #f2c6cd;
+  --orange: #d17a0c;
+  --orange-bg: #fff4dd;
+  --orange-line: #edcf92;
+  --info-bg: #eaf1ff;
+
+  /* Typography */
+  --font: "Manrope", "Segoe UI Variable", "Segoe UI", Arial, sans-serif;
+  --pico-font-family: var(--font);
+  --pico-font-family-sans-serif: var(--font);
+  --font-size-xs: 12px;
+  --font-size-sm: 13px;
+  --font-size-md: 14px;
+  --font-size-body: 15px;
+  --font-size-lg: 18px;
+  --font-size-xl: 23px;
+  --font-size-display: 34px;
+  --line-height-tight: 1.2;
+  --line-height-body: 1.55;
+  --weight-medium: 500;
+  --weight-semibold: 600;
+  --weight-bold: 700;
+
+  /* Spacing */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-7: 28px;
+  --space-8: 32px;
+  --space-10: 40px;
+  --space-12: 48px;
+  --space-16: 64px;
+
+  /* Shape */
+  --radius-xs: 7px;
+  --radius-sm: 10px;
+  --radius: 14px;
+  --radius-lg: 18px;
+  --radius-xl: 24px;
+  --radius-pill: 999px;
+
+  /* Elevation */
+  --shadow-xs: 0 1px 2px rgba(17, 39, 79, .05);
+  --shadow-sm: 0 1px 2px rgba(17, 39, 79, .04), 0 7px 20px rgba(17, 39, 79, .055);
+  --shadow: 0 2px 4px rgba(17, 39, 79, .04), 0 14px 34px rgba(17, 39, 79, .075);
+  --shadow-lg: 0 3px 8px rgba(13, 31, 66, .08), 0 28px 70px rgba(13, 31, 66, .18);
+  --inset-highlight: inset 0 1px 0 rgba(255, 255, 255, .75);
+  --focus-ring: 0 0 0 3px rgba(53, 101, 189, .2);
+
+  /* Motion and controls */
+  --transition-fast: 120ms ease;
+  --transition: 180ms cubic-bezier(.2, .7, .2, 1);
+  --control-height: 46px;
+  --control-height-sm: 38px;
+  --control-height-lg: 52px;
+
+  /* Layout */
+  --sidebar-width: 264px;
+  --topbar-height: 92px;
+  --content-max: 1440px;
+}
