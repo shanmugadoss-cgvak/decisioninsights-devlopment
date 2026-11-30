@@ -1,0 +1,444 @@
+# 04 — Technical Architecture
+
+| | |
+|---|---|
+| **Product** | DecisionInsights — adjudicator workspace for flagged weekly claims |
+| **Document** | Frontend architecture, frontend / backend responsibilities, state and polling, mock strategy, authentication, security, accessibility and configuration |
+| **Version** | 0.2 — Draft |
+| **Change log** | 0.1 (30 Nov 2026): initial draft · 0.2 (30 Nov 2026): repository decided — the app is in `webapp/` in this repository (`Q27`); mock data rule per A11 |
+| **Date** | 30 November 2026 |
+| **Status** | Draft for review — **technical lead review required** |
+| **Based on** | PRD v0.1 §8–§9; Frontend Technical Specification v0.1 §2–§6 (where the PRD does not supersede it); Reading Guide (system and data sources) |
+| **Related documents** | [06 API Contracts](06-api-contracts.md) · [07 Data Models](07-data-models.md) · [08 Coding Standards](08-coding-standards.md) · [09 Testing Strategy](09-testing-strategy.md) |
+
+> **In plain words**
+>
+> This document explains **how the app is built**. The frontend is a website written in React and TypeScript that runs in the adjudicator's browser. It talks to a Python backend (built by another developer) through one API made just for this screen (the "BFF").
+>
+> The most important rules:
+> - the **server decides** when a claim is locked, when a deadline has passed, and what was decided — the browser only shows it
+> - nothing sensitive is kept in the browser
+>
+> **What to review:** a technical lead checks the tools, the structure and the responsibilities. You should check Section 3 (who does what) and Section 8 (mock approach).
+
+**Status labels:** Confirmed · Proposed · Assumption · TBD · Verify · Prototype only ([01 §1.1](01-project-overview.md#11-status-labels-used-in-every-document)).
+
+---
+
+## 1. Architecture principles
+
+1. **Rebuild, not redesign:** the React app matches the approved prototype and Design v1.3 (`DI-UI-01`).
+2. **The server owns the truth:**
+   - the reflection status
+   - deadlines and call windows
+   - the decision lock
+   - drafts, submissions and the determination
+
+   The UI derives and displays; it never decides that a deadline has passed (PRD §8.3).
+3. **The AI recommends, the adjudicator decides:** every decision is an explicit action; overrides are recorded ([02 §7.3](02-prd.md#73-product-rules-kept-from-the-source-prd-not-compliance-standards)).
+4. **Built to absorb backend change:**
+   - one API module and one mapper per resource
+   - zod schemas
+   - a per-resource mock switch (PRD §8.5)
+5. **Secure and private by default:**
+   - tokens in memory only
+   - no PII in URLs or browser storage
+   - text rendered as text
+   - no runtime CDN
+6. **Accessible by construction:** WCAG 2.2 AA with APG patterns, using restyled Radix primitives.
+7. **One feature at a time, mocks first** ([10](10-development-roadmap.md)).
+
+## 2. System context
+
+*(RG "How to read"; Spec §5.1, §5.7 — Confirmed unless marked.)*
+
+```
+Adjudicator's browser
+  └─ DecisionInsights SPA (React, static files on a staff-only origin)
+        │ HTTPS, Bearer token, X-Request-Id
+        ▼
+  Adjudicator BFF  {VITE_API_BASE_URL}/api/v1/adjudicator   (CG-VAK, Python)
+        │ calls our services (/v1 …)
+        ├─ Session store (Firestore): InsightPackage (LLD v2.0) and transcript
+        ├─ Adjudicator database (Cloud SQL): queue, pins, notes, questions, decisions, drafts
+        ├─ Identity store (Firestore): names (restored only for the assigned adjudicator)
+        ├─ Document storage (+ scanning)
+        └─ Agency feeds (Agency feed items: filed date, SSN last four, employer, amount, due date, timeline, history)
+
+ClaimInsights (claimant app) ── shares the reflection API (questions out, answers back)  (Q13, Q31)
+Agency identity provider ── OIDC SSO with MFA at MVP (JWT login against the API for the POC)
+```
+
+- The browser **never** calls the `/v1` POC endpoints directly; the BFF returns screen-shaped JSON.
+- The BFF derives the AI content from the InsightPackage (Spec §5.7). Some values have no package source and come from agency data or agreed rules: readiness, the timeline, the evidence table, history, priority and due date, amount, employer, and question suggestions.
+
+## 3. Frontend and backend responsibilities
+
+| Concern | Frontend (React) | Backend (Python BFF) |
+|---|---|---|
+| Screens, look, wording, accessibility | ✔ | — |
+| Auth | Holds the token in memory; refresh flow; route guards (UX only) | Issues JWTs (POC) / validates OIDC tokens (MVP); **enforces role and assigned-claim access on every call** |
+| Queue, search, sort, paging | Sends parameters; shows results | Filters, sorts, pages, counts |
+| Claim file content | Displays; maps DTO → UI model | Builds from the InsightPackage and agency data |
+| Attention flags | Resolve UI, optimistic update | Stores the resolution; `409` if already closed |
+| Reflection workflow | Composer, countdown display, polling | **Status machine, deadlines, call window, attempt limit, auto-close, `decisionLocked`**, delivery to ClaimInsights, follow-up questions |
+| Decision | Edit buffers, autosave, submit, Complete | Draft versioning (`ETag` / `If-Match`), submit validation, the determination (idempotent), override records |
+| Notes, pins, responses viewed | UI, optimistic | Storage per adjudicator |
+| Documents | Viewer; fetch as blob | Storage, scanning, content endpoint |
+| Audit | Sends `X-Request-Id` | **Records every state-changing action** (`DI-NFR-12`) |
+| Security headers | CSP-compatible code | Headers on the API; the host sets the SPA headers |
+
+## 4. Technology stack
+
+*(PRD §8.1 — Confirmed; it supersedes Spec §2 where they differ.)*
+
+### 4.1 Core
+
+| Package | Purpose |
+|---|---|
+| React 19, React DOM | UI |
+| TypeScript 5 (strict) | Typed components and API contract |
+| Vite | Dev server and build (code splitting, hashed assets) |
+| React Router 7 | Routes, guards, lazy routes |
+| TanStack Query 5 | All server data: caching, polling, retries, invalidation, optimistic updates |
+| axios | One shared HTTP client |
+| zod | Request and response schemas; types via `z.infer` |
+| react-hook-form + `@hookform/resolvers` | Forms (notes, resolve, reasoning, questions, call responses) |
+| A per-claim React context **or** a small Zustand store | Unsaved cross-widget state (reflection composer, decision edit buffers). **No Redux** (supersedes Spec §2.1, §3.4) |
+| date-fns + `@date-fns/tz` | Dates, countdowns, "Today" / "Tomorrow" in America/New_York |
+| i18next + react-i18next | All copy in resource files; English at launch |
+| lodash-es (per function) | `debounce`, `throttle`, `orderBy`, `isEqual` where needed (Spec §2.1) |
+
+### 4.2 UI and styling
+
+| Package | Purpose |
+|---|---|
+| Tailwind CSS 4 (`@tailwindcss/vite`) | Utilities; tokens in `@theme` |
+| shadcn/ui on Radix (dialog, tabs, collapsible, tooltip, popover, checkbox, radio group, select, command) | Accessible primitives, restyled to the prototype (`DI-UI-03`) |
+| clsx + tailwind-merge (`cn()`) | Conditional class names |
+| lucide-react | Icons (`DI-UI-05`) |
+| `@fontsource-variable/manrope` | Local font (`DI-UI-04`) |
+| sonner | Toasts (restyled) |
+| react-pdf (pdf.js, self-hosted worker) | Document viewer, lazy-loaded |
+
+### 4.3 Tooling and quality
+
+| Tool | Purpose |
+|---|---|
+| ESLint 9 (`typescript-eslint`, `react-hooks`, `jsx-a11y`), Prettier 3 (Tailwind class ordering) | Lint and format |
+| Husky + lint-staged | Pre-commit checks |
+| Vitest + React Testing Library | Unit and component tests |
+| MSW 2 | Mocks for endpoints not yet delivered, and for tests |
+| Playwright + `@axe-core/playwright` | E2E, visual parity, accessibility |
+| TanStack Query Devtools | Development builds only |
+
+### 4.4 Versions
+
+The exact versions are pinned in the lockfile at project setup (`M0`, Spec §2). No move to a newer major version without approval. The CSP compatibility of each runtime package (for example sonner and react-pdf) is checked at `M1`.
+
+## 5. Repository and folder structure
+
+*(Spec §3.1, PRD §8.1. **Decided (`Q27`, project owner, 30 Nov 2026):** the app is built in `webapp/` in this repository (`decisioninsights-development`), next to `docs/` and `poc-reference/` — the same layout as ClaimInsights. A later rename or move to `DecisionInsights-Frontend` remains possible.)*
+
+```
+<repo>/
+  .github/workflows/      CI (lint, type-check, unit, E2E on merge)
+  docs/                   01–11 (this set) + existing-docs/ (original sources, never edited)
+  poc-reference/          approved prototype (never edited)
+  webapp/                 the SPA (decided location, Q27)
+    src/
+      app/                root, providers (auth, Query, i18n, router), error boundaries
+      navigation/         route table and guards
+      api/                axios instance, interceptors, one module per resource, query keys, mappers
+      auth/               auth provider (JWT now, OIDC later), idle timeout
+      features/
+        queue/            Dashboard
+        claim-file/
+          overview/ eligibility/ analysis/ reflection/ decision/ rail/ history/
+        documents/        document grid and viewer
+      components/         shared primitives and layout (05 §2–§3)
+      hooks/              useNow, useDebouncedValue, useAutosave, useDecisionLock
+      i18n/               en/*.json
+      styles/             Tailwind entry and @theme tokens
+      types/              zod schemas and inferred types (07)
+      mocks/              MSW handlers, mock "server" and fixtures (dev / test only)
+      config/             the only place that reads import.meta.env (Proposed)
+```
+
+**Rules:**
+- Features never import from each other.
+- Shared components never import from `features/`.
+- `api/` is the only code that calls axios.
+
+## 6. Routing and guards
+
+*(PRD §8.2 — Confirmed.)*
+
+| Route | Screen | Access |
+|---|---|---|
+| `/login` | Sign in | Public |
+| `/` | Redirects to `/dashboard` | Authenticated |
+| `/dashboard` | Adjudicator Dashboard (DEV) | Role `adjudicator` |
+| `/claims/:claimId` | Claim File | Role `adjudicator`; claim assigned to the user; completed claims read-only |
+| `/claims/:claimId/view` | Previous week, read-only (`Q15`) | Role `adjudicator` |
+| `/forbidden`, `*` | Access denied / not found | — |
+
+- **Unauthenticated visits** redirect to `/login?returnTo=…`. No personal data goes in `returnTo`. Claim IDs are opaque, and claimant names never appear in URLs.
+- **Lazy loading:** routes are lazy-loaded.
+- **Guards** are for user experience only; the API enforces access.
+- **Dashboard view state** (tab, filters, sort and page) is kept in the URL query, except the claimant-name search, which stays in memory (`DI-FR-DB-14`).
+
+## 7. State management
+
+### 7.1 Server state and polling
+
+*(PRD §8.3 — Confirmed.)*
+
+| Query key | Endpoint | Refresh |
+|---|---|---|
+| `['me']` | `GET /me` | On load |
+| `['queue','summary']` | `GET /queue/summary` | Every 60 s and on window focus |
+| `['queue', params]` | `GET /queue` | Every 60 s and on focus; `placeholderData` keeps the previous page |
+| `['claim', id]` | `GET /claims/{id}` | On focus; `If-None-Match` / 304 |
+| `['claim', id, 'conversation' \| 'documents' \| 'flags' \| 'notes' \| 'analysis' \| 'decision']` | [06 §4](06-api-contracts.md#4-endpoints) | On demand; invalidated by the related mutations |
+| `['claim', id, 'reflection']` | `GET /claims/{id}/reflection` | **Every 30 s while `sent` or a call window is open; at countdown zero** |
+| `['claimant', claimantId, 'history', filters]` | `GET /claimants/{id}/history` | When the drawer opens and when filters change |
+
+**Mutations:**
+- Each mutation invalidates its related keys: pin, resolve flag, add note, add / remove question, send, log attempt, save responses, skip, add / accept reasoning, save draft, submit issue, complete.
+- **Optimistic with rollback:** pin, flag resolve, notes and reasoning.
+- **Retries:** idempotent GETs retry twice with backoff; **mutations never auto-retry** (explicit Retry).
+- Saving… / Saved is driven by `useIsMutating()`.
+
+**Local state:**
+- A per-claim context (or a small Zustand store) holds the unsaved buffers: the reflection composer (selected questions, call outcome, typed answers) and the decision edit buffers (ticks, overrides, your reasoning, determination text, dirty flag).
+- It is cleared on Complete, on leaving the claim and on sign-out.
+- UI-only state (collapsed sections, active tabs) is component state; the sidebar preference is in `localStorage`.
+
+### 7.2 Loading, empty and error states
+
+*(PRD §8.4 — Confirmed; visuals TBD — [03 §2.8](03-ui-workflow.md#28-cross-cutting-states).)*
+
+| Area | Skeleton | Empty state |
+|---|---|---|
+| Dashboard cards and table | 4 cards, 5 table rows | "No claims to show" / Pinned empty text |
+| Claim header | Name and two dates | — |
+| Claim Insights, readiness, flags | List rows, bar, flag rows | "0" open flags (green) |
+| Conversation | Alternating bubbles | — |
+| Documents grid / tab | Document rows | "No documents" (Proposed wording) |
+| Eligibility issues | 3 issue rows | — |
+| Analysis | Chips, tables | "--" values |
+| Reflection card | Question rows | Rail empty text |
+| Decision issues | Issue rows | — |
+| Right-rail widgets | Rows per widget | Notes / Reflection empty texts |
+| Claimant History | Result rows | "No weeks match these filters. Reset the filters to see every week." |
+
+Every area also has an **error state with Retry and the request ID**. One failed panel never blocks the page.
+
+### 7.3 Decision lock and countdowns
+
+- `useDecisionLock(claimId)` reads `['claim', id, 'reflection']` and applies the lock table ([02 §4.7](02-prd.md#47-reflection-questions-step)). **The server's `decisionLocked` is final**; the hook never stores anything. After Complete, `readOnly` locks everything.
+- Countdowns render from the server timestamps (`deadlineAt`, `callWindowEndsAt`, `sentAt`) using a `useNow(1000)` hook, shown in the agency time zone. At zero the UI refetches; **the server sets the new status**.
+- The backend design currently has no lock (`Q20`) and uses other expiry rules (`Q22`). The frontend follows the PRD and mocks it until the backend decides.
+
+### 7.4 Autosave
+
+*(`DI-FR-DC-18`, Should.)*
+
+- Decision choices, reasoning and determination text save as a server draft **800 ms** after the last change (lodash `debounce`).
+- Each save sends `PUT …/decision/issues/{area}` with `If-Match: <version>`.
+- On `412`: refetch the draft and reapply the local buffer if it is still dirty.
+- On failure: keep the buffer and show a retry toast.
+- Before sign-out or a token-renewal failure, unsaved buffers are saved where possible.
+
+## 8. Mock strategy
+
+### 8.1 Rules
+
+1. **Mocks follow the documented contract** ([06](06-api-contracts.md)). Shapes come from Spec §5.2 and PRD §8.5 / §11, and are labelled `PROVISIONAL`. Shapes with no documented source are labelled `PLACEHOLDER` and listed as gaps ([06 §8](06-api-contracts.md#8-gaps-for-the-backend-developer)). **Nothing is invented.**
+2. **The mock behaves like the server.** A small in-memory mock "server" owns:
+   - the reflection status machine
+   - `deadlineAt` and `callWindowEndsAt`
+   - the attempt limit and auto-close
+   - `decisionLocked`
+   - draft versions (`ETag`)
+   - submit validation
+   - idempotent Complete
+
+   It also simulates a claimant reply. The UI never fakes these.
+3. **Fictional, consistent data:** the Paul Nader sample claim, with the prototype's wording but **without its contradictions** ([02 §9.3](02-prd.md#93-sample-data-inconsistencies-in-the-prototype), `Q30`). Until `Q30` is answered, A11 applies: one named scenario, `date-anomaly`, keeps the "documents dated before the injury" case. **All dates are relative to today**, so the default "last 30 days" filter lists the claims (`R9`).
+4. **Scenarios** cover the golden path and every negative path ([09 §4](09-testing-strategy.md#4-scenarios)).
+5. **No mock code in production** (FedRAMP CM-7): app code never imports `mocks/`, and the production build is checked.
+
+### 8.2 Location
+
+`webapp/src/mocks/`:
+- `handlers/`: MSW handlers per resource
+- `server/`: the in-memory state, clock and scenarios
+- `fixtures/`: PROVISIONAL and PLACEHOLDER data
+
+The mocks are started from `main.tsx` only in development and test builds.
+
+### 8.3 Switching from mocks to the Python API
+
+*(PRD §8.5: "MSW handlers fill in only for endpoints not yet delivered, and for tests; a flag per resource switches mock → real". The variable names below are Proposed.)*
+
+| Setting | Values | Purpose |
+|---|---|---|
+| `VITE_API_MODE` | `mock` · `real` | Default for all resources |
+| `VITE_API_MOCK_RESOURCES` | e.g. `analysis,history,reflection` | In `real` mode, the resources still mocked (development only) |
+| `VITE_MOCK_SCENARIO` | e.g. `golden`, `deadline-expired`, `call-limit`, `locked-409`, `stale-412` | Scenario for the mock server |
+
+Switching a resource changes only its module and mapper (`api/<resource>.ts`), never the screens.
+
+## 9. Authentication
+
+*(PRD §8.6 — Confirmed for the POC; OIDC at MVP, `DI-FR-LG-07`.)*
+
+| Step | Behaviour |
+|---|---|
+| Login | `POST /auth/login` returns a short-lived JWT access token (proposed 15 minutes) and the user with roles |
+| Storage | Access token **in memory only**; refresh token in an `HttpOnly; Secure; SameSite=Strict` cookie scoped to the auth path |
+| Requests | An axios interceptor adds `Authorization: Bearer <token>` |
+| 401 | One silent refresh (`POST /auth/refresh`) and replay; if that fails → `/login?returnTo=…` |
+| Idle | Warning at 15 minutes of inactivity with Stay signed in; sign-out if ignored (`Q3`) |
+| Sign out | `POST /auth/logout`; clear the header, query cache and per-claim state; → `/login` |
+| MVP | Agency OIDC (Authorization Code + PKCE, MFA, `oidc-client-ts`) replaces the login form behind the same `AuthProvider` interface (Spec §4.1); tokens in memory (`InMemoryWebStorage`); RP-initiated logout to `/signed-out` |
+
+## 10. Security architecture
+
+### 10.1 Frontend controls
+
+*(Spec §6.1, PRD §10.2. FedRAMP control IDs from the NIST SP 800-53 catalog; mapping in [11 §4](11-compliance-requirements-mapping.md#4-fedramp--baseline-controls-proposed-mapping).)*
+
+| Control area | Frontend measure |
+|---|---|
+| Session (AC-11, AC-12, SC-23) | Token in memory; idle timeout; full state clear on sign-out |
+| Least privilege (AC-6) | Only the SSN last four digits are received; claimant name never in URLs |
+| Input and output (SI-10) | AI, claimant and adjudicator text rendered as text; no `dangerouslySetInnerHTML`; request bodies built from schemas (the API rejects unknown fields) |
+| Errors (SI-11) | Safe messages and the request ID; no stack traces or internal details |
+| Storage (SC-28) | Nothing sensitive in `localStorage` / `sessionStorage`; only the sidebar preference |
+| Documents | Fetched with the bearer token as a blob; revoked on close; no signed links reach the browser |
+| Least functionality (CM-7) | No mocks, Demo accounts or devtools in production |
+| Supply chain (SR-3, SR-11) | No runtime CDN; locked dependencies; SBOM; dependency scanning |
+
+### 10.2 Response headers
+
+*(Spec §6.2 — Confirmed. Set by the static host for the SPA, and by the BFF.)*
+
+| Header | Value |
+|---|---|
+| Content-Security-Policy | `default-src 'self'; script-src 'self'; worker-src 'self' blob:; connect-src 'self' <API origin> <IdP origin>; img-src 'self' blob: data:; frame-src <IdP origin>; object-src 'none'; frame-ancestors 'none'; base-uri 'self'` |
+| Strict-Transport-Security | `max-age=31536000; includeSubDomains` |
+| X-Content-Type-Options | `nosniff` |
+| X-Frame-Options | `DENY` |
+| Referrer-Policy | `strict-origin-when-cross-origin` |
+| Permissions-Policy | `camera=(), microphone=(), geolocation=()` |
+| Cache-Control | `no-cache` for `index.html`; `immutable` for hashed assets; `no-store` on API responses |
+| Access-Control-Allow-Origin (BFF) | The exact adjudicator app origin; bearer tokens only, no wildcard |
+
+### 10.3 Request headers
+
+| Header | When |
+|---|---|
+| `Authorization: Bearer <token>` | Every API call |
+| `X-Request-Id` (UUID) | Every API call (tracing, audit) |
+| `If-None-Match` | Polled GETs (claim, reflection) |
+| `If-Match` | Decision draft updates |
+| `Idempotency-Key` | `POST {claim}/determination` (Complete) |
+
+## 11. Accessibility architecture
+
+- **Patterns:** Radix / shadcn primitives provide the APG patterns (dialog, tabs, disclosure, popover, tooltip, checkbox, radio, select). They are restyled; their semantics are never removed.
+- **Live regions:** one polite live region service for the notice centre, Saving… / Saved, the countdown (announced at intervals, not every second), the history results summary and the Submit / Complete outcomes.
+- **Focus management:**
+  - On route change, focus moves to the `h1`.
+  - Drawers and dialogs trap focus and return it to the trigger.
+  - Focus is never hidden by the sticky top bar or the rail (`scroll-margin`).
+- **Hover equivalents:** every hover detail also opens on focus (shared `Tooltip` / `Popover` behaviour).
+- **Checks:** `jsx-a11y` in lint; axe in component and E2E tests ([09 §11](09-testing-strategy.md#11-accessibility-test-requirements)).
+
+## 12. Internationalisation
+
+- All copy, including status labels, lock messages, confirmations and empty states, lives in `i18n/en/*.json`, worded exactly as in Design §8 and the prototype (`DI-UI-06`).
+- Keys follow `feature.area.item`.
+- English at launch. Dates and numbers are locale-aware.
+- `lang="en"` is set on the document.
+
+## 13. Environments and configuration
+
+*(Spec §6.3 — Confirmed unless marked.)*
+
+| Variable | Purpose |
+|---|---|
+| `VITE_API_BASE_URL` | BFF origin |
+| `VITE_OIDC_AUTHORITY`, `VITE_OIDC_CLIENT_ID`, `VITE_OIDC_SCOPE` | SSO configuration (MVP) |
+| `VITE_AGENCY_TIME_ZONE` | e.g. `America/New_York` |
+| `VITE_APP_ENV` | `development` / `uat` / `production` (the Demo accounts panel only in `development`) |
+| `VITE_API_MODE`, `VITE_API_MOCK_RESOURCES`, `VITE_MOCK_SCENARIO` | Mock switching (Proposed, §8.3) |
+
+- **Environments:** Local (MSW or the dev BFF, with a mock IdP), Development, UAT, Production.
+- **Build output:** a static SPA (`dist/`) on any static host or CDN that serves `index.html` for unknown paths and sets the §10.2 headers.
+
+## 14. Differences between the specification and the PRD
+
+The PRD supersedes the specification on these points; the full table is in [02 §9.1](02-prd.md#91-technical-specification-v01-vs-design-document-v13).
+
+| Area | Spec v0.1 | This architecture |
+|---|---|---|
+| Client state | Redux Toolkit workspace slice (Spec §3.4) | TanStack Query + per-claim context / Zustand; no Redux |
+| Sign in | OIDC only; no login form | JWT login form now; OIDC at MVP behind the same interface |
+| Reflection timing | 24 h / 24 h, manual "Close & proceed" | 48 h / 2 business days; automatic close by the server |
+| Decision | Allow / Deny / Clear buttons + one final "Issue determination" | Accept cards, Submit per issue, Complete (`POST {claim}/determination`) |
+| Dashboard page size | 10 | 5 |
+| Endpoints | Spec §5 | Spec §5 plus the PRD §8.5 additions (auth, analysis, responses-viewed, submit) — [06](06-api-contracts.md) |
+
+## 15. Compliance and Standards
+
+*(Scope: FedRAMP + W3C only — [01 §12](01-project-overview.md#12-compliance-and-standards-summary). Mapping: [11](11-compliance-requirements-mapping.md).)*
+
+### 15.1 FedRAMP authorization boundary and shared responsibility
+
+| Layer | Responsibility | Status |
+|---|---|---|
+| Cloud service provider (hosting, network, storage, Firestore / Cloud SQL) | HOST — FedRAMP-authorised service; inherited controls | Needs confirmation (`Q17`, `Q32`) |
+| BFF and services | BE — access enforcement, audit, cryptography at rest and in transit, document scanning, retention | Proposed |
+| SPA (this repository) | FE — session handling, input / output handling, storage rules, headers compatibility, supply chain of frontend dependencies | Proposed |
+| Identity provider (MVP) | OWNER / DoIT — MFA, account management | Needs confirmation (`Q3`) |
+
+### 15.2 Control allocation (proposed; catalog NIST SP 800-53 Rev. 5)
+
+| Control | FE | BE | HOST |
+|---|---|---|---|
+| AC-2 Account management | — | ✔ | IdP |
+| AC-3 / AC-6 Access enforcement, least privilege (assigned claims only; SSN last four) | Supports (guards, minimal data use) | ✔ | — |
+| AC-7 Unsuccessful logon attempts | Retry hint for 423 / 429 | ✔ | — |
+| AC-11 / AC-12 Session lock and termination | ✔ (idle timeout, sign-out clear) | ✔ (token lifetime) | — |
+| AU-2 / AU-3 / AU-12 Audit events and content | `X-Request-Id` | ✔ | ✔ (log storage) |
+| IA-2 Identification and authentication (MFA at MVP) | Login / OIDC flow | ✔ | IdP |
+| IA-11 Re-authentication | ✔ (one refresh, then sign-in) | ✔ | — |
+| SC-7 Boundary protection (headers, CSP) | Compatible code | ✔ (API headers) | ✔ (SPA headers, network) |
+| SC-8 / SC-13 Transmission confidentiality, FIPS cryptography | HTTPS only | ✔ | ✔ |
+| SC-23 Session authenticity | ✔ (memory token, refresh cookie flags) | ✔ | — |
+| SC-28 Protection at rest | ✔ (no sensitive browser storage) | ✔ | ✔ |
+| SI-3 Malicious code (document scanning) | — | ✔ | ✔ |
+| SI-10 Input validation | ✔ | ✔ (rejects unknown fields) | — |
+| SI-11 Error handling | ✔ | ✔ | — |
+| SI-12 Information retention | — | ✔ (`Q18`) | ✔ |
+| CM-7 Least functionality | ✔ (no mocks / demo in production) | ✔ | ✔ |
+| RA-5 / SA-11 / SR-3 Vulnerability scanning, developer testing, supply chain | ✔ (CI scans, SBOM, tests) | ✔ | ✔ |
+
+### 15.3 Secure development and deployment
+
+- **Pull requests:** CODEOWNERS approval; lint, type-check and unit / component tests must pass; E2E on every merge to `main` (Spec §6.4).
+- **Supply chain:** dependency and secret scanning in CI, and an SBOM per release (SR-3, RA-5).
+- **Builds:** reproducible, from the lockfile; environment variables only through `config/`.
+
+### 15.4 Privacy by design
+
+*(Product rules P5–P6 — [02 §7.3](02-prd.md#73-product-rules-kept-from-the-source-prd-not-compliance-standards); data rules in [07 §9](07-data-models.md#9-data-protection-privacy-and-records-retention).)*
+
+- Only the last four SSN digits ever reach the browser.
+- The claimant-name search stays in memory.
+- No PII appears in URLs, logs, analytics or browser storage.
+- The BFF must not log full query strings or request bodies.

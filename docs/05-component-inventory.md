@@ -1,0 +1,278 @@
+# 05 — Component Inventory
+
+| | |
+|---|---|
+| **Product** | DecisionInsights — adjudicator workspace for flagged weekly claims |
+| **Document** | Design tokens, reusable components, feature components, icon map, prototype-to-React parity map |
+| **Version** | 0.1 — Draft |
+| **Change log** | 0.1 (30 Nov 2026): initial draft |
+| **Date** | 30 November 2026 |
+| **Status** | Draft for review |
+| **Based on** | Prototype `css/tokens.css`, `css/components.css`, `css/app-new.css`, `css/ai-analysis-brief.css`, pages and scripts; PRD §7 and Appendix A; Spec §3.1 |
+| **Related documents** | [03 UI Workflow](03-ui-workflow.md) · [04 Technical Architecture](04-technical-architecture.md) · [08 Coding Standards](08-coding-standards.md) |
+
+> **In plain words**
+>
+> A **component** is a reusable building block of the screen, like a Lego brick. We build each brick once (a button, a drawer, an issue row) and reuse it everywhere, so the app looks consistent and is easier to test.
+>
+> This document lists:
+> - the design values (colours, fonts, spacing)
+> - every brick
+> - the icons
+> - a checklist that maps every part of the prototype to its React component
+>
+> **What to review:** a technical lead checks the lists; you can use Section 6 as the "nothing is missing" checklist.
+
+**Status labels:** Confirmed · Proposed · Assumption · TBD · Verify · Prototype only ([01 §1.1](01-project-overview.md#11-status-labels-used-in-every-document)). Component **names** are Proposed unless they appear in PRD Appendix A (Confirmed). Prototype elements are Confirmed.
+
+---
+
+## 1. Design tokens
+
+*(Source: `poc-reference/css/tokens.css` — Confirmed. Ported to the Tailwind `@theme` and shadcn CSS variables; no hard-coded values in components — `DI-UI-02`.)*
+
+### 1.1 Colour
+
+| Group | Tokens (value) |
+|---|---|
+| Brand palette | `--navy-950` #071a3d · `--navy-900` #0b2b5d · `--navy-800` #123b76 · `--brand-700` #24509d · `--brand-600` #3565bd · `--brand-500` #4e7bd1 · `--brand-300` #a8bfee · `--brand-200` #cddbf5 · `--brand-100` #e6edfb · `--brand-50` #f2f6fd · `--accent-700` #08756d · `--accent-600` #0b8b7f · `--accent-100` #dff4f0 |
+| Surfaces | `--page` #f4f7fb · `--page-accent` #edf2f9 · `--card` #ffffff · `--surface-raised` #ffffff · `--surface-subtle` #f8fafd · `--surface-hover` #f1f5fb · `--surface-selected` #edf3ff · `--surface-overlay` rgba(6,18,43,.66) |
+| Text and lines | `--text` #172238 · `--text-soft` #4f5d72 · `--muted` #748197 · `--text-inverse` #ffffff · `--line` #d6deea · `--line-soft` #e7ecf3 · `--line-strong` #b7c3d5 |
+| Controls | `--action-primary-text` (brand-100) · `--checkbox-*` / `--radio-*` (line-strong border, brand-600 checked, brand-50 mark) |
+| Feedback | Green #0f8052 / strong #0a6842 / bg #e4f5ec / line #b9e2cc · Red #c83e4d / strong #a92b39 / bg #fdecef / line #f2c6cd · Orange #d17a0c / bg #fff4dd / line #edcf92 · `--info-bg` #eaf1ff |
+
+**Second palette in the claim file — Verify.**
+- The claim-file styles (`app-new.css`) and the Analysis styles (`ai-analysis-brief.css`, the `--aib-*` variables) use a further set of colours that are not in `tokens.css`:
+  - slate text and lines: #0f172a, #334155, #64748b, #e2e8f0, #cbd5e1
+  - blue: #2563eb, #1e40af, #eff6ff
+  - emerald / green: #10b981, #059669, #15803d
+  - amber: #f59e0b, #d97706, #b45309
+  - violet AI: #7c3aed, #f5f3ff
+  - the issue colours (Able blue, Available green, Work Refusal amber, as `--ev-able`, `--ev-avail`, `--ev-refusal`)
+- Many of these are inline `style=` values.
+- `DI-UI-02` names `app-new.css` and `ai-analysis-brief.css` as token sources, so these become **named tokens** (for example `--issue-able`, `--ai`, `--ok`, `--warn`, `--bad`) during the M1 token port. The names are Proposed and the values Confirmed from the CSS.
+
+### 1.2 Typography
+
+| Token | Value |
+|---|---|
+| Font | Manrope 400–800 (`--font`), bundled locally (`@fontsource-variable/manrope`, `DI-UI-04`); fallbacks Segoe UI Variable, Segoe UI, Arial |
+| Sizes | xs 12 px · sm 13 px · md 14 px · body 15 px · lg 18 px · xl 23 px · display 34 px. The claim file also uses 10–11 px uppercase labels (e.g. "AI REASONING", "DETERMINATION TEXT") — Verify contrast and size ([11 `CMP-A11Y-08`](11-compliance-requirements-mapping.md#3-w3c--accessibility-wcag-22-level-aa)) |
+| Line height | tight 1.2 · body 1.55 |
+| Weights | 500 · 600 · 700 (800 in the Lab / brand) |
+
+### 1.3 Spacing, shape, elevation, motion, layout
+
+| Group | Tokens |
+|---|---|
+| Spacing | `--space-1` 4 · `-2` 8 · `-3` 12 · `-4` 16 · `-5` 20 · `-6` 24 · `-7` 28 · `-8` 32 · `-10` 40 · `-12` 48 · `-16` 64 (px) |
+| Radius | xs 7 · sm 10 · default 14 · lg 18 · xl 24 · pill 999 (px) |
+| Shadow | `--shadow-xs`, `--shadow-sm`, `--shadow`, `--shadow-lg`, `--inset-highlight`; focus `--focus-ring` 0 0 0 3px rgba(53,101,189,.2) |
+| Motion | `--transition-fast` 120 ms ease · `--transition` 180 ms cubic-bezier(.2,.7,.2,1); removed under `prefers-reduced-motion` (`DI-UI-07`) |
+| Controls | `--control-height` 46 · `-sm` 38 · `-lg` 52 (px) |
+| Layout | `--sidebar-width` 264 px · `--topbar-height` 92 px · `--content-max` 1440 px |
+
+## 2. Shared primitives
+
+*(`components/` — shadcn / Radix restyled to the prototype (`DI-UI-03`).)*
+
+| Component | Responsibility | Prototype source |
+|---|---|---|
+| `Button` | Variants: primary, secondary, ghost, danger; sizes default, small; icon + label; disabled with a reason | `.button`, `.button.secondary`, `.small` (`components.css`) |
+| `IconButton` | Square icon-only button with an accessible name | `.icon-button`, `.close-button`, `.pin-button` |
+| `Pill` / `StatusBadge` | Status pills: neutral, progress, success, sent, answered, pending / allowed / denied / cleared | `.pill`, `.decision-status` |
+| `SeverityBadge` | High / Medium / Low with icon | `.ds-sev` |
+| `ConfidenceBadge` | Whole % with band colour; "--" when null | `.confidence`, `.rec-chip.conf`, `.fact-confidence` |
+| `Meter` | `role="meter"` bar with value text and band colour | `.ds-meter`, `.drawer-confidence` |
+| `StarRating` | 0–5 stars with a text alternative ("4 out of 5, Good") | `.ds-stars` |
+| `Avatar` | Initials avatar | `.profile-avatar`, `.table-avatar`, `.note-avatar` |
+| `Tabs` | Icon tabs; `role="tablist"` | `.ov-header-tabs`, `.issue-tabs`, `.claim-filter-tabs` |
+| `Collapsible` / `CollapseButton` | "Collapse" / "Expand" with chevron, `aria-expanded` | `.section-collapse-btn`, `.rail-collapse` |
+| `Checkbox`, `RadioGroup` | Restyled to `--checkbox-*` / `--radio-*` tokens | Prototype inputs |
+| `Select`, `MultiSelect` | Native-feel select; multi-select listbox (Popover + Command) with Any / All, Clear | Dashboard Priority; history `.hc-ms` |
+| `SearchInput` | Icon, input, ✕ clear | `.search-input` |
+| `DateInput` | Native `type="date"` with placeholder label | `.date-filter-input` |
+| `TextareaWithCounter` | Auto-grow, "n / max" counter, required error | Notes (500), Resolve (200), call message (300), reasoning / notes (2000) |
+| `Tooltip` | Hover **and focus**; dismissible (1.4.13) | Title attributes and hover popovers |
+| `Popover` | Anchored panel that follows on scroll; Esc / outside closes | `.ci-popover` |
+| `ConfirmPopover` | Eyebrow "PLEASE CONFIRM" / "THIS CAN'T BE UNDONE", question, Cancel / Confirm | `popoverConfirm()` in `js/prototype-new.js` |
+| `Dialog` | Modal (document viewer, idle warning) | `.modal`, `.modal-backdrop` |
+| `Sheet` (drawer) | Right-side drawer: focus trap, Esc / backdrop close, no page scroll | `.claim-details-drawer`, `.history-drawer`, Lab `.drawer` |
+| `Table` + `SortableHeader` | Table with `aria-sort` and arrow icons | `.adjudicator-table`, `.facts-table`, `.evidence-table` |
+| `Pagination` | Previous / numbers / Next | `[data-queue-pagination]` |
+| `EmptyState` | Icon + title + text, compact and full variants | `.queue-empty`, `.notes-empty`, `.response-rq-empty` |
+| `Skeleton` | Shaped loading placeholders | New (PRD §8.4) |
+| `ErrorState` | Message, Retry, request ID | New (`DI-FR-SH-09`) |
+| `Toast` | Sonner, restyled | `.save-toast` style |
+
+## 3. Layout components
+
+| Component | Responsibility | Prototype source |
+|---|---|---|
+| `AppShell` | Sidebar + workspace; collapsed state (localStorage, non-sensitive) | `.app-shell` (`data-app-shell`) |
+| `Sidebar` | Brand, collapse toggle, Dashboard link, profile, Sign Out | `.sidebar.adjudicator-sidebar` |
+| `TopBar` | Page header (Dashboard) | `.page-topbar.adjudicator-topbar` |
+| `ClaimHeader` | Back, name, Week Ending, Filed On, History, notice centre | `.claim-file-topbar` |
+| `NoticeCentre` | One message at a time by priority; ✕; live region | `[data-notice-center]` |
+| `SectionCard` | Icon header (title, subtitle), actions, collapse, body | `.adjudicator-decision-header` cards |
+| `RailWidget` | Rail card with icon header, collapse, footer link | `.rail-widget` |
+| `ClaimFileLayout` | Main column + rail; stacks below 1280 px | `.claim-file-grid` |
+| `OfflineBanner`, `IdleDialog`, `ForbiddenPage`, `NotFoundPage` | Cross-cutting states (design TBD) | New |
+
+## 4. Feature components
+
+Names from PRD Appendix A are Confirmed; others are Proposed.
+
+### 4.1 Sign in (`features/auth`)
+
+`LoginPage`, `LoginForm` (email, password with Show / Hide, Sign in), `DemoAccounts` (dev only), `AuthProvider` (JWT now, OIDC later), `RequireAdjudicator` guard.
+
+### 4.2 Dashboard — DEV (`features/queue`)
+
+`QueueHeader`, `MetricCards`, `QueueSearch`, `QueueFilters`, `QueueTabs`, `QueueTable`, `PinToggle`, `Pagination`, `ClaimDrawer`.
+
+### 4.3 Claim file — Overview (`features/claim-file/overview`)
+
+`OverviewSection`, `ClaimInsights`, `CurrentStatusChip`, `ReadinessMeter`, `ReadinessBreakdown`, `AttentionList`, `AttentionItem`, `ResolvePopover`, `ConversationTab`, `FactFilterChips`, `FactLines`, `DocumentsTab`, `ConclusionTab`.
+
+### 4.4 Claim file — Eligibility and Analysis (`features/claim-file/eligibility`, `.../analysis`)
+
+`EligibilitySection`, `IssueRow`, `RecommendationPill`, `ClaimantAnswerPill`, `IssueTabs`, `FactsTable`, `IssueConversation`, `IssueDocuments`, `IssueConclusion`, `IssueNotes`; `AnalysisTab`, `AnalysisSummaryChips`, `AnalysisFacts`, `Findings`, `TraceDrawer`, `TracePath`, `EvidenceChip`, `PolicyLink`.
+
+### 4.5 Claim file — Reflection (`features/claim-file/reflection`)
+
+`ReflectionCard`, `QuestionPreview`, `QuestionChecklist`, `AddQuestionForm`, `SendComposer`, `CallComposer`, `CallOutcome`, `MessageLeft`, `ContactAttempts`, `ClaimantResponseBox`, `SkipQuestions`, `ReflectionStatusLine` (uses `useNow`), `ViewResponsesButton`, `ResponsesCard`.
+
+### 4.6 Claim file — Decision (`features/claim-file/decision`)
+
+`DecisionSection`, `DecisionIssueRow`, `AiReasoningBadge`, `AcceptCard`, `EditValueButton`, `OverrideSelect`, `ReasoningPanel`, `AddReasoningForm`, `YourReasoning`, `DeterminationText`, `SubmitIssueBar`, `CompletePanel`, `useDecisionDraft`, `useDecisionLock`.
+
+### 4.7 Right rail and history (`features/claim-file/rail`, `.../history`)
+
+`TimelineWidget`, `EvidenceGapWidget`, `ReflectionWidget`, `AnswerPopover`, `HowWeProceeded`, `NotesWidget`, `NotesFeed`; `HistoryDrawer`, `HistoryFilters`, `HistoryRow`, `HistoryResultsSummary`, `PreviousClaimPage` (`Q15`).
+
+### 4.8 Documents (`features/documents`)
+
+`DocumentGrid`, `DocumentCard`, `DocumentViewer` (react-pdf, lazy), `ImageViewer`, `TranscriptView`.
+
+## 5. Icon map
+
+*(Prototype `data-lucide` names → `lucide-react` components, same icon per element — `DI-UI-05`. Confirmed.)*
+
+| Element | Icon |
+|---|---|
+| Sidebar collapse · Dashboard · Sign Out | `panel-left-close` · `layout-dashboard` · `log-out` |
+| Back · History · open claim | `arrow-left` · `calendar-clock` (+ `arrow-up-right`) · `arrow-up-right` |
+| Dashboard cards | `inbox` · `calendar-clock` · `timer` · `badge-check` |
+| Search · claimant search · general search · filters | `search` · `user-search` · `scan-search` · `sliders-horizontal` |
+| Pin · pinned empty · sort | `pin` · `pin-off` · `chevrons-up-down` / `arrow-up` / `arrow-down` |
+| Claim Adjudication · Decision · history final decision | `gavel` |
+| Overview · Claim Insights · Attention Required | `layout-dashboard` · `scan-eye` · `triangle-alert` |
+| Severity High / Medium / Low | `octagon-alert` · `triangle-alert` · `info` |
+| Resolve / resolved / no resolution | `circle-check` · `circle-check` · `circle-x` |
+| Conversation · Documents · Conclusion | `messages-square` · `paperclip` · `file-check` |
+| Facts found · expand | `text-search` · `chevron-down` / `chevron-up` |
+| Document types | `file-text` · `image` · `file-x` (none) |
+| Issues Able · Available · Work Refusal | `activity` · `calendar-check` · `briefcase-business` |
+| Issue tabs Facts · Analysis · Conclusion · Notes | `scan-text` · `sparkles` · `layout-list` · `sticky-note` |
+| Eligibility header | `badge-check` |
+| AI badge / AI Reasoning | `sparkles` |
+| Reflection Questions | `message-circle-question` |
+| Send · Call · Skip | `send` · `phone` · `arrow-right` |
+| Call answered · No answer / Log attempt | `phone-call` · `phone-missed` |
+| Add question · remove | `plus` · `trash-2` |
+| Accept Reasoning · Add to Reasoning · Save | `thumbs-up` · `message-square-plus` · `save` |
+| Determination text · Reset · edit value | `pencil-line` · `rotate-ccw` · `pencil` |
+| Submit issue · Complete / Completed | `send` · `circle-check-big` |
+| Notice centre / lock | `bell-ring` · `lock` |
+| Rail: Timeline · Evidence Gap · Notes | `history` · `folder-check` · `notebook-pen` |
+| Empty states | `inbox` · `notebook` · `forward` (proceeded) |
+| Sign in | `mail` · `lock-keyhole` · `eye` / `eye-off` · `shield-check` · `arrow-right` |
+| Close | `x` |
+
+## 6. Prototype-to-React parity map
+
+*(PRD Appendix A — Confirmed. Build checklist; every row is ticked before release.)*
+
+| Prototype page / element | React route / component | API | Requirements |
+|---|---|---|---|
+| `login.html` sign-in card (adjudicator) | `/login` · `LoginPage` | `POST /auth/login` | LG-01…08 |
+| Sidebar, collapse, profile, Sign Out | `AppShell`, `Sidebar` | `GET /me` | SH-01 |
+| `adjudicator-dashboard.html` header and summary cards | `/dashboard` · `QueueHeader`, `MetricCards` | `GET /queue/summary` | DB-01, 02 |
+| Search boxes, Filters panel, Search, Clear all | `QueueSearch`, `QueueFilters` | `GET /queue` | DB-03…05, 14 |
+| Status tabs, table, sort, pin, pagination, empty states | `QueueTabs`, `QueueTable`, `PinToggle`, `Pagination` | `GET /queue`, pinned-claims | DB-06…09, 12, 13 |
+| Claim drawer, Review claim, Claim Adjudication | `ClaimDrawer` | — | DB-10, 11 |
+| `claim-file-process-new.html` claim header, History, notice centre | `/claims/:claimId` · `ClaimHeader`, `NoticeCentre` | `GET {claim}`, reflection | SH-02…04 |
+| Confirmation popovers, drawers, lock tooltip | `ConfirmPopover`, `Sheet`, locked tooltip | — | SH-05…07 |
+| Overview summary, Claim Insights, current status | `OverviewSection`, `ClaimInsights` | `GET {claim}` | OV-01…04 |
+| Readiness bar and breakdown popover | `ReadinessMeter`, `ReadinessBreakdown` | `GET {claim}` | OV-05 |
+| Attention Required, Resolve popover, done flags | `AttentionList`, `ResolvePopover` | flags GET / resolve | OV-06…10 |
+| Conversation tab, fact lines, issue chips; Documents; Conclusion | `ConversationTab`, `FactLines`, `DocumentsTab`, `ConclusionTab` | conversation, documents | OV-11…14 |
+| Eligibility issue rows, pills, rule | `EligibilitySection`, `IssueRow`, `RecommendationPill` | `GET {claim}` | EL-01…06 |
+| Facts, Conversation, Documents, Conclusion, Notes tabs | `IssueTabs`, `FactsTable`, `IssueNotes` | notes | EL-07…12 |
+| Analysis chips, facts and findings tables | `AnalysisTab`, `AnalysisFacts`, `Findings` | analysis (`Q11`) | AN-01…07 |
+| Trace drawer, ◎ chips, related-fact tabs, trace path | `TraceDrawer`, `TracePath` | analysis (`Q11`) | AN-08…11 |
+| Reflection preview, Send to Claimant, Add question, Cancel | `ReflectionCard`, `SendComposer` | reflection questions / send | RQ-01…08 |
+| Awaiting response countdown, auto-close | `ReflectionStatusLine`, `useNow` | reflection GET (poll) | RQ-09, 17 |
+| Call Claimant: outcomes, attempts, message left, Log attempt, Save Responses | `CallComposer`, `ContactAttempts` | contact-attempts, handled | RQ-10…15 |
+| Skip Questions, card leaves, View Responses + NEW | `SkipQuestions`, `ViewResponsesButton`, `ResponsesCard` | proceed-without, responses-viewed | RQ-16, 18…21 |
+| Decision issue row, AI Reasoning badge, status | `DecisionSection`, `DecisionIssueRow` | decision GET | DC-01, 02 |
+| Accept Subtype / Decision cards, edit, dropdowns, hint | `AcceptCard`, `EditValueButton` | decision PUT | DC-03…08 |
+| AI REASONING, Accept / Add to Reasoning, YOUR REASONING | `ReasoningPanel`, `AddReasoningForm` | reasoning / accept | DC-09…12 |
+| Determination text, Reset, summary, Submit issue | `DeterminationText`, `SubmitIssueBar` | submit | DC-13…17 |
+| Draft autosave, Saving / Saved | `useDecisionDraft` | decision PUT | DC-18 |
+| Adjudicator Notes, Complete, warnings, completed state | `CompletePanel` | `POST {claim}/determination` | CP-01…08 |
+| Relevant Timeline, Evidence Gap | `TimelineWidget`, `EvidenceGapWidget` | `GET {claim}` | RL-01…03 |
+| Reflection Questions widget, Answered popover, How we proceeded | `ReflectionWidget`, `AnswerPopover` | reflection GET | RL-04…07 |
+| Notes compose and feed | `NotesWidget` | notes GET / POST | RL-08, 09 |
+| Claimant History drawer, filters, rows, View | `HistoryDrawer`, `HistoryFilters`, `HistoryRow` | history GET | HI-01…16 |
+| Previous week read-only tab | `/claims/:claimId/view` · `PreviousClaimPage` | `GET {claim}` | HI-14 |
+| Document viewer | `DocumentViewer` | document content | DV-01…06 |
+| Skeletons, empty and error states | `Skeleton*`, `EmptyState`, `ErrorState` | — | SH-08, 09 |
+| Offline banner, idle warning | `OfflineBanner`, `IdleDialog` | — | SH-10, LG-05 |
+
+## 7. Prototype code not carried over
+
+| Prototype code | Reason |
+|---|---|
+| `js/prototype-new.js` (one ~4,500-line `DOMContentLoaded` handler driving every page through `data-*` attributes and `innerHTML`) | Rebuilt as typed components and hooks; dynamic HTML injection is not allowed (SI-10) |
+| `js/reflection-channel.js` (`localStorage` bridge) | Replaced by the reflection API |
+| `js/prototype-history.js`, `css/app-history.css`, `claim-file-process-history.html` | Out-of-scope variant |
+| In-script sample data (`CLAIM_HISTORY`, `CLAIM_FLAGS`, `READINESS_INPUTS`, `followupPool`, `SUB_ISSUES`, `ADJUDICATORS`) | Becomes API data; fictional fixtures in `mocks/` only |
+| `downloadTranscriptPdf()` (hand-built PDF) | Claimant-side feature; not used in DecisionInsights |
+| `css/app-new.css` (~11.7k lines, ~1,275 `!important`, claimant styles mixed in) and 70 inline `style=` attributes on the claim page | The rendered look is rebuilt with tokens; the CSS is not ported verbatim |
+| Pico CSS (CDN), `lucide@latest` (unpkg), Google Fonts `@import` | Bundled replacements (`DI-UI-04`, `-05`, `-09`) |
+| The Analysis Lab control panel (layouts, scenarios, display options, ratings, copy feedback) | A design tool; only the chosen "Briefing" layout ships |
+
+## 8. Accessibility contract per component
+
+*(W3C WCAG 2.2 AA and WAI-ARIA 1.2 / APG. IDs: [11 §3](11-compliance-requirements-mapping.md#3-w3c--accessibility-wcag-22-level-aa).)*
+
+| Component | APG pattern / contract |
+|---|---|
+| `Tabs` (Overview, issue, status) | Tabs pattern: arrow keys between tabs, `aria-selected`, panel `aria-labelledby` (`CMP-A11Y-02`) |
+| `Collapsible`, Show More, rail collapse | Disclosure: `aria-expanded`, `aria-controls` |
+| `Sheet` (claim, trace, history drawers), `Dialog` (viewer, idle) | Modal dialog: focus trapped, Esc closes, focus returns to the trigger, labelled by its heading (`CMP-A11Y-20`) |
+| `Popover` (Resolve, Answered, readiness), `ConfirmPopover` | Non-modal dialog: focus moves in, Esc / outside closes, focus returns; the confirm uses the alertdialog semantics for destructive actions |
+| `Tooltip` (pills, AI Reasoning badge, notice text, timeline info) | Shown on hover **and** focus; dismissible with Esc; hoverable (1.4.13, `CMP-A11Y-13`) |
+| `MultiSelect` | Listbox with multi-selection; Any / All and Clear are buttons; selection count announced |
+| `Table` + `SortableHeader` | Native table; sort buttons in headers; `aria-sort` (`CMP-A11Y-18`) |
+| Dashboard row | Focusable row; Enter / Space opens the drawer; inner pin and ↗ keep their own names |
+| `Meter`, `ConfidenceBadge`, `StarRating` | `role="meter"` with value attributes; text equivalent; colour paired with text (`CMP-A11Y-14`, `-17`) |
+| `NoticeCentre`, Saving / Saved, countdown, results summary | `role="status"`, polite; the countdown is announced at sensible intervals (`CMP-A11Y-04`) |
+| `AcceptCard` | A real checkbox with a visible label and AI value; the edit button is named "Change the subtype (AI: …)" |
+| Disabled actions (Send, Save Responses, Log attempt, Submit, Complete) | The reason is exposed (`aria-describedby` hint); the locked reason "Adjudication process locked" is available on focus |
+| `TextareaWithCounter` | Label, counter announced politely near the limit; required errors linked (`CMP-A11Y-05`, `-06`) |
+| All interactive elements | Target ≥ 24×24 CSS px (2.5.8, `CMP-A11Y-11`); focus visible and not obscured (`CMP-A11Y-03`) |
+
+## 9. Security notes per component
+
+| Component | Note |
+|---|---|
+| `ConversationTab`, `FactLines`, `IssueConversation`, `TracePath` | Claimant and AI text rendered as text; highlights built from offsets or strings, never with `dangerouslySetInnerHTML` (SI-10) |
+| Notes, reasoning, determination text, call responses | User text rendered as text; length limits enforced client-side and server-side |
+| `QueueTable`, `ClaimDrawer` | Only the SSN last four digits are shown (and received); the claimant name is never put in the URL |
+| `QueueSearch` | Claimant-name search held in memory only (not in the URL) |
+| `DocumentViewer` | Files fetched with the bearer token as a blob; blob URL revoked on close; no download (`Q16`) |
+| `ErrorState` | Safe message and request ID only (SI-11) |
+| `DemoAccounts` | Development builds only (CM-7) |

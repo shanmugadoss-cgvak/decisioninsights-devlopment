@@ -1,0 +1,670 @@
+# 03 — UI Workflow
+
+| | |
+|---|---|
+| **Product** | DecisionInsights — adjudicator workspace for flagged weekly claims |
+| **Document** | Page-by-page workflow, every button and interaction, states, messages, validations and responsive behaviour |
+| **Version** | 0.2 — Draft |
+| **Change log** | 0.1 (30 Nov 2026): initial draft · 0.2 (30 Nov 2026): owner answers recorded — brand "DecisionInsights" (`Q2`), only the confirmed Skip ships (`Q29`), desktop-only with a documented reflow exception (`Q28`); Claim Adjudication target per A10 |
+| **Date** | 30 November 2026 |
+| **Status** | Draft for review |
+| **Based on** | Claim File Design Document v1.3 (§4 wireframes, §7 Elements and behavior, §8 States and messages, D1), approved prototype (`poc-reference/`), PRD v0.1 §6 |
+| **Related documents** | [02 PRD](02-prd.md) (requirement IDs) · [05 Component Inventory](05-component-inventory.md) · [06 API Contracts](06-api-contracts.md) |
+
+> **In plain words**
+>
+> This document walks through every screen in the order an adjudicator uses them. It lists **every button and what happens when you press it**, what the screen shows while loading or locked, and the exact messages.
+>
+> Wording in "quotes" is the exact text from the design document or the prototype. Items marked **Prototype only** are demo features that will be replaced.
+>
+> **What to review:** that each screen behaves the way you expect, and that nothing from the prototype is missing.
+
+**Status labels:** Confirmed · Proposed · Assumption · TBD · Verify · Prototype only ([01 §1.1](01-project-overview.md#11-status-labels-used-in-every-document)). Rows are **Confirmed** (Design v1.3 / prototype) unless marked otherwise.
+
+**Screenshots and wireframes** are in `docs/existing-docs/design-approval/screenshots/` and `.../wireframes/` (for example `01-overview-default.png`, `14-rq-workspace-send.png`, `D1-dashboard-default.png`).
+
+**Sample data** in examples (Paul Nader, week ending 08/08/2026, Sarah Johnson) is fictional ([01 A5](01-project-overview.md#91-assumptions)).
+
+---
+
+## 1. Journey map
+
+*(Design §2, PRD §5. Wireframe `00-adjudicator-journey.svg`.)*
+
+```
+Sign in ─▶ Dashboard (DEV) ─▶ Claim file
+                               1 Review the claim      Overview: Claim Insights, conversation, documents, timeline; resolve Attention Required
+                               2 Check eligibility     Per issue: Facts, Conversation, Documents, Analysis (Full trace), Conclusion, Notes
+                               3 Reflection questions  Send to Claimant · Call Claimant · Skip Questions   ← adjudication LOCKED until done
+                               4 Decide each issue     Accept or change AI sub type and decision; reasoning; determination text; Submit <issue>
+                               5 Complete              Optional Adjudicator Notes · Complete · Confirm      ← claim becomes read-only
+                               any  History            Claimant History drawer; View a previous week read-only (new tab)
+```
+
+| Route | Screen | Section |
+|---|---|---|
+| `/login` | Sign in | [§3](#3-sign-in--login) |
+| `/dashboard` | Adjudicator Dashboard (DEV) | [§4](#4-adjudicator-dashboard-dev--dashboard) |
+| `/claims/:claimId` | Claim file | [§5](#5-claim-file--page-layout--claimsclaimid)–[§14](#14-document-viewer-and-previous-claim-view) |
+| `/claims/:claimId/view` | Previous week, read-only (`Q15`) | [§14.2](#142-previous-claim-read-only-view) |
+| `/forbidden`, `*` | Access denied / not found | [§2.8](#28-cross-cutting-states) |
+
+## 2. Shared UI
+
+### 2.1 Layout shell
+
+- Sidebar on the left; workspace on the right with a top bar.
+- On the claim file the workspace has a **main column** (Overview, Eligibility Recommendation, Decision) and a **right rail** (Relevant Timeline, Document List / Evidence Gap, Reflection Questions, Notes).
+- Below 1280 px the rail stacks under the main column ([§16](#16-responsive-behaviour)).
+
+### 2.2 Sidebar (`DI-FR-SH-01`)
+
+| Element | Behaviour |
+|---|---|
+| Brand | "DecisionInsights" with the DI mark on every screen (`Q2`, answered). The prototype's "ClaimInsights" / CI on the login and Dashboard is **Prototype only** |
+| Collapse toggle (`panel-left-close`) | Collapses the sidebar to icons. The state is remembered per browser (prototype key `adjudicatorSidebarCollapsed` in `localStorage`; non-sensitive). `aria-expanded` reflects the state |
+| Dashboard link (`layout-dashboard`) | Goes to `/dashboard`; `aria-current="page"` when active |
+| Profile | Initials avatar "SJ", name "Sarah Johnson", role "Adjudicator" — from `GET /me` |
+| Sign Out (`log-out`) | Clears the session ([§3.2](#32-buttons-and-interactions)) and returns to `/login` |
+
+### 2.3 Top bar and claim header (`DI-FR-SH-02`, `-03`)
+
+| Element | Behaviour |
+|---|---|
+| Back arrow (`arrow-left`) | Link to the Dashboard; accessible name "Back to dashboard" |
+| Claimant name | e.g. "Paul Nader" (`h1`) |
+| Week Ending / Filed On | e.g. "08/08/2026" / "08/09/2026" (MM/DD/YYYY) |
+| History (`calendar-clock`, `arrow-up-right`) | Opens the Claimant History drawer ([§13](#13-claimant-history-drawer)); highlighted while open; `aria-haspopup="dialog"`, `aria-expanded`. Tooltip: "Claimant history: previous claims, prior adjudications and related records" |
+| Notice centre | [§2.4](#24-notice-centre-di-fr-sh-04) |
+| Status pill (prototype) | The prototype shows a reflection status pill (Open · Awaiting Response · Deadline Expired · Response Received · Answered on Call · Proceed Without Questions · Closed — No Response). **Design v1.3 replaces the three notices and pill with one notice-centre message** (PRD §13.4); the pill is not carried forward unless the design is changed |
+| "Test: Simulate claimant response" (`message-circle-reply`) | **Prototype only.** Removed |
+
+### 2.4 Notice centre (`DI-FR-SH-04`)
+
+- Right of the top bar. Shows **one message at a time**, in priority order:
+  1. a Submit or Complete message
+  2. the adjudication lock reason
+  3. the last reflection-question action, with its date and time
+- Full text on hover and focus. A message can be closed with ✕.
+- Announced through a polite live region. Green or amber colour is always paired with text.
+- Messages: lock texts in [§2.5](#25-adjudication-lock-di-fr-sh-07); Submit and Complete texts in [§10.3](#103-submit-and-notices) and [§11](#11-complete).
+
+### 2.5 Adjudication lock (`DI-FR-SH-07`)
+
+*(Design §8, PRD §6.7. The lock is computed from server state and never stored in the browser — [04 §7](04-technical-architecture.md#7-state-management).)*
+
+| Reflection question state | API status | Adjudication | Notice centre message |
+|---|---|---|---|
+| Not yet reviewed | `need_review` | Locked | "Adjudication process locked — review reflection questions to proceed." |
+| Sent to claimant, awaiting response | `sent` | Locked | "Adjudication process locked — Response Not Received. Awaiting claimant response or deadline." |
+| Response received | `received` | Unlocked | "Reflection question response received · date time" |
+| Answered on a call (responses saved) | `handled` | Unlocked | "Reflection questions answered on a call with the claimant · date time" |
+| Skipped | `proceeded` | Unlocked | "Proceeded without reflection questions · date time" |
+| Response deadline passed (closed automatically) | `closed` | Unlocked | "Reflection question request closed without response · date time" |
+| Call window passed after unanswered calls (closed automatically) | `closed` | Unlocked | "Claimant not reached by phone — closed to decision · date time" |
+
+**While locked:**
+- These controls are disabled with the tooltip "Adjudication process locked":
+  - issue decisions
+  - reasoning
+  - determination text
+  - the Adjudicator Notes
+  - Submit and Complete
+- The issue rows are faded.
+- **Everything can still be opened and read.** After Complete, the same controls show "Decision submitted" (prototype) and the claim is read-only.
+
+### 2.6 Confirmation popovers
+
+*(`DI-FR-SH-05`, Design §8.)*
+
+- Each popover opens at the button that asked. It shows:
+  - an eyebrow, "PLEASE CONFIRM" (or "THIS CAN'T BE UNDONE" in red)
+  - one question
+  - Cancel / Confirm
+- Esc, Cancel or a click outside cancels.
+
+| Action | Message | Tone |
+|---|---|---|
+| Skip Questions | "Are you sure you want to proceed to adjudication without considering the reflection questions?" | Primary |
+| Remove question | "Are you sure you want to remove this question?" | Red |
+| Cancel with entries (reflection workspace, Resolve popover) | "Are you sure you want to cancel? Everything you entered will be cleared." | Red |
+| Save reasoning | "Are you sure you want to save this reasoning?" | Primary |
+| Reset determination text | "Are you sure you want to reset the determination text?" | Red |
+| Complete | "Are you sure you want to complete this decision?" | Primary |
+
+Send to Claimant, Save Responses, Log attempt and each issue's Submit **don't** ask for confirmation.
+
+### 2.7 Drawers and dialogs (`DI-FR-SH-06`)
+
+| Drawer / dialog | Opened from | Notes |
+|---|---|---|
+| Claim drawer | A Dashboard row | [§4.3](#43-claim-drawer) |
+| Trace drawer | Analysis tab: Fact ID, evidence chip, policy link, Full trace | [§8.2](#82-trace-drawer) |
+| Claimant History drawer | History button | [§13](#13-claimant-history-drawer) |
+| Document viewer (modal) | Any View button | [§14.1](#141-document-viewer-new) |
+| Full Recommendation Summary (modal) | Prototype `data-full-summary-modal` | **Verify:** the prototype has the modal, but no visible trigger was found; not in Design v1.3 |
+| "Send to Claimant — Awaiting Response" / "Response to Reflection Questions" (modals) | Prototype | The Spec §4.3.4 mentions them; **Design v1.3 replaces them** with View Responses and the responses card ([§9.5](#95-after-the-step-and-view-responses)) |
+
+Drawers slide in from the right. They trap focus, close with ✕, Esc or a click outside, and return focus to the trigger. The page behind does not scroll.
+
+### 2.8 Cross-cutting states
+
+*(PRD §8.4, `DI-FR-SH-08`…`-10` — required; the prototype has no designs for these.)*
+
+| State | Behaviour |
+|---|---|
+| Loading | Skeletons shaped like the final content, for every data area ([04 §7.2](04-technical-architecture.md#72-loading-empty-and-error-states)) |
+| Panel error | An error state with Retry and the request ID; one failed panel never blocks the page |
+| 401 | One silent refresh and replay; if that fails → `/login?returnTo=…` |
+| 403 / 404 | The access-denied / not-found screen (`/forbidden`, `*`) |
+| 409 | Refetch and explain (decision locked, request already closed, already completed) |
+| 412 | Draft version mismatch: refetch the draft and reapply the local edit |
+| 5xx / 429 | Toast with Retry |
+| Offline (`DI-FR-SH-10`, S) | Offline banner; write controls disabled; unsaved text kept; refetch on reconnect |
+| Idle 15 min (`DI-FR-LG-05`) | A warning dialog with Stay signed in; signs out if ignored |
+
+**Visual design `TBD`** for skeletons, error states, the offline banner, the idle dialog and the access-denied screen. They follow the prototype tokens and need design approval.
+
+## 3. Sign in — `/login`
+
+*(Prototype `pages/login.html`; `DI-FR-LG-*`.)*
+
+### 3.1 Elements
+
+| Element | Content |
+|---|---|
+| Card | Logo, "Sign in to continue to your workspace" |
+| Email address | `mail` icon; type email; `autocomplete="username"` in React (the prototype uses `email`) |
+| Password | `lock-keyhole` icon; Show / Hide button (`eye` / `eye-off`) |
+| Sign in button | "Sign in" with `arrow-right` |
+| Trust line | `shield-check` "Secure prototype access" — **Verify** (prototype wording; production wording `TBD`) |
+| Demo accounts panel | Claimant and Adjudicator buttons — **Prototype only**; development builds only (`DI-FR-LG-08`); only the Adjudicator account applies here |
+
+### 3.2 Buttons and interactions
+
+| Control | Trigger | Result |
+|---|---|---|
+| Show password | Click | Toggles the password type; label "Show password" / "Hide password"; icon `eye` / `eye-off` |
+| Demo account (dev only) | Click | Fills email and password; marks the button selected |
+| Sign in | Submit | `POST /auth/login` → on success go to `returnTo` or `/dashboard`. Errors: 401 → "email or password is incorrect"; 423 / 429 → retry hint; network → toast. A non-adjudicator role → access-denied screen with Sign Out (`DI-FR-LG-03`) |
+| Sign Out (any screen) | Click | Clears the token, query cache and per-claim state; `POST /auth/logout`; → `/login` (`DI-FR-LG-06`) |
+
+Prototype behaviour: the adjudicator credentials go to `adjudicator-dashboard.html`; any other credentials go to the claimant `claims.html` (**Prototype only**).
+
+### 3.3 States
+
+Idle · Submitting (button busy) · Error (inline, announced) · Locked out (423) · Rate-limited (429) · Network error.
+
+## 4. Adjudicator Dashboard (DEV) — `/dashboard`
+
+*(Design D1; prototype `pages/adjudicator-dashboard.html`; `DI-FR-DB-*`. **DEV page**, `Q1`.)*
+
+### 4.1 Elements
+
+| # | Element | Content (sample) |
+|---|---|---|
+| 1 | Header | "Adjudicator Workspace", "Sarah Johnson · Adjudicator", "8 claims awaiting review" (`inbox`) |
+| 2 | Summary cards | My queue "8" "claims assigned" (`inbox`) · Due today "3" "1 high priority" (`calendar-clock`) · In progress "3" "Avg. age 1.8 days" (`timer`) · Completed today "6" "Last at 11:35 AM" (`badge-check`) |
+| 3 | Search | "Search claim ID" (`search`), "Search claimant" (`user-search`), "Priority, status, issue, employer…" (`scan-search`), each with ✕ |
+| 4 | Filters / Search / Clear all | "Filters" (`sliders-horizontal`, `chevron-down`), "Search" (`search`), "Clear all" |
+| 5 | Filters panel | Priority select (Any priority / High / Medium / Low); Due date from–to; Filed date from–to (default the last 30 days) |
+| 6 | Status tabs | All Claims 8 · New 3 · In Progress 3 · Completed 2 · Pinned Claims (`pin`) 0 |
+| 7 | Filed range label | "Claims from last 30 days" |
+| 8 | Table | Columns: Pin · Claimant (avatar, name, masked SSN `XXX-XX-4821`) · Claim ID · Priority (dot + label) · Status pill (New / In Progress / Completed) · Due ("Today" highlighted / "Tomorrow" / date) · AI confidence (% + bar; high styling ≥ 80%) · Action (`arrow-up-right`) |
+| 9 | Results count | "Showing 1–5 of 8 claims" |
+| 10 | Pagination | Previous (`chevron-left`), page numbers, Next; 5 per page |
+| 11 | Claim Adjudication | Primary button in the Assigned claims header (`gavel`) |
+
+### 4.2 Buttons and interactions
+
+| Control | Trigger | Result | Rule |
+|---|---|---|---|
+| Search boxes | Typing | Filter by claim ID / claimant name / priority, status, issue, employer | Apply 300 ms after typing stops (PRD); claimant name never in the URL |
+| ✕ in a search box | Click | Clears that box and refocuses it | — |
+| Filters | Click | Opens / closes the filters panel | `aria-expanded` |
+| Search | Click | Applies the boxes and filters; returns to page 1 | — |
+| Clear all | Click | Clears every box and filter; restores the 30-day filed range | — |
+| Status tab | Click | Shows all, one status, or pinned claims; returns to page 1 | `role="tab"`, `aria-selected`; counts from the API for the current filters |
+| Column header | Click | Sorts ascending, then descending; the arrow shows the direction | `aria-sort`; Due sorts Today, Tomorrow, then by date; server-side sort in React |
+| Pin | Click | Pins / unpins; updates the Pinned count; refreshes the Pinned tab if open | `aria-pressed`; saved on the server (the prototype loses pins on reload) |
+| Row | Click, Enter or Space | Opens the claim drawer ([§4.3](#43-claim-drawer)); row marked selected | Clicks on the pin or ↗ don't open it |
+| ↗ (row action) | Click | Opens `/claims/:claimId` | Accessible name "Open <name> claim" |
+| Claim Adjudication | Click | Opens the claim file — the next claim in the queue (`Q1`); until NHES answers, the first not-completed claim (A10) | In the prototype every row opens the same sample claim |
+| Pagination | Click | Previous / page n / Next | Disabled at the ends; the previous page stays visible while loading |
+
+### 4.3 Claim drawer
+
+| Element | Content |
+|---|---|
+| Header | Eyebrow "Selected claim", claimant name (`h2`), claim ID, ✕ "Close claim details" |
+| Claim overview | Issue · Benefit week · Claim amount · Employer · Filed (On time / Late) · Due (with time) |
+| AI assessment | Confidence score with bar; documents count (`paperclip`) and latest evidence note |
+| Footer | "Review claim" (`arrow-right`) → claim file |
+
+Closes with ✕, the backdrop or Escape. Closes automatically when the selected row leaves the current page. Empty agency fields are hidden.
+
+### 4.4 States
+
+| State | Message |
+|---|---|
+| Pinned tab empty | "No claims here yet" · "Pin a claim from another tab to keep it close at hand." (`pin-off`) |
+| No match | "No claims to show" |
+| Loading | 4 skeleton cards, 5 skeleton rows |
+
+**Note:** the prototype's default filed range ("last 30 days" from today) hides its August-2026 sample rows. The design screenshots were taken with the browser date set to 08/28/2026. Mock data must use relative dates (`R9`).
+
+## 5. Claim file — page layout — `/claims/:claimId`
+
+*(Design §3, §4a. Wireframe `01-page-layout.svg`.)*
+
+| Area | Initial state |
+|---|---|
+| Overview | Expanded, showing the summary |
+| Eligibility Recommendation | Expanded; every issue card closed |
+| Decision | **Collapsed** (`DI-FR-DC-01`) — **Verify:** the prototype markup starts it expanded |
+| Right rail widgets | Expanded |
+| Adjudication | Locked until the reflection-question step is complete |
+
+**Exit points:** Back arrow; Dashboard in the sidebar; Sign Out.
+
+**Section collapse:** each section header has a "Collapse" / "Expand" button (`chevron-up` / `chevron-down`) with `aria-expanded`.
+
+## 6. Overview
+
+*(Design §4b, §5a; `DI-FR-OV-*`. Wireframe `02-overview-summary.svg`; screenshots `01`–`06`.)*
+
+### 6.1 Header and tabs
+
+| Element | Behaviour |
+|---|---|
+| Title | "Overview" · "AI generated summary of the claim" |
+| Tabs | Conversation (`messages-square`) · Documents (`paperclip`) with a count, e.g. "6" · Conclusion (`file-check`). A tab replaces the summary; a round ✕ ("Close and go back to the overview") returns to it |
+| Collapse | Collapses the section; the tabs hide while collapsed; expanding always returns to the summary |
+
+### 6.2 Summary — Claim Insights
+
+| Row | Sample | Rule |
+|---|---|---|
+| Reported circumstance | Chip "Hospitalization + childcare" (`activity`) | — |
+| Conversation quality | ★★★★☆ "Good 4 / 5", "18 critical facts · 2 unresolved" | Text alternative "Conversation quality: 4 out of 5, Good"; source `Q24` |
+| Document quality | ★★★☆☆ "Fair 3 / 5" | Source `Q24` |
+| Current status | Chip "0 issues resolved of 3" | Grey at none, amber while some are decided, green when all are (`DI-FR-OV-04`) |
+| Documents received | "6 of 7 received · 1 missing" | — |
+| Reflection questions | Chip (e.g. "Answered") | Reflects the real status (the prototype always shows "Answered") |
+| Adjudication Readiness | Meter "76%" with an (i) button | `role="meter"`; hover or focus the bar or (i) to open the breakdown |
+
+**Readiness breakdown popover:**
+- Title: "How Adjudication Readiness is calculated"
+- Table columns: Issue · Facts · Documents · Questions · Readiness
+- Sample rows: Able 5/7 · 2/3 · None · 79% — Available 2/4 · 1/2 · 1/1 · 67% — Work Refusal 3/4 · 2/3 · 1/1 · 81%
+- Note: "Each issue is the average of facts established, related documents received and reflection questions answered. Overall is the average of the three issues."
+- Colours: red < 60%, amber 60–79%, green ≥ 80%. The formula is subject to `Q4`.
+
+### 6.3 Summary — Attention Required
+
+| Element | Behaviour |
+|---|---|
+| Header | "Attention Required" · "Review each flag, then select Resolve"; open-flag count (red while any are open, green at zero; tooltip "n open · n resolved · n no resolution needed") |
+| Flag row | Title button (expands the full text), severity tag (High / Medium / Low with an icon: `octagon-alert` / `triangle-alert` / `info`), Resolve button |
+| Order | Open before done; then High → Medium → Low; then server order |
+| Sample flags | "Childcare evidence not collected" (HIGH) · "Date discrepancy" (MEDIUM) · "Availability not verified" (MEDIUM) · "Unsigned employer response" (LOW) |
+
+**Resolve popover** (under the row's button; above it if there is no room):
+- Eyebrow "RESOLVE FLAG"
+- The flag name and description
+- "Resolution Note" "Optional" (placeholder "e.g. Add text here…", counter "0 / 200")
+- "No resolution needed" checkbox
+- Cancel / Resolve
+
+| Control | Result |
+|---|---|
+| Resolve (row) | Opens the popover; the row reads "Resolving…"; pressing it again cancels |
+| Resolve (popover) or Ctrl+Enter | Saves as **Resolved**: green, a tick, not struck out; shows the note (or "Resolved without a note."), the date and time, and the resolver's initials |
+| No resolution needed (ticked) | Disables the note; the button reads "Mark no resolution needed"; saves as struck out with "No action needed" ("Marked as no resolution needed.") |
+| Cancel / Esc / click outside | Closes and leaves the flag open; asks "Are you sure you want to cancel? Everything you entered will be cleared." first when anything was entered |
+
+Done flags move to the bottom and cannot be reopened. Saved with `POST …/flags/{flagId}/resolve`, optimistic with rollback.
+
+### 6.4 Conversation tab
+
+| Element | Behaviour |
+|---|---|
+| Toolbar | "Facts found in this conversation" with a summary; issue chips All · Able To Work · Available For Work · Work Refusal, each with a count; "Expand all" / "Collapse all" |
+| Messages | Assistant ("ClaimInsights Assistant", CI avatar) and claimant turns with timestamps (e.g. "08/09/2026 10:15 AM"); supporting words highlighted per issue colour |
+| Fact lines | Under each claimant answer: "n facts found" toggle; each fact shows its issue tag, label, value and sources (Conversation / document name / "No document uploaded") |
+| Chip | Shows one issue's facts and dims unrelated answers; `aria-pressed`; selecting the active chip again shows all |
+
+Design v1.3: fact lines are **open by default** in the Overview conversation (the prototype starts them closed — follow the design). Text is rendered as text, never HTML.
+
+### 6.5 Documents tab
+
+A grid of document cards: type icon (`file-text` / `image` / `messages-square` for the transcript), name, date and size (or "Transcript"), and **View** → document viewer ([§14.1](#141-document-viewer-new)). Sample: Hospital Discharge Summary.pdf · Doctor's Note.pdf · Conversation Transcript.pdf · Schedule Confirmation.pdf · Work Search Record.png · Employer Response.pdf.
+
+### 6.6 Conclusion tab
+
+"Overall Conclusion" paragraph, then "Review Claim Summary" paragraphs.
+
+## 7. Eligibility Recommendation
+
+*(Design §4c, §5b; `DI-FR-EL-*`. Wireframe `03-eligibility-issue.svg`; screenshots `07`–`12`.)*
+
+### 7.1 Section and issue rows
+
+| # | Element | Behaviour |
+|---|---|---|
+| — | Header | "Eligibility Recommendation" · "Review per-issue evidence before determination"; Collapse |
+| 1 | Issue | Short name with icon: Able (`activity`), Available (`calendar-check`), Work Refusal (`briefcase-business`); full name on hover |
+| 2 | Claimant answer | "Claimant Answer:" pill — Yes / No |
+| 3–5 | AI Recommendation pill | "AI Recommendation:" with decision (Allow / Deny, only when the answers differ), sub type ("Illness or Injury" or "No issue") and confidence (whole %); hover or focus shows "AI recommendation: Deny · Sub type: Illness or Injury · AI confidence: 98%"; narrow card → "AI:" and the sub type shortened with "…" |
+| 6 | Show More / Show Less | Opens or closes the issue (`aria-expanded`) |
+
+The sub-issue and recommendation rule is in [02 §4.5](02-prd.md#45-claim-file--eligibility-recommendation). Sample: Able (claimant Yes, AI No) → "Illness or Injury", Deny, 98% · Available → "No issue", 94% · Work Refusal → "No issue", 88%.
+
+### 7.2 Tabs inside an issue
+
+| Tab | Content |
+|---|---|
+| Facts (default) | Table: ClaimInsights question · Claimant Answer · Remark (`ESTABLISHED` / `NOT_PROVIDED`) · Evidence · Confidence (centred). A missing value shows "-" |
+| Conversation | Only the turns relevant to this issue, with their facts ("Facts found in this conversation", Expand all) |
+| Documents | Documents linked to this issue, with View |
+| Analysis | [§8](#8-analysis-tab-and-trace-drawer) |
+| Conclusion | Subtype badge; Summary headline + text; Reason; Key Findings ("**title** — evidence") |
+| Notes | "Add a note for <Issue>…" + **Save Note** (`save`); the issue's notes with author and time; empty: "No notes for this issue". A round ✕ next to the Notes tab closes Notes and returns to Facts |
+
+The active tab is remembered per issue while the page is open. A saved issue note also appears in the rail Notes feed, tagged with the issue name.
+
+## 8. Analysis tab and trace drawer
+
+*(Design §4d; `DI-FR-AN-*`; prototype `js/ai-analysis-brief.js` (ported from `ai-analysis-lab.html`, layout "Briefing"). Wireframe `03b-eligibility-analysis.svg`; screenshots `10`, `10a`, `10b`.)*
+
+### 8.1 Analysis briefing
+
+| # | Element | Behaviour |
+|---|---|---|
+| 1 | Summary chips | AI confidence (e.g. 98%) · "4/7 facts established" · "4 findings · 3 policies cited"; "--" when unavailable |
+| 2 | Facts table | ID · Fact · Finding · Status · Evidence · Policy · Confidence, with a count |
+| 3 | Fact ID (e.g. A1) | Opens that fact in the drawer |
+| 4 | Status | Established / Partial / Disputed / Missing; partial and disputed carry a note, e.g. "Claimant also said 'entire week'" |
+| 5 | Evidence chips | Conversation · Discharge · Dr. note · Work search · Schedule · Employer; each opens the exact source text; "None" when nothing supports the fact |
+| 6 | Policy (e.g. POL-AB-002) | Opens the policy clause with the relied-on text highlighted |
+| 7 | Findings and Evidence | # · Finding / conclusion · Related facts · Policy · Conf. · **Full trace** |
+| 8 | Full trace | Opens the drawer for that finding |
+
+### 8.2 Trace drawer
+
+| # | Element | Behaviour |
+|---|---|---|
+| 9 | Drawer | Slides in from the right; ✕, Esc or a click outside closes; nothing inside opens another page; Back when navigating within the drawer |
+| 10 | Summary | Confidence, policy and evidence chips, AI Reasoning in plain language, "View policy in context". Chips marked ◎ jump to that step in the trace path and keep it selected; other steps dim; "Selected ✕", the chip again, any fact tab or Esc clears it |
+| 11 | Trace path | Related facts tabs (lead fact first, e.g. A3 · A4 · A7) switch the trace in place. Each trace: Fact → Conversation (claimant's words, verbatim, e.g. "M-0048") → Evidence (document extract, e.g. "E-002 · Doctor's Note.pdf") → Policy clause (e.g. "POL-AB-001 · Able to Work § 3.1"). Relied-on words highlighted (`<mark>`); contradicting evidence and documents dated outside the claim period flagged in red with a text label; missing documents show "not on file" |
+
+Legal citations under Analysis: **Could**, pending `Q12`. The analysis data source: `Q11`.
+
+## 9. Reflection Questions step
+
+*(Design §4e, §4f, §8; `DI-FR-RQ-*`. Wireframes `04-reflection-questions.svg`, `04b-reflection-handle.svg`; screenshots `14`–`21a`.)*
+
+### 9.1 Card and question preview
+
+| # | Element | Behaviour |
+|---|---|---|
+| 1 | Title | "Reflection Questions" with "n AI Generated" (`sparkles`) |
+| 2 | Status line | "Resolve before making a decision", or a live countdown / call-window line; a polite live region |
+| 3 | Header buttons | **Send to Claimant** (`send`) · **Call Claimant** (`phone`) · **Skip Questions** (`arrow-right`); the open option is highlighted (`aria-pressed`) |
+| 4 | Chevron | Collapses / expands the open option's rows (`aria-expanded`) |
+| 5 | Questions | Read-only preview (no tick boxes) until an option is picked; then checkboxes: AI questions start **unticked**, added questions start **ticked**. Origin badge "AI Generated" / "Adjudicator". Sample: "Was Paul available after discharge?", "Did Paul refuse suitable work?" |
+| 6 | Add question | Input "Type your question here…" + **Add** (`plus`); adds an "Adjudicator" question, also shown in the rail widget; removable with the trash icon after "Are you sure you want to remove this question?" (red). Only unsent adjudicator questions can be removed. Fact linkage: `Q23` |
+| 7 | Cancel | Clears what was entered and returns to the preview; asks the red cancel question first when anything was entered |
+
+Switching between Send and Call clears what was entered; logged calls stay.
+
+**Prototype only:** the prototype also has a "Choose how to proceed" dropdown and a "Proceed without Reflection Questions" button that applies with no confirmation. The design's three header buttons replace them; only "Skip Questions" with its confirmation ships (`Q29`, answered).
+
+### 9.2 Send to Claimant
+
+| Control | Trigger | Result | Rule |
+|---|---|---|---|
+| Send to Claimant (footer) | Click | Sends the ticked questions straight away (no confirmation); workspace message "Send to Claimant: N questions sent." | Disabled until a question is ticked; hint "Select at least one question" |
+| — | After sending | Questions view-only; header "Awaiting response"; status line "Sent date time · response due in 47h 59m" counting down; the rail marks each question **Sent**; adjudication stays locked | Countdown from the server `deadlineAt` (48 h, `Q5`, `Q22`); polling every 30 s; refetch at zero |
+| — | Claimant replies | Status `received`; the card leaves Decision; **View Responses** appears highlighted with NEW | [§9.5](#95-after-the-step-and-view-responses) |
+| — | Deadline passes | The server closes the request; notice "Reflection question request closed without response · date time"; adjudication unlocks | The browser never decides expiry |
+
+Rounds: an initial round plus one follow-up round (`Q10`). After a response, the backend may add AI follow-up questions as round 2.
+
+### 9.3 Call Claimant
+
+| # | Control | Behaviour |
+|---|---|---|
+| 1 | Call Claimant | The open option |
+| 2 | Status line | e.g. "1 unanswered call · call window ends 10/30/2026, 12:00 AM" |
+| 3 | Call outcome | Call answered (`phone-call`) / No answer (`phone-missed`); nothing selected at first |
+| 4 | Attempt counter | "Call attempt n of 2"; at the limit it turns red and both outcomes lock |
+| 5 | Message left (No answer) | Checkbox: "I left a message asking the claimant to call back before 10/30/2026, 12:00 AM." The deadline is set by the system — 2 full business days from 12 AM tonight, Saturday and Sunday skipped; later attempts keep the deadline of the first. Wording per `Q9` |
+| 6 | Additional message | Optional text, ≤ 300 characters, added to the message |
+| 7 | Contact attempts | "Call 1 · No answer · I left a message … " with the date and time |
+| 8 | Log attempt (`phone-missed`) | Available once Message left is ticked (hint "Tick the message you left for the claimant first"); saves straight away and returns the card to the preview |
+| 9 | Call answered | Ticking a question picks Call answered automatically |
+| 10 | Claimant response | A "CLAIMANT RESPONSE" box under each ticked question |
+| 11 | Save Responses | Disabled until Call answered is chosen, a question is ticked and every ticked question has a response (hint "Select a question and enter the claimant response"); saves straight away; status `handled` |
+
+At the limit: "Call attempt limit reached (2 of 2). Choose Send to Claimant to send the questions to the claimant portal, or proceed without." Switching to Send to Claimant after missed calls restarts the deadline from the send time. When the call window passes: notice "Claimant not reached by phone — closed to decision · date time".
+
+### 9.4 States
+
+*(Design §8 "Reflection Questions card".)*
+
+| State | Header | Status line |
+|---|---|---|
+| Not yet reviewed (`need_review`) | Send to Claimant · Call Claimant · Skip Questions | "Resolve before making a decision" |
+| Option open | The open option highlighted | "Resolve before making a decision" |
+| Sent (`sent`) | "Awaiting response" | "Sent date time · response due in 47h 59m" (counts down) |
+| Unanswered call logged | Send to Claimant · Call Claimant · Skip Questions | "1 unanswered call · call window ends 10/30/2026, 12:00 AM" |
+| Response received or answered on a call (`received`, `handled`) | The card leaves the Decision section; View Responses shows it again | The rail shows how the step was resolved |
+| Skipped or closed (`proceeded`, `closed`) | The card leaves the Decision section | The rail shows how the step was resolved |
+| No questions (`no_questions`, Spec §5.2) | **TBD** — the design has no state; the prototype rail shows "No reflection questions available · No AI or adjudicator questions to display." and the decision stays locked until Skip is recorded (Spec §4.3.4) | — |
+| Deadline expired (`deadline_expired`, Spec §5.2) | **TBD** — Design v1.3 closes automatically (`closed`); keep only if the backend keeps this status (`Q22`) | — |
+
+### 9.5 After the step and View Responses
+
+| Situation | View Responses (Decision header, left of Collapse) |
+|---|---|
+| No answers yet (not reviewed, sent and awaiting, skipped, or closed without a reply) | Hidden |
+| Claimant replied, responses not yet viewed | Highlighted green with a **NEW** tag; tooltip "New claimant response received" |
+| Responses viewed, or answers saved on a call | Plain button; reads "Hide Responses" while the card is open |
+
+The responses card is read-only. It is titled "Reflection Question Responses" (Send to Claimant) or "Record of Reflection Questions" (after a call), and shows each answer with who gave it and when. It has no count or status pills. "Viewed" is saved on the server (`Q13`).
+
+## 10. Decision for each issue
+
+*(Design §4g; `DI-FR-DC-*`. Wireframe `05-decision-issue.svg`; screenshots `22`–`25`.)*
+
+### 10.1 Section and issue rows
+
+| # | Element | Behaviour |
+|---|---|---|
+| — | Header | "Decision" (`gavel`) · "Review each issue determination, edit text if needed, then Allow or Deny"; View Responses ([§9.5](#95-after-the-step-and-view-responses)); Collapse. **Collapsed on opening** |
+| 2 | Issue row | Sub type, recommendation, **AI Reasoning** badge (`sparkles`; hover / focus shows the reasoning in a popover), Show More |
+| 3 | Decision status | Pending → Allowed, Denied or Cleared once the issue is submitted |
+| 4 | Hint | "Ticked means you agree with the AI. Select the edit icon ✎ to choose a different subtype or decision." — hidden once submitted |
+
+### 10.2 Inside an issue
+
+| # | Element | Behaviour |
+|---|---|---|
+| 5 | Accept Subtype card | A large tick box, the AI sub type and an edit (pencil) button; ticked by default. The edit button (or unticking) strikes through the AI value and shows the "New subtype" dropdown on the same row; focus moves to it; the edit button hides. Tooltip "Choose a different subtype / decision"; accessible name "Change the subtype (AI: …)". The card keeps its default look (no amber) |
+| 6 | Accept Decision card | The same for the AI decision; the "New decision" dropdown offers Allow, Deny and Clear (`Q7`, `Q21`). "No issue" saves as Cleared. Ticking the box again restores the AI value. On a "No issue" issue, unticking Accept Subtype also unticks Accept Decision |
+| 11 | AI REASONING (both ticked) | The full AI reasoning, then **Accept Reasoning** (`thumbs-up`; final — the label becomes "Reasoning Accepted") and **Add to Reasoning** (`message-square-plus`) |
+| — | Add to Reasoning | Opens "Additional Reasoning" (placeholder "Add to the AI reasoning") with Cancel / **Save reasoning**; Save (or Ctrl+Enter) asks "Are you sure you want to save this reasoning?"; repeatable until accepted; each addition shows the adjudicator's name and time and cannot be edited; never copied into the determination text |
+| 7 | YOUR REASONING (either unticked) | A heading in the AI REASONING style and a required text box (≤ 2000 characters, counter) replacing the AI reasoning |
+| 8 | Determination text | "DETERMINATION TEXT" (`pencil-line`), prefilled with the AI text; help "AI generated · Please review and edit as appropriate because this text will be included in the determination text."; **Reset** (`rotate-ccw`) restores the AI text after "Are you sure you want to reset the determination text?" (red) |
+| 9 | Summary | Next to Submit: e.g. "Able · Illness or Injury · Allow"; "No issue found" for a cleared issue; "Subtype not chosen" / "Decision not chosen" until picked |
+| 10 | Submit <issue> | "Submit Able" / "Submit Available" / "Submit Work Refusal" (`send`). Disabled until every needed choice is made; the note says what is missing, e.g. "To record the decision, choose the decision and give your reasoning."; no confirmation. On submit: the issue locks, shows "Submitted" and its status, and closes |
+
+The open issue panel is up to 560 px tall before it scrolls. Drafts autosave 800 ms after the last change (`DI-FR-DC-18`, Should; Saving… / Saved indicator).
+
+### 10.3 Submit and notices
+
+| Situation | Notice centre message | Result |
+|---|---|---|
+| Issue submitted, others left | "Issue: Allowed / Denied / Cleared (override) saved. n issues left to decide." (green) | The issue locks, shows its status and closes |
+| Last issue submitted | "Issue: … saved. All issues are decided. Select Complete to finish the decision." (amber, stays up) | — |
+
+"(override)" is added where the adjudicator changed the AI sub type or decision.
+
+## 11. Complete
+
+*(Design §8; `DI-FR-CP-*`. Screenshots `26`, `26a`.)*
+
+| Element / situation | Behaviour / message | Result |
+|---|---|---|
+| Adjudicator Notes | "Adjudicator Notes" "Optional" (`sticky-note`), placeholder "Add note…", counter "0 / 2000" | Added to Notes tagged Decision on Complete |
+| Complete (`circle-check-big`) | Disabled while locked | — |
+| No issue submitted | "No decisions yet. Submit each issue's decision before completing." (amber) | Nothing saved; the first issue opens |
+| Some issues pending | "Issue names is/are still pending. Submit its/their decision before completing." (amber) | Nothing saved; the first pending issue opens |
+| All submitted | "Are you sure you want to complete this decision?" | Cancel → nothing saved |
+| Completed, no note | "Decision completed — Able: Allowed · Available: Cleared · Work Refusal: Cleared." (green) | The button shows "Completed"; controls locked; claim read-only on later visits |
+| Completed, with note | "… Adjudicator note added to the claim." (green) | The note appears in the Notes widget tagged Decision |
+| Open High flags | A warning in the confirmation (Should, `Q6`) | Does not block |
+
+## 12. Right rail
+
+*(Design §7; `DI-FR-RL-*`. Screenshots `27`, `28`.)* Each widget collapses to its header (tooltip "Expand / Collapse <name>").
+
+| Widget | Content and behaviour |
+|---|---|
+| Relevant Timeline (`history`) | "Key events collected for this claim"; dated events (date or range), one line each; an info icon shows "Collected: date time · source"; about five visible; **View more / View less** |
+| Document List / Evidence Gap (`folder-check`) | "2 of 3 received · 1 gap"; table Description · Expected · Received · Relevance (✓ complete / ✕ not received); gap rows highlighted red with icon and text |
+| Reflection Questions (`message-circle-question`) | Count badge; each question with origin (AI Generated / Adjudicator) and state (Sent / Answered); **Answered** badge: hover or select opens the answer popover (source, time, question, answer, uploaded documents, who answered), which stays open to select and copy and closes with ✕, Esc or a click outside; **Review Reflection Questions >** (expands Decision, scrolls to the step) is replaced by "How we proceeded · <value>" once the step is complete. Empty: "No reflection questions available · No AI or adjudicator questions to display." |
+| Notes (`notebook-pen`) | Count; compose "Add a note on this claim…" (≤ 500 characters; Enter saves, Shift+Enter adds a line; **Save** disabled while empty); feed of every note on the page, newest first, tagged General / issue name / Decision, with time and author initials; read-only once saved. Empty: "No notes available · Add a note above, or from an issue's Notes tab or the Adjudicator Decision." |
+
+"How we proceeded" values: Sent to claimant · Called claimant · Skipped questions · No reply by the deadline · No contact on call.
+
+## 13. Claimant History drawer
+
+*(Design §4h; `DI-FR-HI-*`. Wireframe `06-claimant-history.svg`; screenshots `29`–`30c`.)*
+
+| # | Element | Behaviour |
+|---|---|---|
+| — | Header | "Claimant History" · "<Name> · Search and review previous claims" |
+| 1 | Close | ✕, Esc or a click outside; focus returns to History |
+| 2 | Reset filters | In the Search & Filter header; returns to the default view (current benefit year, its latest five weeks); greyed out at the default; does not change Sort by |
+| 3 | Benefit year | Multi-select shown as "BYE: December 31, 2026"; the current year picked by default; removing a year drops its picked weeks |
+| 4 | Week Ending | Checklist of the picked years' week-ending dates, newest first, no month labels; the latest five of the current year ticked by default; the field shows "08/01/2026 +4"; **Clear** unticks all. No year picked: "Choose a benefit year to list its week-ending dates." |
+| 5 | Issue type | Multi-select; Any / All appears in the menu with two or more picked |
+| 6 | Sub-issue | Always shown; lists only the sub-issues of the picked issue types, grouped; none picked: "Choose an issue type to list its sub-issues." |
+| 7 | Decision | Allow · Deny · Not Applicable; a week matches when any issue has a picked decision; the other issues in the row are dimmed |
+| 8 | Discrepancy | Contradictory statement · Date discrepancy · Employer vs claimant · Missing document · No discrepancy |
+| 9 | Final Decision | Same as AI Recommendation · Subtype Changed · Decision Changed (`Q14`) |
+| 10 | Adjudicator | Multi-select; "(you)" marks the signed-in adjudicator |
+| 11 | Sort by | Newest first (default) · Oldest first · lowest / highest conversation quality · lowest / highest document quality |
+| 12 | Results summary | e.g. "BYE: December 31, 2026 · 1 filter on · newest first"; no week or option counts; live-announced |
+| 13 | Row | "Week Ending 07/18/2026 (BYE: 12/31/2026)"; issues line with sub-issue and decision on one line (More / Less); adjudicator and final decision with the gavel icon; discrepancy and appeal chips; conversation and document ratings |
+| 15 | View | Opens that week in a new tab, read-only ([§14.2](#142-previous-claim-read-only-view)) |
+
+Empty: "No weeks match these filters. Reset the filters to see every week." The prototype's "Important History" section is hidden (client request, 2026-10-08) and is not in Design v1.3.
+
+## 14. Document viewer and previous-claim view
+
+### 14.1 Document viewer (new)
+
+*(Spec §4.3.7; `DI-FR-DV-*`. No prototype design exists — layout **TBD**, using the prototype tokens.)*
+
+- **Opening:** a modal opened from any View button. The header shows the file name, type, size and received date.
+- **PDFs:** page navigation (buttons and ← →), zoom and fit-to-width.
+- **Images:** inline, with zoom.
+- **Transcript:** shown as formatted text.
+- **Closing:** Esc closes, and focus returns to the View button.
+- **Download:** view only, no download (`Q16`).
+
+### 14.2 Previous-claim read-only view
+
+*(`DI-FR-HI-14`, Should, `Q15`.)*
+
+- Route `/claims/:claimId/view`, opened in a new tab.
+- Banner: "Previous claim · Week ending … · View only. Close this tab to return to the current adjudication."
+- The Decision section and the notices are hidden.
+- Prototype: `?previousClaim=` on the same page (**Prototype only**).
+
+## 15. Prototype-only behaviour and its replacement
+
+| Prototype behaviour | Location | Replacement |
+|---|---|---|
+| Demo accounts panel | `login.html` | Development builds only |
+| Login redirects any other account to the claimant `claims.html` | `js/prototype-new.js` | Role check → access-denied screen |
+| "ClaimInsights" / CI brand on login and Dashboard | `login.html`, `adjudicator-dashboard.html` | "DecisionInsights" everywhere (`Q2`, answered) |
+| "Test: Simulate claimant response" | Claim file top bar | Removed; replies arrive from the server |
+| Reflection link through `localStorage` (`ci_reflection_request`) and `storage` events | `js/reflection-channel.js` | Shared reflection API, polling (`DI-FR-RQ-22`) |
+| Browser timers for the deadline and call window (`RQ_EXPIRY_MS`, `businessDaysDeadline`) | `js/prototype-new.js` | Server `deadlineAt`, `callWindowEndsAt`, status |
+| "Choose how to proceed" menu and an unconfirmed "Proceed without Reflection Questions" button | Claim file | Header buttons; only Skip with confirmation ships (`Q29`, answered) |
+| Status pill + three notices in the top bar | Claim file | One notice-centre message |
+| Static readiness (`READINESS_INPUTS`), flags (`CLAIM_FLAGS`), history (`CLAIM_HISTORY`), follow-up pool | `js/prototype-new.js` | API data |
+| `window.decisionLog`, `window.savedDecision` (console only) | `js/prototype-new.js` | Server draft, submit and determination; backend audit |
+| Pins, notes, decisions and flag resolutions in page memory | All | Saved on the server |
+| Document View buttons with no action | Claim file | Document viewer |
+| "0%" confidence for a missing score | — | "--" |
+| Contradictory sample data ([02 §9.3](02-prd.md#93-sample-data-inconsistencies-in-the-prototype)) | Claim file, Dashboard | API data; consistent fictional fixtures |
+| Pico CSS, `lucide@latest` (unpkg), Google Fonts, inline styles | All pages | Bundled Tailwind tokens, `lucide-react`, local Manrope |
+| `claim-file-process-history.html` (Allow / Deny / Clear buttons, Claim History side panel, call expiry date and time fields) | Variant | Out of scope (PRD §4.3) |
+
+## 16. Responsive behaviour
+
+*(`DI-UI-08`, PRD §9 `DI-NFR-05`.)*
+
+| Width | Behaviour |
+|---|---|
+| 1440 px | Design width: sidebar + main column + right rail |
+| 1280 px | Same layout (lower limit for the side-by-side rail) |
+| < 1280 px (down to 1024 px) | The right rail stacks under the main column |
+| < 1024 px | Not a target (staff desktops). WCAG 1.4.10 reflow at 320 CSS px is a **documented exception** (`Q28`, answered), pending the accessibility lead's acceptance |
+
+The sidebar collapses to icons at any width by the user's choice. The prototype contains further breakpoints (640–1250 px) for narrower screens; those narrower layouts are **not** carried forward (`Q28`, answered 30 Nov 2026).
+
+## 17. Accessibility notes per screen
+
+*(W3C WCAG 2.2 AA. Mapping IDs: [11 §3](11-compliance-requirements-mapping.md#3-w3c--accessibility-wcag-22-level-aa).)*
+
+### 17.1 All screens
+
+- **Structure:** landmarks (`nav`, `main`, `aside` for the rail, `header`), one `h1` (the claimant name, or the page title), ordered headings (`CMP-A11Y-01`).
+- **Keyboard:** every control is operable by keyboard; the focus ring is visible and **not obscured** by the sticky top bar, the rail or a drawer (`CMP-A11Y-02`, `-03`).
+- **Hover content:** every hover detail is also available on focus, and is dismissible and hoverable (`CMP-A11Y-13`):
+  - the AI Recommendation pill
+  - the AI Reasoning badge
+  - the readiness breakdown
+  - the Answered popover
+  - the notice-centre full text
+  - issue full names
+  - timeline info icons
+- **Colour:** status is never shown by colour alone (`CMP-A11Y-14`). This covers severity, confidence, gaps, open-flag counts, NEW, decision status and the faded locked rows, which must keep readable contrast (`CMP-A11Y-08`).
+- **Live regions** (`CMP-A11Y-04`):
+  - the notice centre
+  - Saving… / Saved
+  - the reflection countdown, at sensible intervals
+  - View Responses NEW
+  - the history results summary
+  - Submit and Complete outcomes
+- **Text alternatives:** meters use `role="meter"`; stars, highlights and icons have text alternatives (`CMP-A11Y-17`).
+- **Time limits:** the idle timeout warns and can be extended (`CMP-A11Y-16`).
+
+### 17.2 Per screen
+
+| Screen | Notes |
+|---|---|
+| Sign in | Labels and `autocomplete`; errors announced; Show password has a name and state; accessible authentication (paste allowed, no cognitive test) (`CMP-A11Y-05`, `-07`) |
+| Dashboard | `role="tablist"` for status tabs; `aria-sort` on headers; rows operable with Enter / Space; pin `aria-pressed`; date filters labelled; drawer focus management (`CMP-A11Y-18`, `-20`) |
+| Overview | Tabs with ✕ named; stars and readiness have text equivalents; Resolve popover focus moves in and returns; the severity tag has text |
+| Eligibility / Analysis | Pills with tooltips on focus; evidence chips and fact / policy links are buttons with names; trace selection announced; `<mark>` highlights plus text flags |
+| Reflection Questions | Header buttons `aria-pressed`; chevron `aria-expanded`; disabled buttons expose their hint (e.g. via `aria-describedby`); countdown announced sparingly |
+| Decision | Accept cards are real checkboxes with names; the edit button is named "Change the subtype (AI: …)"; required reasoning errors announced; lock reason exposed on disabled controls |
+| Claimant History | Multi-selects follow the APG listbox pattern; the results summary is live; View opens a new tab (announced) |
+| Document viewer | Modal dialog; page navigation keyboard-operable; image alternative = document name and type |
+
+### 17.3 Items recorded but not added
+
+These would change the approved design and need approval first:
+
+| Item | Reason | Reference |
+|---|---|---|
+| Reflow below 1024 px (WCAG 1.4.10 at 320 CSS px) | The design targets 1024 px+ desktops. **Decided:** not added; documented exception pending the accessibility lead's acceptance | `Q28` (answered) |
+| A visible system-use notification on sign-in | A possible FedRAMP AC-8 need | `Q35` |
+| Visual designs for skeleton, error, offline, idle and access-denied states | Required, but not designed | [§2.8](#28-cross-cutting-states) |

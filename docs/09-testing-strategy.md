@@ -1,0 +1,269 @@
+# 09 — Testing Strategy
+
+| | |
+|---|---|
+| **Product** | DecisionInsights — adjudicator workspace for flagged weekly claims (frontend) |
+| **Document** | How the frontend is tested: levels, tools, scenarios, accessibility, security, visual parity, traceability, UAT |
+| **Version** | 0.2 — Draft |
+| **Change log** | 0.1 (30 Nov 2026): initial draft · 0.2 (30 Nov 2026): test data per A11 and new edge path N24 (`date-anomaly`); reflow tested as a documented exception (`Q28`, answered) |
+| **Date** | 30 November 2026 |
+| **Status** | Draft for review |
+| **Based on** | Frontend Technical Specification v0.1 §6.4; PRD v0.1 §9, §14 |
+| **Related documents** | [02 PRD](02-prd.md) · [03 UI Workflow](03-ui-workflow.md) · [08 Coding Standards](08-coding-standards.md) · [10 Development Roadmap](10-development-roadmap.md) · [11 Compliance Mapping](11-compliance-requirements-mapping.md) |
+
+> **In plain words**
+>
+> Testing proves four things:
+> - the app works
+> - it looks like the prototype
+> - it is usable by everyone
+> - it is secure
+>
+> Most tests run automatically every time code changes. Some, such as screen-reader testing and the final sign-off by NHES, are done by people.
+>
+> Early on, tests use **mock responses** instead of the real backend. The mock behaves like the server, including the reflection deadlines and the decision lock. Once the backend is ready, the most important journeys are also tested against the real Python API.
+>
+> **What to review:** that the scenarios in Section 4 cover what NHES expects, and who signs off in Section 10.
+
+**Status labels:** Confirmed · Proposed · Assumption · TBD · Verify · Prototype only ([01 §1.1](01-project-overview.md#11-status-labels-used-in-every-document)).
+
+---
+
+## 1. Test levels and tools
+
+*(Spec §6.4 — Confirmed.)*
+
+| Level | Tooling | Coverage |
+|---|---|---|
+| Unit | Vitest | Decision-lock rules; the sub-issue and recommendation rule (all four combinations); InsightPackage-to-UI formatters (recommendation, confidence "--", readiness colours); date, countdown and business-day display helpers; attention ordering; mappers; error normaliser; the 401 renewal interceptor |
+| Component | Vitest + React Testing Library + MSW (+ axe) | Queue search, filters, tabs, sort, pagination, pin and drawer. Attention resolve, "No resolution needed" and cancel. Readiness breakdown. Issue tabs. Every reflection path. Locked and unlocked decision controls. Reasoning accept and add. Determination reset. Autosave and retry. Submit gating and Complete confirmation. Notes. History filters. Document viewer |
+| End-to-end | Playwright + `@axe-core/playwright` | Golden path and negative paths (§4); accessibility scans on every screen; visual parity (§6) |
+| Static | ESLint, `tsc --noEmit`, Prettier | Every commit (Husky) and in CI |
+
+**Coverage target:** at least 80% of lines in `features/` and `api/` (`DI-NFR-13`).
+
+**Commands:** listed in CLAUDE.md once the app is scaffolded (`M0`). Planned forms:
+- single test: `npx vitest run src/path/File.test.tsx`
+- single spec: `npx playwright test e2e/<spec>.spec.ts`
+
+Until then, checks are reported as **not run**.
+
+## 2. Testing against mocks and the real API
+
+| Stage | API | Purpose |
+|---|---|---|
+| Development and CI | MSW mock server ([04 §8](04-technical-architecture.md#8-mock-strategy)) | Every scenario, deterministic clock |
+| Integration (per resource, as delivered) | Python BFF, development environment | Contract checks: zod validation of real responses; the golden path |
+| UAT | UAT environment, real IdP at MVP | Acceptance (§10) |
+
+The mock server owns the reflection status, deadlines, attempt limit, auto-close, lock, draft versions and idempotent Complete. **Tests never fake these in the UI.** A controllable mock clock moves time forward to test deadline and call-window expiry.
+
+## 3. Test data
+
+- **Fiction only.** All data is made up:
+  - the Paul Nader sample claim, adjudicator Sarah Johnson
+  - the 8 queue claimants from the prototype
+  - IDs, masked SSNs and `example.com` addresses that are obviously fake
+- **Never** real claimant PII, real credentials or real tokens.
+- **Dates are relative to the test clock / today**, so the default "last 30 days" filed filter lists the claims (`R9`). The design screenshots were taken with the browser date set to 08/28/2026; visual tests freeze the clock to that date for comparison.
+- **Consistent values:** the prototype's contradictions ([02 §9.3](02-prd.md#93-sample-data-inconsistencies-in-the-prototype)) are not copied into the main claim. Until `Q30` is answered, A11 applies: the "documents dated before the injury" case is kept as one named scenario, `date-anomaly` (N24), because the Analysis is designed to flag it.
+- **Wording:** prototype wording is reused for questions, flags, timeline and conversation.
+
+## 4. Scenarios
+
+### 4.1 Golden path
+
+*(PRD §14.3 — Confirmed.)*
+
+1. Sign in (JWT; mock IdP at MVP).
+2. Dashboard: filter and sort.
+3. Open a claim.
+4. Resolve one flag, and mark another "No resolution needed".
+5. Open an issue's Analysis and a Full trace.
+6. Send to Claimant, then the claimant replies (backend or MSW).
+7. View Responses.
+8. Accept one issue as suggested; override another with your reasoning; edit and reset the determination text.
+9. Submit each issue.
+10. Complete with a note.
+11. The claim is read-only, and the Dashboard shows it as Completed.
+
+### 4.2 Negative and edge paths
+
+| # | Scenario | Expected | Requirements |
+|---|---|---|---|
+| N1 | Wrong password | "email or password is incorrect", announced | LG-04 |
+| N2 | Locked out / rate-limited (423 / 429) | Retry hint | LG-04 |
+| N3 | User without the adjudicator role | Access-denied screen with Sign Out | LG-03 |
+| N4 | Access token expires | One refresh and replay; if that fails → `/login?returnTo=` | LG-02, SH-09 |
+| N5 | Idle 15 minutes | Warning; Stay signed in extends; ignoring signs out and clears state | LG-05, LG-06 |
+| N6 | Call answered → Save Responses | Status `handled`; unlocked; "Record of Reflection Questions" | RQ-14 |
+| N7 | No answer ×2 | Limit message; options lock; the call window auto-closes the request; "Claimant not reached by phone — closed to decision" | RQ-10…12, RQ-15, RQ-17 |
+| N8 | No answer, then switch to Send to Claimant | The deadline restarts from the send time | RQ-09 |
+| N9 | Skip Questions | Confirmation; `proceeded`; unlocked | RQ-16 |
+| N10 | Response deadline passes | Server closes; "Reflection question request closed without response"; unlocked | RQ-17 |
+| N11 | Cancel with entries (reflection, Resolve) | Red confirmation; nothing saved on Confirm | RQ-07, OV-09 |
+| N12 | 409 on a locked decision | Refetch and explain; controls stay locked | SH-07, SH-09 |
+| N13 | 412 stale draft | Refetch the draft, reapply the local buffer | DC-18 |
+| N14 | Complete with no / some issues submitted | Amber message; the first pending issue opens; nothing saved | CP-03, CP-04 |
+| N15 | Complete twice (double click / retry) | One determination (`Idempotency-Key`); the second is 409 → read-only | CP-06 |
+| N16 | Already completed claim | Opens read-only | CP-07 |
+| N17 | Offline and reconnect | Banner; writes disabled; text kept; refetch on reconnect | SH-10 |
+| N18 | Panel API error | That panel shows Retry and the request ID; the rest of the page works | SH-09 |
+| N19 | Pinned tab empty; no matching claims | Exact empty texts | DB-13 |
+| N20 | Null confidence | "--", never "0%" | EL-06, AN-01 |
+| N21 | `insufficient_basis` recommendation | "No recommendation — insufficient basis"; no Allow / Deny | EL-03 |
+| N22 | Remove an added question; try to remove a sent one | The first succeeds after confirmation; the second is impossible (409 / hidden) | RQ-06 |
+| N23 | History: no year / no issue type picked; no match | The exact guidance and empty texts | HI-04, HI-06, HI-15 |
+| N24 | `date-anomaly` scenario: documents dated outside the claim period (before the injury) | The Analysis trace flags the documents in red with a text label; an attention item is shown | AN-11, OV-06 (A11) |
+
+## 5. Accessibility testing
+
+- **Automated:** axe in every component test and on every E2E screen and state, with the WCAG 2.2 AA tag set.
+- **Manual:** the matrix in §11.2, the keyboard-only pass (§11.3) and screen readers (§11.4).
+- **Results:** recorded in the evidence log ([11 §6](11-compliance-requirements-mapping.md#6-evidence-log)).
+
+## 6. Visual parity testing
+
+*(`DI-UI-01`, `DI-UI-10`.)*
+
+- Playwright screenshots of each screen and state, compared side by side with:
+  - the prototype, served statically from `poc-reference/`, with the clock frozen at 08/28/2026 and the "Test: Simulate claimant response" control hidden
+  - the approved screenshots in `docs/existing-docs/design-approval/screenshots/`
+- **Widths:** 1440, 1280 and 1024 px (the rail stacked at 1024 px).
+- **States:** those listed in Design §5 and D1 §3:
+  - overview default
+  - readiness breakdown
+  - attention resolve form and resolved
+  - conversation, documents and conclusion tabs
+  - eligibility facts / conversation / analysis / trace / conclusion / notes
+  - reflection send / sent / closed / answered / answer popover / view responses
+  - call answered / saved / no answer / limit
+  - skip confirm / skipped
+  - decision issue / AI reasoning popover / add reasoning / override / submitted
+  - complete confirm / completed
+  - rail timeline / notes
+  - history drawer and filters
+  - the dashboard default / drawer / filters / pinned / tab and sort
+- Differences are **reported**; baselines are never updated to hide them without approval.
+
+## 7. Security testing
+
+*(Detail in §12.)* The functional security tests run in CI. Dependency and secret scans run on every pull request. External tests (penetration testing, DAST) are owned by the security team (`Q34`).
+
+## 8. Performance testing
+
+*(`DI-NFR-01`, `-02`.)*
+- Bundle size check: initial route ≤ 250 KB gzipped.
+- Lighthouse desktop performance ≥ 90 on Dashboard and Claim File.
+- Claim file usable within 2 s at p75 on the agency network (measured in UAT; Proposed).
+
+## 9. Requirement-to-test traceability
+
+Every test names its requirement IDs in the test title, for example `[DI-FR-RQ-09] shows the countdown from deadlineAt`.
+
+| Requirement group | Unit | Component | E2E |
+|---|---|---|---|
+| `DI-FR-SH-*` shell, notice centre, lock | Lock table | NoticeCentre, ConfirmPopover, drawers | Golden path; N12 |
+| `DI-FR-LG-*` sign in | Interceptor | LoginForm | N1–N5 |
+| `DI-FR-DB-*` dashboard | Sort / due helpers | Queue components | Golden path; N19 |
+| `DI-FR-OV-*` overview | Attention order, readiness colours | Overview components | Golden path; N11 |
+| `DI-FR-EL-*` eligibility | Sub-issue rule | Issue rows and tabs | Golden path; N20, N21 |
+| `DI-FR-AN-*` analysis | Formatters | Analysis, trace drawer | Golden path |
+| `DI-FR-RQ-*` reflection | Status → view mapping | Composers, status line | N6–N11, N22 |
+| `DI-FR-DC-*` decision | Submit "missing" rules | Accept cards, reasoning, determination | Golden path; N13 |
+| `DI-FR-CP-*` complete | — | CompletePanel | N14–N16 |
+| `DI-FR-RL-*` rail | — | Widgets | Golden path |
+| `DI-FR-HI-*` history | Filter rules | History drawer | N23 |
+| `DI-FR-DV-*` viewer | — | DocumentViewer | Golden path |
+| `DI-UI-*` | — | — | Visual parity (§6) |
+| `DI-NFR-*` | — | — | §8, §11, §12 |
+| `DI-CMP-*` | — | — | §11–§13 |
+
+A full traceability table (requirement → test file) is generated from the test titles at `M11` (Proposed).
+
+## 10. User acceptance testing (UAT) and sign-off
+
+*(PRD §14.10.)*
+
+- **Who:** the NHES product owner and the adjudication lead.
+- **Environment:** UAT, against the real Python API.
+- **Scripts:** the golden path and the reflection paths.
+- **Sign-off points:** listed in [10 §7](10-development-roadmap.md#7-approval-and-sign-off-points).
+
+## 11. Accessibility test requirements
+
+### 11.1 Automated checks
+
+- axe (WCAG 2.2 AA tags) in component and E2E tests: zero violations (`DI-CMP-01`).
+- `jsx-a11y` lint rules.
+- W3C HTML validation of built pages (`CMP-W3C-01`).
+
+### 11.2 WCAG 2.2 AA manual test matrix
+
+| Area | Checks | Mapping |
+|---|---|---|
+| Structure | Landmarks, one `h1`, heading order, page titles | `CMP-A11Y-01` |
+| Keyboard | All controls reachable and operable; logical order; no traps; Enter / Space on table rows | `CMP-A11Y-02` |
+| Focus | Visible; not obscured by the sticky top bar, rail or drawers; returns after dialogs | `CMP-A11Y-03`, `-20` |
+| Names and status | Icon buttons named; states exposed; live regions announce once and politely | `CMP-A11Y-04` |
+| Forms | Labels, hints, errors, `autocomplete`, paste | `CMP-A11Y-05`…`-07` |
+| Contrast and colour | Every token pair; locked rows; colour never alone | `CMP-A11Y-08`, `-14` |
+| Reflow and resize | 200% text without loss; reflow at 320 CSS px is a documented exception (`Q28`, answered) — record the result for the accessibility lead | `CMP-A11Y-09` |
+| Targets | ≥ 24×24 CSS px | `CMP-A11Y-11` |
+| Hover / focus content | Every hover detail on focus; dismissible; hoverable | `CMP-A11Y-13` |
+| Motion and timing | Reduced motion; idle warning extension | `CMP-A11Y-15`, `-16` |
+| Non-text content | Meters, stars, highlights, icons | `CMP-A11Y-17` |
+| Tables | Headers, `aria-sort` | `CMP-A11Y-18` |
+
+### 11.3 User-scenario testing (W3C WAI)
+
+Run the golden path and the reflection paths keyboard-only, with a screen reader, and at 200% zoom.
+
+### 11.4 Assistive technology and browser matrix
+
+| Assistive technology | Browser |
+|---|---|
+| NVDA | Firefox, Chrome |
+| JAWS | Chrome, Edge |
+| VoiceOver (macOS) | Safari |
+| Windows Magnifier / high-contrast mode | Edge |
+
+The browser support follows `DI-NFR-04` (the last two versions of Chrome, Edge, Firefox and Safari).
+
+### 11.5 Accessibility evidence (W3C WCAG 2.2 AA)
+
+The axe reports, the manual matrix, the screen-reader notes and the evaluation report (WCAG-EM, `Q33`) are stored per [11 §6](11-compliance-requirements-mapping.md#6-evidence-log).
+
+## 12. Security test requirements
+
+### 12.1 Automated security testing
+
+- Dependency scanning (`npm audit` or equivalent) and secret scanning on every pull request (RA-5).
+- SBOM per release (SR-3).
+- Production build check: no `mocks/`, Demo accounts, devtools or test controls (CM-7).
+
+### 12.2 Functional security tests
+
+| Test | Control |
+|---|---|
+| XSS payloads in conversation text, notes, reasoning, call responses, question text and file names render as text | SI-10 |
+| Request bodies contain only schema fields | SI-10 |
+| No token, PII or claim data in `localStorage`, `sessionStorage`, URLs (including `returnTo`) or console logs | SC-28, AC-6 |
+| Only `ssnLast4` appears in responses and on screen; the claimant-name search is not in the URL | AC-6 |
+| Sign-out and idle timeout clear the token, cache and buffers; Back shows no claim data | AC-11, AC-12 |
+| 401 → one refresh → sign-in | IA-11 |
+| `X-Request-Id` on every request | AU-3 |
+| Safe error messages with the request ID | SI-11 |
+| Document blob URLs revoked on close | SC-28 |
+| CSP and security headers present per environment (Spec §6.2) | SC-7 |
+
+### 12.3 Manual and external security testing
+
+- **Backend authorization tests** (IDOR on claim IDs, role checks) are BE tests (AC-3).
+- **Penetration testing and DAST** on deployed environments: OWNER / HOST (`CMP-FED-HOST-04`, `Q34`).
+
+## 13. Compliance evidence
+
+- The evidence produced by §5–§12 is recorded in [11 §6](11-compliance-requirements-mapping.md#6-evidence-log), with the mapping ID, the location and the reviewer.
+- Which results are release gates, and who signs them: `Q34`.
+- **Passing tests are evidence, not a compliance claim.**

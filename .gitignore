@@ -1,0 +1,14 @@
+# Dependencies and build output (the app has its own webapp/.gitignore as well)
+node_modules/
+
+# Personal Claude Code settings: never commit
+.claude/settings.local.json
+
+# OS junk files
+Thumbs.db
+.DS_Store
+
+# Editor settings
+.vscode/*
+!.vscode/extensions.json
+.idea/

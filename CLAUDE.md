@@ -4,14 +4,33 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Repository status
 
-This repo is the starting point for the **DecisionInsights adjudicator frontend** (React). The React app has **not been scaffolded yet**, so there are no build, lint or test commands. When it is created, add its commands here, including how to run a single test.
+This repo is the starting point for the **DecisionInsights adjudicator frontend** (React). The app will be built in **`webapp/` in this repository** (`Q27`, decided 30 Nov 2026). It has **not been scaffolded yet** (milestone M0), so there are no build, lint or test commands. When it is created, add its commands here, including how to run a single test.
 
-Right now the repo holds only reference material:
+Project-owner decisions and working assumptions are logged in `docs/01` §10.4 and §9.1. The questions still waiting on NHES, the backend developer and the security team are listed in `docs/01` §10.5.
+
+Right now the repo holds only documentation and reference material:
 
 - `poc-reference/`: the approved HTML/CSS/JS prototype. **It is the source of truth and is read-only. Never modify it.**
-- `docs/`: specifications, the PRD, design documents, screenshots and wireframes.
+- `docs/01`–`docs/11`: the project documentation set (Markdown, v0.1 drafts of 30 Nov 2026), written from the original sources. These are the working docs; update them only through the `documentation-maintenance` skill.
+- **Original sources. Never edit them:**
+  - `docs/DecisionInsight-Frontend-Technical-Specification-v0.1.pdf`
+  - everything in `docs/existing-docs/` (the PRD, the Design Document, the Reading Guide, screenshots, wireframes and tools)
 
 The user is not a developer. Explain technical actions in plain language and go step by step.
+
+| Need | Read |
+|---|---|
+| Scope, sources and precedence, responsibilities, assumptions `A1`–`A12`, risks `R1`–`R10`, open questions `Q1`–`Q35`, decisions log, questions to send, glossary | `docs/01-project-overview.md` |
+| Requirements `DI-FR-*`, `DI-UI-*`, `DI-NFR-*`, `DI-CMP-*`; product rules (§7.3); doc and prototype differences (§9) | `docs/02-prd.md` |
+| Every screen, button, state and exact message; lock table; prototype-only items; responsive rules | `docs/03-ui-workflow.md` |
+| Architecture, routes, state and polling, decision lock, mock strategy, auth, security headers, FedRAMP allocation | `docs/04-technical-architecture.md` |
+| Tokens, components, icon map, parity checklist, accessibility contracts | `docs/05-component-inventory.md` |
+| Endpoints (all Proposed), InsightPackage mapping, backend-design differences, gaps G1–G13 | `docs/06-api-contracts.md` |
+| DTOs, UI models, enumerations, validation, storage, display formats | `docs/07-data-models.md` |
+| Coding standards and checklists | `docs/08-coding-standards.md` |
+| Test levels, scenarios N1–N24, visual parity, accessibility and security tests | `docs/09-testing-strategy.md` |
+| Milestones M0–M13, dependencies, sign-off points | `docs/10-development-roadmap.md` |
+| Compliance mapping (`CMP-*`) and evidence log | `docs/11-compliance-requirements-mapping.md` |
 
 ## Scope
 
@@ -22,7 +41,7 @@ The user is not a developer. Explain technical actions in plain language and go 
 
 ## Which document wins
 
-Follow PRD §1.3 and the conflict table in PRD §13.4, in this order:
+Docs 01–11 apply these rules already (`docs/01` §7, `docs/02` §9). When going back to the originals, follow PRD §1.3 and the conflict table in PRD §13.4, in this order:
 
 1. **Claim File Design Document v1.3** (`docs/existing-docs/design-approval/DecisionInsights-Claim-File-Design-Document.pdf`) decides look and behaviour.
 2. **The approved prototype pages:**
@@ -52,7 +71,7 @@ Other references:
 
 ## Reading the docs on this machine
 
-- **Only the PDFs are in the repo.** The Markdown sources mentioned in `docs/existing-docs/design-approval/tools/README.md` are not here.
+- **The original sources are PDFs** (start with docs 01–11; open the originals only to check a detail). The Markdown sources mentioned in `docs/existing-docs/design-approval/tools/README.md` are not here.
 - **The Read tool can't render PDFs** because poppler is not installed. Extract the text instead, writing into the scratchpad:
 
   ```
@@ -131,9 +150,25 @@ Other references:
   - Access token in memory only; refresh token in an HttpOnly cookie.
   - An agency OIDC sign-in (SSO) replaces it at MVP behind the same auth provider interface.
 - **Hard rules:**
-  - Visual and wording parity with the prototype and screenshots at 1440, 1280 and 1024 px (desktop only; phones are not a target).
-  - WCAG 2.1 AA; every hover-only detail must also work on keyboard focus.
+  - Visual and wording parity with the prototype and screenshots at 1440, 1280 and 1024 px. Desktop only; phones are not a target. WCAG reflow at 320 px is a documented exception (`Q28`).
+  - Product name "DecisionInsights" on every screen (`Q2`). Only the confirmed "Skip Questions" ships (`Q29`).
+  - Accessibility target is W3C **WCAG 2.2 AA**; every hover-only detail must also work on keyboard focus.
+  - Compliance scope is **FedRAMP + W3C only** (project owner decision, 30 Nov 2026). NIST SP 800-53 is used only as FedRAMP's control catalog. The PRD §10 extras (Section 508, ADA, OWASP, NH/NHES laws) need the owner's approval before they apply. Never claim compliance.
   - AI and claimant text is rendered as plain text, never with `dangerouslySetInnerHTML`.
   - No personal data in URLs or browser storage; only the last 4 SSN digits reach the browser.
   - All UI copy lives in i18n files, worded exactly as in the design doc §8 "States and messages".
 - **Visual references:** `docs/existing-docs/design-approval/screenshots/` and `wireframes/`.
+
+## Skills
+
+Project skills in `.claude/skills/` mirror the ClaimInsights set. They point to docs 01–11 (sections and IDs); the original sources are used only to check details.
+
+| Skill | Use it when |
+|---|---|
+| `poc-analysis` | Before building or changing a screen, or to confirm how the prototype behaves (read-only) |
+| `ui-preservation` | Building or reviewing look and behaviour; mapping prototype CSS to tokens; WCAG conflicts (report, don't silently change) |
+| `react-development` | Implementing an approved feature, route, hook or app setup (not before development is approved; never the backend) |
+| `component-development` | Creating or refactoring a reusable, accessible component |
+| `api-mock-development` | API modules, zod schemas, mappers, MSW mocks and fixtures; recording backend gaps (never invent endpoints) |
+| `testing-and-validation` | Verifying a feature: static checks, unit/component, E2E, visual parity, axe, security (never fake results) |
+| `documentation-maintenance` | After an approved decision or answered question: update docs 01–11, CLAUDE.md and the skills together (version bump, change log, stable IDs); never edit the original sources or `poc-reference/` |
