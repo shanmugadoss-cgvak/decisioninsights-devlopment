@@ -1,0 +1,21 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "poc-reference",
+      "runtimeExecutable": "node",
+      "runtimeArgs": [
+        "webapp/node_modules/vite/bin/vite.js",
+        "--config",
+        "webapp/poc-server.config.ts"
+      ],
+      "port": 4174
+    },
+    {
+      "name": "webapp",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": ["--prefix", "webapp", "run", "dev", "--", "--port", "5173", "--strictPort"],
+      "port": 5173
+    }
+  ]
+}

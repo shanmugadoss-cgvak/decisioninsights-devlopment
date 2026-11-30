@@ -1,0 +1,10 @@
+{
+  "app": {
+    "name": "DecisionInsights",
+    "setup": {
+      "title": "DecisionInsights",
+      "subtitle": "Project setup (milestone M0)",
+      "body": "The project is set up. Screens are added milestone by milestone, starting with the design building blocks in M1."
+    }
+  }
+}

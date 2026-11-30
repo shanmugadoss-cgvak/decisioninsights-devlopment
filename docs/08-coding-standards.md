@@ -4,8 +4,8 @@
 |---|---|
 | **Product** | DecisionInsights — adjudicator workspace for flagged weekly claims (frontend) |
 | **Document** | Rules for writing, reviewing and merging frontend code |
-| **Version** | 0.1 — Draft |
-| **Change log** | 0.1 (30 Nov 2026): initial draft |
+| **Version** | 0.2 — Draft |
+| **Change log** | 0.1 (30 Nov 2026): initial draft · 0.2 (30 Nov 2026): M0 project setup — actual commands in §11 |
 | **Date** | 30 November 2026 |
 | **Status** | Draft for review — **technical lead approval required** |
 | **Based on** | PRD v0.1 §8–§9; Frontend Technical Specification v0.1 §2.3, §6; prototype accessibility semantics; ClaimInsights coding standards (shared conventions, Spec §2) |
@@ -151,7 +151,19 @@
 | Playwright (+ axe, visual snapshots) | CI on merge |
 | Dependency audit, SBOM, no-mocks build check | CI |
 
-Commands will be listed in CLAUDE.md once the app is scaffolded (`M0`).
+**Commands (from `webapp/`, since M0):**
+
+| Purpose | Command |
+|---|---|
+| Type-check | `npm run typecheck` (`tsc -b`) |
+| Lint | `npm run lint` (ESLint, zero warnings allowed) |
+| Format | `npm run format:check` · fix with `npm run format` |
+| Unit and component tests | `npm test` · single file `npx vitest run src/path/File.test.tsx` · `npm run test:coverage` |
+| E2E | `npm run test:e2e` · single spec `npx playwright test e2e/<spec>.spec.ts` |
+| Production bundle check | `npm run check:no-mocks` (after a production build) |
+| Dependency audit · SBOM | `npm run audit` (fails on high / critical) · `npm run --silent sbom` |
+
+The pre-commit hook (Husky + `webapp/.lintstagedrc.js`) runs ESLint, `tsc -b`, Vitest and the Prettier check. The ESLint config (`webapp/eslint.config.js`) enforces §1, §3, §6 and §8: no `any` or `!`, no `dangerouslySetInnerHTML`, no `console`, axios only in `api/`, no imports of `mocks/`.
 
 ## 12. Definition of Done for a code change
 

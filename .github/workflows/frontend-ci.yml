@@ -1,0 +1,86 @@
+# Frontend CI (docs/08 §10-§11, docs/09 §1 and §12; FedRAMP SA-11, RA-5, SR-3, CM-7).
+# Runs on GitHub once the branch is pushed to the remote; nothing runs locally.
+# SAST, secret scanning and DAST tools are chosen with the security team (Q34).
+name: Frontend CI
+
+on:
+  pull_request:
+    paths: ['webapp/**', '.github/workflows/frontend-ci.yml']
+  push:
+    branches: [main]
+    paths: ['webapp/**', '.github/workflows/frontend-ci.yml']
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    working-directory: webapp
+
+jobs:
+  quality:
+    name: Type-check, lint, unit and component tests, build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: webapp/.nvmrc
+          cache: npm
+          cache-dependency-path: webapp/package-lock.json
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm run lint
+      - run: npm run format:check
+      - run: npm run test:coverage
+      - name: Production build
+        run: npm run build
+        env:
+          VITE_APP_ENV: production
+          # Placeholder origin for the bundle check only (reserved .invalid domain); the real
+          # API origin is set per environment at deployment (Q17).
+          VITE_API_BASE_URL: https://api.example.invalid
+          VITE_AGENCY_TIME_ZONE: America/New_York
+      - name: Production bundle contains no mock layer (FedRAMP CM-7)
+        run: npm run check:no-mocks
+      - name: Dependency audit (fails on high or critical)
+        run: npm run audit
+
+  e2e:
+    name: End-to-end and accessibility tests
+    if: github.event_name == 'push'
+    needs: quality
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: webapp/.nvmrc
+          cache: npm
+          cache-dependency-path: webapp/package-lock.json
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:e2e
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: playwright-report
+          path: webapp/playwright-report
+          retention-days: 30
+
+  sbom:
+    name: Software bill of materials
+    if: github.event_name == 'push'
+    needs: quality
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: webapp/.nvmrc
+      - run: npm ci
+      - run: npm run --silent sbom > sbom.cdx.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sbom
+          path: webapp/sbom.cdx.json

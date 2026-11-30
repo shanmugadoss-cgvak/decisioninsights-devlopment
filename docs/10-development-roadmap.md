@@ -4,8 +4,8 @@
 |---|---|
 | **Product** | DecisionInsights — adjudicator workspace for flagged weekly claims (frontend) |
 | **Document** | Build order, milestones, dependencies, Definition of Done, risks and sign-off points |
-| **Version** | 0.2 — Draft |
-| **Change log** | 0.1 (30 Nov 2026): initial draft · 0.2 (30 Nov 2026): `Q27`, `Q2`, `Q28`, `Q29` answered — M0 no longer blocked by the repository decision; working defaults A10–A12 applied |
+| **Version** | 0.3 — Draft |
+| **Change log** | 0.1 (30 Nov 2026): initial draft · 0.2 (30 Nov 2026): `Q27`, `Q2`, `Q28`, `Q29` answered — M0 no longer blocked by the repository decision; working defaults A10–A12 applied · 0.3 (30 Nov 2026): M0 project setup done (except the docs review sign-off) |
 | **Date** | 30 November 2026 |
 | **Status** | Draft for review |
 | **Based on** | PRD v0.1 §4.4, §13, §14; Frontend Technical Specification v0.1 §8 (delivery approach); documents 01–09 |
@@ -50,7 +50,7 @@ The frontend is built against the mocks while the BFF is built in parallel.
 
 | # | Milestone | Content | Requirements | Done when |
 |---|---|---|---|---|
-| M0 | Project setup and docs sign-off | `webapp/` in this repository (`Q27`, decided); scaffold (Vite, React, TS strict, ESLint, Prettier, Husky, Vitest, Playwright); pinned versions; CI; CLAUDE.md commands; docs 01–11 reviewed | — | Empty app builds, lints and tests in CI |
+| M0 | Project setup and docs sign-off | `webapp/` in this repository (`Q27`, decided); scaffold (Vite, React, TS strict, ESLint, Prettier, Husky, Vitest, Playwright); pinned versions; CI; CLAUDE.md commands; docs 01–11 reviewed | — | Empty app builds, lints and tests in CI. **Status: setup done 30 Nov 2026** (all checks pass locally; CI runs once pushed). **Open:** your review sign-off of docs 01–11 |
 | M1 | Foundation: tokens and building blocks | Tailwind `@theme` from the prototype tokens (incl. the claim-file palette, [05 §1](05-component-inventory.md#1-design-tokens)); Manrope; shared primitives and layout ([05 §2–§3](05-component-inventory.md#2-shared-primitives)); i18n set-up; app shell and sidebar | `DI-UI-02`…`-07`, `DI-FR-SH-01` | Primitives match the prototype in visual tests; axe clean |
 | M2 | API and mock layer | axios client, interceptors, `AppError`, zod schemas, mappers, query keys; MSW mock server (reflection machine, clock, drafts, lock) and fixtures with relative dates; scenarios | [06](06-api-contracts.md), [07](07-data-models.md) | Every documented endpoint is mocked; scenarios run; no mock code in the production build |
 | M3 | Sign in and session | `/login` (dev Demo accounts), `AuthProvider` (JWT), guards, `/forbidden`, idle timeout, sign-out | `DI-FR-LG-*`, `DI-FR-SH-09` | N1–N5 pass |

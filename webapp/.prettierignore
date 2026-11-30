@@ -1,0 +1,9 @@
+dist
+.vite
+coverage
+playwright-report
+test-results
+blob-report
+package-lock.json
+# Exact copy of poc-reference/css/tokens.css - never reformat.
+src/styles/tokens.css

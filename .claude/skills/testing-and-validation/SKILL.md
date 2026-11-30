@@ -22,12 +22,13 @@ Show, with evidence, that a feature matches the prototype and `docs/03`, meets i
    - List the requirement IDs in scope (`docs/02`) and their row in the traceability table (`docs/09` §9).
    - Pick the scenarios: golden path `docs/09` §4.1, negative and edge paths N1–N24 in §4.2.
 
-2. **Static checks.** Use the commands in CLAUDE.md. **Until the app is scaffolded (M0) there is no `package.json`. Report the checks as "not run: no app yet". Never fake results.** Planned checks:
-   - `tsc --noEmit`
-   - ESLint (`typescript-eslint`, `react-hooks`, `jsx-a11y`)
-   - Prettier
+2. **Static checks.** Run them from `webapp/`, using the commands in CLAUDE.md. **Never fake results**; report any check that can't run, with the reason.
+   - `npm run typecheck`, `npm run lint`, `npm run format:check`
    - a single test: `npx vitest run src/path/File.test.tsx`
    - a single spec: `npx playwright test e2e/<spec>.spec.ts`
+   - after a production build: `npm run check:no-mocks`, then `npm run audit`
+
+   Only Chromium is installed until M11.
 
 3. **Unit and component tests** (Vitest, RTL, MSW):
    - Query by role and name.

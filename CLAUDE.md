@@ -4,12 +4,15 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Repository status
 
-This repo is the starting point for the **DecisionInsights adjudicator frontend** (React). The app will be built in **`webapp/` in this repository** (`Q27`, decided 30 Nov 2026). It has **not been scaffolded yet** (milestone M0), so there are no build, lint or test commands. When it is created, add its commands here, including how to run a single test.
+This repo holds the **DecisionInsights adjudicator frontend** (React), its documentation and the approved prototype.
 
-Project-owner decisions and working assumptions are logged in `docs/01` §10.4 and §9.1. The questions still waiting on NHES, the backend developer and the security team are listed in `docs/01` §10.5.
+- **The app is in `webapp/`** (`Q27`, decided 30 Nov 2026).
+- **Milestone M0 (project setup) is done.** The app has one temporary placeholder page; the real screens are built milestone by milestone (`docs/10`).
+- Project-owner decisions and working assumptions are logged in `docs/01` §10.4 and §9.1. The questions still waiting on NHES, the backend developer and the security team are listed in `docs/01` §10.5.
 
-Right now the repo holds only documentation and reference material:
+The repository contains:
 
+- `webapp/`: the React app (see Commands below).
 - `poc-reference/`: the approved HTML/CSS/JS prototype. **It is the source of truth and is read-only. Never modify it.**
 - `docs/01`–`docs/11`: the project documentation set (Markdown, v0.1 drafts of 30 Nov 2026), written from the original sources. These are the working docs; update them only through the `documentation-maintenance` skill.
 - **Original sources. Never edit them:**
@@ -31,6 +34,28 @@ The user is not a developer. Explain technical actions in plain language and go 
 | Test levels, scenarios N1–N24, visual parity, accessibility and security tests | `docs/09-testing-strategy.md` |
 | Milestones M0–M13, dependencies, sign-off points | `docs/10-development-roadmap.md` |
 | Compliance mapping (`CMP-*`) and evidence log | `docs/11-compliance-requirements-mapping.md` |
+
+## Commands
+
+The app is in `webapp/` (Node 24, see `.nvmrc`). Run commands from `webapp/`. Package versions are pinned to the ClaimInsights baseline (`docs/04` §4.4); don't move to a newer major without approval.
+
+| Task | Command |
+|---|---|
+| Install | `npm install` (then `npx playwright install chromium` once for E2E; Firefox / WebKit from M11) |
+| Dev server | `npm run dev` (needs `VITE_APP_ENV`: copy `.env.example` to `.env.local`, which Git ignores) |
+| Build · preview | `npm run build` · `npm run preview` (preview applies the `docs/04` §10.2 security headers) |
+| Type-check · lint · format | `npm run typecheck` · `npm run lint` · `npm run format:check` (`npm run format` to fix) |
+| Unit and component tests | `npm test` · single file: `npx vitest run src/path/File.test.tsx` · coverage: `npm run test:coverage` |
+| E2E, accessibility, security | `npm run test:e2e` (builds, then serves on port 4173, plus the prototype on 4174) · single spec: `npx playwright test e2e/app-shell.spec.ts` |
+| Production bundle check · audit · SBOM | After a production build: `npm run check:no-mocks` · `npm run audit` · `npm run --silent sbom` |
+
+- **Pre-commit hook:** Husky runs ESLint, `tsc -b`, the Vitest suite and a Prettier check when staged files need it (`webapp/.lintstagedrc.js`). Never bypass it.
+- **Previewing:** `.claude/launch.json` has `webapp` (dev server, port 5173) and `poc-reference` (the prototype, port 4174).
+- **Git:**
+  - The remote is `origin` on GitHub.
+  - Work on short-lived branches (`feature/…`, `fix/…`, `docs/…`).
+  - Commit only when asked; **never push unless the user asks.**
+  - CI (`.github/workflows/frontend-ci.yml`) runs on GitHub only after a push.
 
 ## Scope
 

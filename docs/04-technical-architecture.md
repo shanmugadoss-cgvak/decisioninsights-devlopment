@@ -4,8 +4,8 @@
 |---|---|
 | **Product** | DecisionInsights — adjudicator workspace for flagged weekly claims |
 | **Document** | Frontend architecture, frontend / backend responsibilities, state and polling, mock strategy, authentication, security, accessibility and configuration |
-| **Version** | 0.2 — Draft |
-| **Change log** | 0.1 (30 Nov 2026): initial draft · 0.2 (30 Nov 2026): repository decided — the app is in `webapp/` in this repository (`Q27`); mock data rule per A11 |
+| **Version** | 0.3 — Draft |
+| **Change log** | 0.1 (30 Nov 2026): initial draft · 0.2 (30 Nov 2026): repository decided — the app is in `webapp/` in this repository (`Q27`); mock data rule per A11 · 0.3 (30 Nov 2026): M0 project setup — pinned versions (§4.4), environment variables (§13) |
 | **Date** | 30 November 2026 |
 | **Status** | Draft for review — **technical lead review required** |
 | **Based on** | PRD v0.1 §8–§9; Frontend Technical Specification v0.1 §2–§6 (where the PRD does not supersede it); Reading Guide (system and data sources) |
@@ -134,7 +134,22 @@ Agency identity provider ── OIDC SSO with MFA at MVP (JWT login against the 
 
 ### 4.4 Versions
 
-The exact versions are pinned in the lockfile at project setup (`M0`, Spec §2). No move to a newer major version without approval. The CSP compatibility of each runtime package (for example sonner and react-pdf) is checked at `M1`.
+**Pinned at M0 (30 Nov 2026), identical to the ClaimInsights baseline** (project owner decision; Spec §2). Exact versions are in `webapp/package.json` and `webapp/package-lock.json`. No move to a newer major version without approval.
+
+| Group | Packages (version) |
+|---|---|
+| Runtime (installed at M0) | react, react-dom 19.3.1 · react-router 7.18.5 · i18next 27.1.1 · react-i18next 18.0.1 · @fontsource/manrope 5.3.0 · clsx 2.1.1 · tailwind-merge 3.7.0 |
+| Build and quality | typescript 5.9.3 · vite 7.3.8 · @vitejs/plugin-react 5.2.0 · tailwindcss, @tailwindcss/vite 4.3.5 · eslint, @eslint/js 9.39.5 · typescript-eslint 8.72.2 · eslint-plugin-jsx-a11y 6.10.2 · eslint-plugin-react-hooks 7.1.1 · prettier 3.10.0 (+ prettier-plugin-tailwindcss 0.8.1) · husky 9.1.7 · lint-staged 17.6.0 |
+| Tests | vitest, @vitest/coverage-v8 4.1.12 · jsdom 31.0.0 · @testing-library/react 16.3.3, /dom 10.4.2, /jest-dom 7.0.1, /user-event 14.6.9 · axe-core, @axe-core/playwright 4.14.0 · @playwright/test 1.65.0 (with an npm override that keeps `playwright-core` at 1.65.0, as in ClaimInsights) |
+| Added in their milestone, at the ClaimInsights versions | @tanstack/react-query 5.107.1 · axios 1.21.1 · zod 4.6.7 · react-hook-form 7.92.0 (+ @hookform/resolvers 5.9.2) · Radix primitives · lucide-react 1.72.0 · msw 2.15.0 |
+| DecisionInsights-only, versions chosen when added | react-pdf, sonner, date-fns + @date-fns/tz, Zustand (if used), lodash-es |
+
+**Differences and notes for the technical lead (Proposed):**
+- **Font package:** `@fontsource/manrope` (static 400–800, as ClaimInsights) instead of `@fontsource-variable/manrope` named in `DI-UI-04`. It renders the same weights from local files.
+- **Audit:** `npm audit` reports one **moderate** advisory (minimatch, GHSA-g3hv-75wg-m249) through `typescript-eslint` 8.72.2. It is lint tooling only and never ships. The fix is `typescript-eslint` 8.74.0, a minor upgrade; it should be agreed for **both** apps so they stay on one baseline.
+- **ESLint 9.39.5** is reported as no longer supported upstream (the same version as ClaimInsights).
+
+The CSP compatibility of each runtime package (for example sonner and react-pdf) is checked when it is added.
 
 ## 5. Repository and folder structure
 
@@ -377,6 +392,7 @@ Switching a resource changes only its module and mapper (`api/<resource>.ts`), n
 | `VITE_APP_ENV` | `development` / `uat` / `production` (the Demo accounts panel only in `development`) |
 | `VITE_API_MODE`, `VITE_API_MOCK_RESOURCES`, `VITE_MOCK_SCENARIO` | Mock switching (Proposed, §8.3) |
 
+- **In the app since M0:** `VITE_APP_ENV`, `VITE_API_BASE_URL` (HTTPS outside development) and `VITE_AGENCY_TIME_ZONE` (default America/New_York). They are validated at start-up by `webapp/src/config/env.ts` and documented in `webapp/.env.example`. The mock switches arrive in M2; OIDC at MVP.
 - **Environments:** Local (MSW or the dev BFF, with a mock IdP), Development, UAT, Production.
 - **Build output:** a static SPA (`dist/`) on any static host or CDN that serves `index.html` for unknown paths and sets the §10.2 headers.
 

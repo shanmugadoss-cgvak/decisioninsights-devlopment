@@ -1,0 +1,35 @@
+/*
+ * Page-level base styles carried over from poc-reference/css/app-new.css (lines 8–31).
+ * Values are unchanged; the gradient colour is the prototype's own value.
+ * Component styles are built in milestone M1 and later, from tokens only.
+ */
+@layer base {
+  html {
+    background: var(--page);
+    scroll-behavior: smooth;
+  }
+
+  body {
+    min-height: 100vh;
+    margin: 0;
+    background:
+      radial-gradient(circle at 88% 8%, rgba(78, 123, 209, 0.055), transparent 26%), var(--page);
+    color: var(--text);
+    font-family: var(--font);
+    font-size: var(--font-size-body);
+    text-rendering: optimizeLegibility;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  ::selection {
+    background: var(--brand-200);
+    color: var(--navy-950);
+  }
+
+  /* DI-UI-07: no smooth scrolling when the user asks for reduced motion. */
+  @media (prefers-reduced-motion: reduce) {
+    html {
+      scroll-behavior: auto;
+    }
+  }
+}

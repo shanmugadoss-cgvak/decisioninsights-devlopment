@@ -4,8 +4,8 @@
 |---|---|
 | **Product** | DecisionInsights — adjudicator workspace for flagged weekly claims (frontend) |
 | **Document** | How the frontend is tested: levels, tools, scenarios, accessibility, security, visual parity, traceability, UAT |
-| **Version** | 0.2 — Draft |
-| **Change log** | 0.1 (30 Nov 2026): initial draft · 0.2 (30 Nov 2026): test data per A11 and new edge path N24 (`date-anomaly`); reflow tested as a documented exception (`Q28`, answered) |
+| **Version** | 0.3 — Draft |
+| **Change log** | 0.1 (30 Nov 2026): initial draft · 0.2 (30 Nov 2026): test data per A11 and new edge path N24 (`date-anomaly`); reflow tested as a documented exception (`Q28`, answered) · 0.3 (30 Nov 2026): M0 project setup — actual commands; Chromium only until M11 |
 | **Date** | 30 November 2026 |
 | **Status** | Draft for review |
 | **Based on** | Frontend Technical Specification v0.1 §6.4; PRD v0.1 §9, §14 |
@@ -42,11 +42,15 @@
 
 **Coverage target:** at least 80% of lines in `features/` and `api/` (`DI-NFR-13`).
 
-**Commands:** listed in CLAUDE.md once the app is scaffolded (`M0`). Planned forms:
-- single test: `npx vitest run src/path/File.test.tsx`
-- single spec: `npx playwright test e2e/<spec>.spec.ts`
+**Commands** (from `webapp/`, since M0; full list in CLAUDE.md and [08 §11](08-coding-standards.md#11-automated-tooling)):
+- all unit and component tests: `npm test`; a single test: `npx vitest run src/path/File.test.tsx`; coverage: `npm run test:coverage`
+- E2E: `npm run test:e2e`; a single spec: `npx playwright test e2e/<spec>.spec.ts`
 
-Until then, checks are reported as **not run**.
+**Browsers:**
+- Only **Chromium** is installed and configured (desktop, 1440×900) until M11.
+- Firefox and WebKit join the matrix at M11 (§11.4).
+
+**Coverage note:** the 80% threshold is configured in `webapp/vite.config.ts`. It starts to apply once `features/` and `api/` contain code (M1–M2); at M0 they are empty.
 
 ## 2. Testing against mocks and the real API
 

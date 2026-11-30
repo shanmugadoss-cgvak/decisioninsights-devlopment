@@ -1,0 +1,4 @@
+# Keep LF line endings in the frontend so Prettier checks pass on Windows and in CI.
+* text=auto eol=lf
+*.png binary
+*.woff2 binary
