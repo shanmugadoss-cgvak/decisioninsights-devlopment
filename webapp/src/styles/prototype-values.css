@@ -70,6 +70,97 @@
   --pv-drawer-shadow: -18px 0 45px rgba(5, 18, 43, 0.16);
   --pv-toast-border: #2c8e5d; /* app-new.css 1533 */
   --pv-toast-error-border: #c0505d; /* Proposed: the error toast has no prototype design */
+
+  /* Claim file popovers (app-new.css 10693–10745, 10912–10926, 10979–10995) */
+  --pv-pop-shadow: 0 24px 48px rgba(15, 23, 42, 0.18), 0 0 0 4px rgba(37, 99, 235, 0.1);
+  --pv-pop-danger-shadow: 0 24px 48px rgba(153, 27, 27, 0.2), 0 0 0 4px rgba(239, 68, 68, 0.12);
+  --pv-pop-ok: #13284b;
+  --pv-pop-ok-shadow: 0 4px 10px rgba(19, 40, 75, 0.25);
+  --pv-pop-danger-ok-shadow: 0 4px 10px rgba(220, 38, 38, 0.28);
+  --pv-pop-danger-foot-bg: #fffafa;
+  --pv-pop-focus: 0 0 0 3px rgba(37, 99, 235, 0.25);
+  --pv-ready-pop-shadow: 0 18px 40px rgba(15, 23, 42, 0.18), 0 0 0 4px rgba(37, 99, 235, 0.08);
+  --pv-cf-textarea-focus: 0 0 0 3px rgba(37, 99, 235, 0.15);
+  --pv-cf-row-line: #eef2f7; /* 9286: dashed line between Claim Insights rows */
+  --pv-cf-avatar-dark: #0b1b3f; /* 9929: resolver initials */
+  --pv-cf-shadow-card: 0 1px 3px rgba(15, 23, 42, 0.04);
+  --pv-cf-shadow-topbar-card: 0 1px 3px rgba(15, 23, 42, 0.06);
+  --pv-cf-shadow-pill: 0 1px 2px rgba(15, 23, 42, 0.05);
+  --pv-cf-shadow-tab-active: 0 2px 8px rgba(37, 99, 235, 0.12);
+  --pv-cf-shadow-close: 0 2px 6px rgba(15, 23, 42, 0.16);
+  --pv-cf-header-bg: linear-gradient(135deg, #f8fafc 0%, #ffffff 55%, #eff6ff 100%);
+  --pv-cf-overview-icon: linear-gradient(145deg, #2563eb, #10b981);
+  --pv-cf-icon-shadow: 0 4px 12px rgba(37, 99, 235, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.18);
+  --pv-cf-icon-border: rgba(255, 255, 255, 0.18);
+  --pv-cf-card-head-bg: linear-gradient(145deg, #fff, var(--brand-50));
+  --pv-cf-history-focus: 0 0 0 3px rgba(37, 99, 235, 0.18);
+  --pv-cf-success-bg: linear-gradient(135deg, #f0faf5, #e6f5ec); /* 4636 */
+  /* Readiness meter tones (9267–9269) */
+  --pv-cf-meter-red-fill: #f87171;
+  --pv-cf-meter-red-soft: #fef2f2;
+  --pv-cf-meter-red-line: #fca5a5;
+  --pv-cf-meter-red-text: #7f1d1d;
+  --pv-cf-meter-green-fill: #4ade80;
+  --pv-cf-meter-green-soft: #f0fdf4;
+  --pv-cf-meter-green-line: #86efac;
+  --pv-cf-meter-green-text: #14532d;
+  --pv-cf-meter-amber-fill: #fcd34d;
+  --pv-cf-meter-amber-soft: #fffbeb;
+  --pv-cf-meter-amber-line: #fde68a;
+  --pv-cf-meter-amber-text: #78350f;
+  --pv-cf-info-outline: #3b82f6; /* 10977, 10068: 2 px focus outline */
+
+  /*
+   * Claim file palette (docs/05 §1, ported at M5). app-new.css styles the claim file with
+   * raw colour values (the Tailwind slate / blue / green / amber / red shades, e.g. lines
+   * 8363–8527, 9204–9527, 10036–10995). They are named here once, unchanged, and exposed
+   * to Tailwind as cf-* colours in theme.css.
+   */
+  --pv-cf-slate-50: #f8fafc;
+  --pv-cf-slate-100: #f1f5f9;
+  --pv-cf-slate-200: #e2e8f0;
+  --pv-cf-slate-300: #cbd5e1;
+  --pv-cf-slate-400: #94a3b8;
+  --pv-cf-slate-500: #64748b;
+  --pv-cf-slate-600: #475569;
+  --pv-cf-slate-700: #334155;
+  --pv-cf-slate-800: #1e293b;
+  --pv-cf-slate-900: #0f172a;
+  --pv-cf-blue-50: #eff6ff;
+  --pv-cf-blue-100: #dbeafe;
+  --pv-cf-blue-200: #bfdbfe;
+  --pv-cf-blue-300: #93c5fd;
+  --pv-cf-blue-400: #60a5fa;
+  --pv-cf-blue-500: #3b82f6;
+  --pv-cf-blue-600: #2563eb;
+  --pv-cf-blue-700: #1d4ed8;
+  --pv-cf-blue-800: #1e40af;
+  --pv-cf-blue-900: #1e3a8a;
+  --pv-cf-green-50: #f0fdf4;
+  --pv-cf-green-100: #dcfce7;
+  --pv-cf-green-200: #a7f3d0;
+  --pv-cf-green-500: #10b981;
+  --pv-cf-green-600: #16a34a;
+  --pv-cf-green-700: #15803d;
+  --pv-cf-green-800: #047857;
+  --pv-cf-green-900: #14532d;
+  --pv-cf-green-soft: #ecfdf5;
+  --pv-cf-amber-50: #fffbeb;
+  --pv-cf-amber-100: #fef3c7;
+  --pv-cf-amber-200: #fde68a;
+  --pv-cf-amber-300: #fcd34d;
+  --pv-cf-amber-400: #f59e0b;
+  --pv-cf-amber-600: #d97706;
+  --pv-cf-amber-700: #b45309;
+  --pv-cf-amber-800: #92400e;
+  --pv-cf-amber-900: #78350f;
+  --pv-cf-red-50: #fef2f2;
+  --pv-cf-red-100: #fee2e2;
+  --pv-cf-red-200: #fecaca;
+  --pv-cf-red-300: #fca5a5;
+  --pv-cf-red-600: #dc2626;
+  --pv-cf-red-700: #b91c1c;
+  --pv-cf-red-800: #991b1b;
 }
 
 @keyframes backdrop-in {

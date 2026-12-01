@@ -33,8 +33,7 @@ export const routeObjects = [
       {
         path: routes.claimPattern,
         lazy: async () => ({
-          Component: (await import('@/features/claim-file/pages/ClaimFilePlaceholderPage'))
-            .ClaimFilePlaceholderPage,
+          Component: (await import('@/features/claim-file/pages/ClaimFilePage')).ClaimFilePage,
         }),
       },
     ],

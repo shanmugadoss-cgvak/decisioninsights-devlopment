@@ -63,3 +63,82 @@ export interface QueuePage {
   readonly total: number;
   readonly counts: QueueCounts;
 }
+
+export type RqStatus =
+  | 'need_review'
+  | 'no_questions'
+  | 'sent'
+  | 'deadline_expired'
+  | 'received'
+  | 'handled'
+  | 'proceeded'
+  | 'closed';
+
+export interface QualityRating {
+  readonly score: number;
+  readonly label: string;
+}
+
+export interface ReadinessPart {
+  readonly got: number;
+  readonly of: number;
+}
+
+export interface ReadinessIssue {
+  readonly area: string;
+  readonly label: string;
+  readonly facts: ReadinessPart;
+  readonly documents: ReadinessPart;
+  readonly questions: ReadinessPart;
+  readonly percent: number;
+}
+
+/** The claim file as the Overview and top bar use it (docs/07 §3 ClaimFileModel, part). */
+export interface ClaimFile {
+  readonly claimId: string;
+  readonly status: ClaimStatus;
+  readonly readOnly: boolean;
+  readonly claimantName: string;
+  readonly weekEnding: string;
+  readonly filedAt: string;
+  readonly glance: {
+    readonly reportedCircumstance: string;
+    readonly conversationQuality: QualityRating | null;
+    readonly documentQuality: QualityRating | null;
+    readonly criticalFacts: number;
+    readonly unresolvedFacts: number;
+    readonly documentsRequired: number;
+    readonly documentsReceived: number;
+  };
+  readonly readiness: {
+    readonly overallPercent: number;
+    readonly issues: readonly ReadinessIssue[];
+  };
+  readonly issueCount: number;
+  readonly decidedCount: number;
+}
+
+export interface ReflectionSummary {
+  readonly status: RqStatus;
+  readonly locked: boolean;
+  readonly lastAudit: { readonly action: string; readonly at: string } | null;
+}
+
+export type FlagSeverity = 'high' | 'medium' | 'low';
+export type FlagState = 'open' | 'resolved' | 'no_resolution_needed';
+
+export interface FlagResolution {
+  readonly note: string | null;
+  readonly byName: string;
+  readonly byInitials: string;
+  readonly at: string;
+}
+
+export interface Flag {
+  readonly id: string;
+  readonly severity: FlagSeverity;
+  readonly title: string;
+  readonly text: string;
+  readonly state: FlagState;
+  readonly resolution: FlagResolution | null;
+}

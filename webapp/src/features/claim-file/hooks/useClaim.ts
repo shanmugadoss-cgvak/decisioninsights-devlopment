@@ -1,0 +1,72 @@
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { api, type AppError, type ResolveFlagInput } from '@/api';
+import { queryKeys } from '@/constants/queryKeys';
+import type { Flag } from '@/types/models';
+
+/** The claim file. Refetched on window focus (docs/04 §7.1). */
+export function useClaimFile(claimId: string) {
+  return useQuery({
+    queryKey: queryKeys.claim(claimId),
+    queryFn: () => api.claims.get(claimId),
+    refetchOnWindowFocus: true,
+  });
+}
+
+/**
+ * The reflection-question state the notice centre and the Overview read. The full polling
+ * rules (every 30 s while sent, at countdown zero) arrive with the workflow at M9.
+ */
+export function useReflectionSummary(claimId: string) {
+  return useQuery({
+    queryKey: queryKeys.claimReflection(claimId),
+    queryFn: () => api.claims.getReflection(claimId),
+    refetchOnWindowFocus: true,
+  });
+}
+
+export function useClaimFlags(claimId: string) {
+  return useQuery({
+    queryKey: queryKeys.claimFlags(claimId),
+    queryFn: () => api.claims.listFlags(claimId),
+  });
+}
+
+interface ResolveVariables extends ResolveFlagInput {
+  readonly flagId: string;
+  /** Shown at once; the server's saved copy replaces it. */
+  readonly optimistic: Flag;
+}
+
+/**
+ * Resolve a flag (DI-FR-OV-10): shown at once, undone if the server refuses, then the list
+ * is refreshed (docs/04 §7.1 — optimistic with rollback).
+ */
+export function useResolveFlag(
+  claimId: string,
+  { onFailed }: { readonly onFailed: (error: AppError) => void },
+) {
+  const queryClient = useQueryClient();
+  const key = queryKeys.claimFlags(claimId);
+  return useMutation<Flag, AppError, ResolveVariables, { previous: Flag[] | undefined }>({
+    mutationFn: ({ flagId, outcome, note }) =>
+      api.claims.resolveFlag(claimId, flagId, { outcome, ...(note ? { note } : {}) }),
+    onMutate: async ({ flagId, optimistic }) => {
+      await queryClient.cancelQueries({ queryKey: key });
+      const previous = queryClient.getQueryData<Flag[]>(key);
+      queryClient.setQueryData<Flag[]>(key, (flags) =>
+        flags?.map((flag) => (flag.id === flagId ? optimistic : flag)),
+      );
+      return { previous };
+    },
+    onSuccess: (saved) => {
+      queryClient.setQueryData<Flag[]>(key, (flags) =>
+        flags?.map((flag) => (flag.id === saved.id ? saved : flag)),
+      );
+    },
+    onError: (error, _variables, context) => {
+      queryClient.setQueryData(key, context?.previous);
+      onFailed(error);
+    },
+    onSettled: () => queryClient.invalidateQueries({ queryKey: key }),
+  });
+}

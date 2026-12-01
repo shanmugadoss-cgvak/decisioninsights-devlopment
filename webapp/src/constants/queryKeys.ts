@@ -6,4 +6,7 @@ export const queryKeys = {
   queueSummary: ['queue', 'summary'] as const,
   queueLists: ['queue', 'list'] as const,
   queueList: (query: QueueQuery) => ['queue', 'list', query] as const,
+  claim: (claimId: string) => ['claim', claimId] as const,
+  claimReflection: (claimId: string) => ['claim', claimId, 'reflection'] as const,
+  claimFlags: (claimId: string) => ['claim', claimId, 'flags'] as const,
 };

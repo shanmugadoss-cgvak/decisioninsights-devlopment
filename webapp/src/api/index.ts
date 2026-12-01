@@ -7,12 +7,14 @@
  */
 import { config } from '@/config';
 import { createRealAuthService, type AuthService } from './auth';
+import { createRealClaimsService, type ClaimsService } from './claims';
 import { createHttpClient } from './client';
 import { createRealQueueService, type QueueService } from './queue';
 
 export interface ApiServices {
   readonly auth: AuthService;
   readonly queue: QueueService;
+  readonly claims: ClaimsService;
 }
 
 export function createRealServices(apiOrigin: string): ApiServices {
@@ -21,6 +23,7 @@ export function createRealServices(apiOrigin: string): ApiServices {
   return {
     auth: createRealAuthService(http),
     queue: createRealQueueService(http),
+    claims: createRealClaimsService(http),
   };
 }
 
@@ -44,6 +47,9 @@ export const api: ApiServices = {
   get queue() {
     return active.queue;
   },
+  get claims() {
+    return active.claims;
+  },
 };
 
 export { AppError, isAppError, toAppError } from './errors';
@@ -51,3 +57,4 @@ export type { AppErrorKind, AppErrorMessageKey, FieldError } from './errors';
 export type { AuthService, SignInInput } from './auth';
 export { QUEUE_PAGE_SIZE } from './queue';
 export type { QueueQuery, QueueService, QueueSort } from './queue';
+export type { ClaimsService, ResolveFlagInput } from './claims';

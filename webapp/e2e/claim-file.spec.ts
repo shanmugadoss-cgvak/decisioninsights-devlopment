@@ -1,0 +1,161 @@
+import AxeBuilder from '@axe-core/playwright';
+import { expect, test, type Locator, type Page } from '@playwright/test';
+
+/**
+ * Claim file, step 5a (M5): page layout, top bar, notice centre and Overview summary —
+ * journey, CSP, accessibility, storage and layout parity with the prototype
+ * (docs/09 §4, §6, §12; DI-FR-SH-02 … 08, DI-FR-OV-01 … 10). Runs on the mock layer.
+ */
+const POC_CLAIM = 'http://localhost:4174/pages/claim-file-process-new.html';
+
+async function openClaim(page: Page) {
+  await page.goto('/login');
+  await page.getByLabel('Email address').fill('sarah.johnson@localhost.com');
+  await page.getByLabel('Password', { exact: true }).fill('adjudicatordemo');
+  await page.getByRole('button', { name: 'Sign in', exact: true }).click();
+  await expect(page).toHaveURL(/\/dashboard$/);
+  await page.getByRole('link', { name: 'Open Paul Nader claim' }).click();
+  await expect(page).toHaveURL(/\/claims\/CLM-2024-0520-001234$/);
+  await expect(page.getByText('Childcare evidence not collected')).toBeVisible();
+}
+
+test.describe('claim file', () => {
+  test('opens from the Dashboard, resolves a flag, and goes back', async ({ page }) => {
+    const cspErrors: string[] = [];
+    page.on('console', (message) => {
+      if (message.type() === 'error' && /Content Security Policy/i.test(message.text()))
+        cspErrors.push(message.text());
+    });
+    await openClaim(page);
+    await expect(page.getByRole('heading', { level: 1, name: 'Paul Nader' })).toBeVisible();
+    await expect(page.getByRole('status', { name: 'Notifications' })).toContainText(
+      'Adjudication process locked',
+    );
+
+    await page.getByRole('meter').hover();
+    await expect(page.getByRole('tooltip')).toContainText(
+      'How Adjudication Readiness is calculated',
+    );
+    await page.mouse.move(0, 0);
+
+    await page.getByRole('button', { name: 'Resolve: Childcare evidence not collected' }).click();
+    const pop = page.getByRole('dialog', { name: 'Childcare evidence not collected' });
+    await pop.getByRole('textbox').fill('Childcare letter requested.');
+    await pop.getByRole('button', { name: 'Resolve' }).click();
+    await expect(
+      page.getByRole('button', { name: 'Resolved: Childcare evidence not collected' }),
+    ).toBeDisabled();
+    await expect(page.getByTitle('3 open · 1 resolved · 0 no resolution needed')).toBeVisible();
+
+    // The popovers place themselves through element.style, which the CSP allows.
+    expect(cspErrors).toEqual([]);
+
+    await page.getByRole('link', { name: 'Back to dashboard' }).click();
+    await expect(page).toHaveURL(/\/dashboard$/);
+  });
+
+  test('has no WCAG 2.2 AA violations detectable by axe, apart from the prototype grey text', async ({
+    page,
+  }) => {
+    await openClaim(page);
+    // Known findings, reported to the project owner (docs/03 §17.3): prototype colours under
+    // the 4.5:1 WCAG 1.4.3 minimum for small text — the --muted grey (#748197), the Week Ending /
+    // Filed On labels (#94a3b8) and the Medium severity tag (#d97706).
+    const known = ['#748197', '#94a3b8', '#d97706'];
+    const check = async () => {
+      const results = await new AxeBuilder({ page })
+        .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
+        .analyze();
+      return results.violations.flatMap((violation) =>
+        violation.nodes
+          .filter(
+            (node) =>
+              violation.id !== 'color-contrast' ||
+              !node.any.some((item) =>
+                known.some((colour) => item.message.includes(`foreground color: ${colour}`)),
+              ),
+          )
+          .map((node) => `${violation.id}: ${node.target.join(' ')}`),
+      );
+    };
+    expect(await check()).toEqual([]);
+    await page.getByRole('button', { name: 'Resolve: Date discrepancy' }).click();
+    await expect(page.getByRole('dialog')).toBeVisible();
+    await page.waitForTimeout(300);
+    expect(await check()).toEqual([]);
+  });
+
+  test('stores nothing in the browser', async ({ page }) => {
+    await openClaim(page);
+    const stored = await page.evaluate(() => ({
+      local: Object.keys(window.localStorage),
+      session: Object.keys(window.sessionStorage),
+      cookies: document.cookie,
+    }));
+    expect(stored).toEqual({ local: [], session: [], cookies: '' });
+  });
+});
+
+test.describe('layout parity with the prototype claim file (DI-UI-01)', () => {
+  async function box(locator: Locator) {
+    const value = await locator.first().boundingBox();
+    if (!value) throw new Error('Element not visible.');
+    return value;
+  }
+
+  test('top bar, Overview, Claim Insights and Attention Required sit where the prototype puts them', async ({
+    page,
+    browser,
+  }, testInfo) => {
+    const poc = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+    await poc.goto(POC_CLAIM);
+    await poc.waitForLoadState('networkidle');
+    await openClaim(page);
+    await page.evaluate(() => document.fonts.ready);
+    await page.mouse.move(0, 0);
+
+    const insights = page.getByRole('region', { name: 'Claim Insights' });
+    const attention = page.getByRole('region', { name: 'Attention Required' });
+    const overview = page.getByRole('region', { name: 'Overview' });
+    const pairs: [string, Locator, Locator][] = [
+      ['top bar', page.locator('header.sticky'), poc.locator('header.claim-file-topbar')],
+      ['top bar card', page.locator('header.sticky > div'), poc.locator('.claim-topbar-card')],
+      ['back', page.getByRole('link', { name: 'Back to dashboard' }), poc.locator('.back-button')],
+      ['name', page.getByRole('heading', { level: 1 }), poc.locator('.topbar-title h1')],
+      ['overview', overview, poc.locator('.overview-card')],
+      ['overview header', overview.locator('> header'), poc.locator('.overview-card > header')],
+      ['first tab', page.getByRole('tab').first(), poc.locator('.ov-header-tabs button')],
+      [
+        'collapse',
+        page.getByRole('button', { name: 'Collapse Overview' }),
+        poc.locator('.overview-card .section-collapse-btn'),
+      ],
+      ['claim insights', insights, poc.locator('.ds-glance')],
+      ['readiness', page.getByRole('meter'), poc.locator('.ds-meter')],
+      ['attention', attention, poc.locator('.ds-attn')],
+      ['first flag', attention.getByRole('listitem'), poc.locator('.ds-attn-item')],
+      [
+        'first resolve',
+        page.getByRole('button', { name: /^Resolve: / }),
+        poc.locator('.ds-resolve'),
+      ],
+    ];
+    for (const [name, ours, theirs] of pairs) {
+      await test.step(name, async () => {
+        const [a, b] = [await box(ours), await box(theirs)];
+        for (const key of ['x', 'y', 'width', 'height'] as const) {
+          expect(Math.abs(a[key] - b[key]), `${name} ${key}`).toBeLessThanOrEqual(4);
+        }
+      });
+    }
+    await testInfo.attach('react-claim-file', {
+      body: await page.screenshot(),
+      contentType: 'image/png',
+    });
+    await testInfo.attach('prototype-claim-file', {
+      body: await poc.screenshot(),
+      contentType: 'image/png',
+    });
+    await poc.close();
+  });
+});

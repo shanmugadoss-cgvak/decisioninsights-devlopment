@@ -4,8 +4,8 @@
 |---|---|
 | **Product** | DecisionInsights — adjudicator workspace for flagged weekly claims |
 | **Document** | Frontend ↔ Python adjudicator API (BFF): endpoints, conventions, errors, InsightPackage mapping, mocks and gaps |
-| **Version** | 0.3 — Draft |
-| **Change log** | 0.1 (30 Nov 2026): initial draft · 0.2 (1 Dec 2026): M3 Sign in — the auth shapes the app now uses are listed (§4.1), still PROVISIONAL under G2; mocks are service-level in the browser and MSW in tests (§9) · 0.3 (1 Dec 2026): M4 Dashboard — queue shapes in use, PROVISIONAL (§4.2, G3); queue mocks and scenarios (§9) |
+| **Version** | 0.4 — Draft |
+| **Change log** | 0.1 (30 Nov 2026): initial draft · 0.2 (1 Dec 2026): M3 Sign in — the auth shapes the app now uses are listed (§4.1), still PROVISIONAL under G2; mocks are service-level in the browser and MSW in tests (§9) · 0.3 (1 Dec 2026): M4 Dashboard — queue shapes in use, PROVISIONAL (§4.2, G3); queue mocks and scenarios (§9) · 0.4 (1 Dec 2026): M5a — claim file, reflection summary and flag shapes in use, PROVISIONAL / PLACEHOLDER (§4.3, G4); claims mocks (§9) |
 | **Date** | 1 December 2026 |
 | **Status** | Draft for review — **backend developer review required** |
 | **Based on** | Frontend Technical Specification v0.1 §5; PRD v0.1 §8.5 and §11; Reading Guide (backend design and "Differs from our design" items) |
@@ -133,6 +133,13 @@ Cookies are sent only on `/auth/*` calls (`withCredentials`). A 401 on any other
 | `POST {claim}/flags/{flagId}/resolve` | `{ outcome: "resolved" \| "no_resolution_needed", note?: string ≤ 200 }` | 200 `Flag`; 409 if already closed | Optimistic in the UI |
 | `GET {claim}/notes` | — | 200 `Note[]` (newest first) | — |
 | `POST {claim}/notes` | `{ tag: NoteTag, text }` — ≤ 500 characters (general and issue notes) or ≤ 2000 (decision notes) | 201 `Note` | — |
+
+**Shapes in use since M5a — PROVISIONAL / PLACEHOLDER.** Defined in `webapp/src/types/api/claims.ts`; the mapper `api/mappers/claims.ts` is the only code that knows these names.
+
+- `GET {claim}` (PROVISIONAL): `claim_id`, `status`, `read_only`, `claimant { id, name }`, `week_ending`, `filed_at`, `glance { reported_circumstance, critical_facts, unresolved_facts, documents_required, documents_received }`, `readiness { overall_percent }`, `issues [{ area, label, decision }]`. **PLACEHOLDER (G4, `Q4`, `Q24`):** `glance.conversation_quality` / `document_quality` `{ score 1–5, label }` and `readiness.issues [{ area, label, facts, documents, questions: { got, of }, percent }]`.
+- `GET {claim}/reflection` (PROVISIONAL, subset): `status`, `decision_locked`, `last_audit { action, at }`. Action codes in use: `sent`, `handled`, `proceeded`, `received`, `deadline_expired`, `follow_up`, `closed_deadline`, `closed_call_window` (to confirm, G7).
+- `GET {claim}/flags` and the resolve response (PROVISIONAL): `id`, `severity`, `title`, `text`, `state`, `resolution { note, by { name, initials }, at }`.
+- `POST {claim}/flags/{flagId}/resolve` body: `outcome`, plus `note` (1–200 characters) only when resolving with a note.
 
 ### 4.4 Analysis
 
@@ -277,7 +284,7 @@ The Reading Guide also proposes designs **G1–G11** for parts no one had design
 *(Strategy: [04 §8](04-technical-architecture.md#8-mock-strategy).)*
 
 - Every mock follows §4 and the types in [07](07-data-models.md).
-- **Since M3:** the browser uses service-level mocks with the same interface as the real modules, and MSW is used only in tests of the real modules ([04 §8.2](04-technical-architecture.md#82-location-and-design)). The first mocked resource is `auth`; `queue` follows at M4, with the 8 prototype claimants dated relative to today and the scenarios `queue-empty`, `queue-error`, `pin-fails` and `session-expired`.
+- **Since M3:** the browser uses service-level mocks with the same interface as the real modules, and MSW is used only in tests of the real modules ([04 §8.2](04-technical-architecture.md#82-location-and-design)). The first mocked resource is `auth`; `queue` follows at M4, with the 8 prototype claimants dated relative to today and the scenarios `queue-empty`, `queue-error`, `pin-fails` and `session-expired`. `claims` follows at M5a: every Dashboard claim opens Paul Nader's sample (project owner decision, 1 Dec 2026), an unknown claim answers 404, a second resolve answers 409; scenarios `claim-error`, `flag-resolve-fails`, `reflection-sent`, `reflection-received`.
 - Fixtures for documented shapes start with `// PROVISIONAL — shape not confirmed by backend (Spec §5 / PRD §8.5)`. Those with no documented shape (§8 G4–G9) are marked `PLACEHOLDER`.
 - The mock server reproduces the server-side rules: the reflection status machine, deadlines, attempt limit, auto-close, lock, draft versions (`ETag` / 412), submit validation (422) and idempotent Complete (409 on repeat).
 - **Fixture data:**

@@ -1,0 +1,97 @@
+import { http, HttpResponse } from 'msw';
+import { setupServer } from 'msw/node';
+import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
+import { claimFile, claimFlags } from '@/mocks/fixtures/provisional/claim-file';
+import { queueClaims } from '@/mocks/fixtures/provisional/queue';
+import { createRealClaimsService, toResolveBody } from './claims';
+import { createHttpClient } from './client';
+
+const ORIGIN = 'https://api.test.example';
+const BASE = `${ORIGIN}/api/v1/adjudicator`;
+const server = setupServer();
+
+beforeAll(() => {
+  server.listen({ onUnhandledRequest: 'error' });
+});
+afterEach(() => {
+  server.resetHandlers();
+});
+afterAll(() => {
+  server.close();
+});
+
+const claims = () => createRealClaimsService(createHttpClient(ORIGIN));
+const row = queueClaims(new Date('2026-09-04T14:00:00Z'), 'America/New_York')[0];
+if (!row) throw new Error('Fixture missing.');
+
+describe('real claims service (PROVISIONAL / PLACEHOLDER contract, docs/06 §4.3)', () => {
+  it('maps the claim file, escaping the claim ID in the path', async () => {
+    let path = '';
+    server.use(
+      http.get(`${BASE}/claims/:id`, ({ request }) => {
+        path = new URL(request.url).pathname;
+        return HttpResponse.json(claimFile(row.item));
+      }),
+    );
+    const claim = await claims().get('CLM 1/2');
+    expect(path).toBe('/api/v1/adjudicator/claims/CLM%201%2F2');
+    expect(claim).toMatchObject({
+      claimantName: 'Paul Nader',
+      issueCount: 3,
+      decidedCount: 0,
+      glance: { criticalFacts: 18, documentsReceived: 6, documentsRequired: 7 },
+      readiness: { overallPercent: 76 },
+    });
+    expect(claim.readiness.issues.map((issue) => issue.percent)).toEqual([79, 67, 81]);
+  });
+
+  it('reads the reflection summary and the flags', async () => {
+    server.use(
+      http.get(`${BASE}/claims/:id/reflection`, () =>
+        HttpResponse.json({ status: 'sent', decision_locked: true, last_audit: null }),
+      ),
+      http.get(`${BASE}/claims/:id/flags`, () => HttpResponse.json(claimFlags())),
+    );
+    expect(await claims().getReflection('c1')).toEqual({
+      status: 'sent',
+      locked: true,
+      lastAudit: null,
+    });
+    const flags = await claims().listFlags('c1');
+    expect(flags.map((flag) => flag.id)).toEqual(['date', 'availability', 'employer', 'childcare']);
+  });
+
+  it('posts a resolve with only the documented fields', async () => {
+    let body: unknown = null;
+    server.use(
+      http.post(`${BASE}/claims/:id/flags/:flagId/resolve`, async ({ request }) => {
+        body = await request.json();
+        return HttpResponse.json({
+          ...claimFlags()[0],
+          state: 'resolved',
+          resolution: {
+            note: 'ok',
+            by: { name: 'Sarah Johnson', initials: 'SJ' },
+            at: '2026-09-04T15:00:00Z',
+          },
+        });
+      }),
+    );
+    const flag = await claims().resolveFlag('c1', 'date', { outcome: 'resolved', note: '  ok  ' });
+    expect(body).toEqual({ outcome: 'resolved', note: 'ok' });
+    expect(flag.resolution).toMatchObject({ note: 'ok', byInitials: 'SJ' });
+  });
+
+  it('drops the note for "no resolution needed" and when blank; refuses over 200', () => {
+    expect(toResolveBody({ outcome: 'no_resolution_needed', note: 'x' })).toEqual({
+      outcome: 'no_resolution_needed',
+    });
+    expect(toResolveBody({ outcome: 'resolved', note: '   ' })).toEqual({ outcome: 'resolved' });
+    expect(() => toResolveBody({ outcome: 'resolved', note: 'a'.repeat(201) })).toThrow();
+  });
+
+  it('rejects a claim file that breaks the contract', async () => {
+    server.use(http.get(`${BASE}/claims/:id`, () => HttpResponse.json({ claim_id: 'x' })));
+    await expect(claims().get('x')).rejects.toMatchObject({ kind: 'contract' });
+  });
+});

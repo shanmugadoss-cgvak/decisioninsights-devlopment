@@ -65,7 +65,7 @@ test.describe('dashboard', () => {
     // Refresh keeps the view in the URL (the mock session ends on reload, so sign in again).
     await page.getByRole('link', { name: 'Open Paul Nader claim' }).click();
     await expect(page).toHaveURL(/\/claims\/CLM-2024-0520-001234$/);
-    await expect(page.getByRole('heading', { level: 1, name: 'Claim file' })).toBeVisible();
+    await expect(page.getByRole('heading', { level: 1, name: 'Paul Nader' })).toBeVisible();
   });
 
   test('has no WCAG 2.2 AA violations detectable by axe, apart from the prototype grey text', async ({

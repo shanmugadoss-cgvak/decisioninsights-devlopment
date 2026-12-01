@@ -4,8 +4,8 @@
 |---|---|
 | **Product** | DecisionInsights — adjudicator workspace for flagged weekly claims |
 | **Document** | Page-by-page workflow, every button and interaction, states, messages, validations and responsive behaviour |
-| **Version** | 0.5 — Draft |
-| **Change log** | 0.1 (30 Nov 2026): initial draft · 0.2 (30 Nov 2026): owner answers recorded — brand "DecisionInsights" (`Q2`), only the confirmed Skip ships (`Q29`), desktop-only with a documented reflow exception (`Q28`); Claim Adjudication target per A10 · 0.3 (1 Dec 2026): Sign in as built at M3 (§3.4) — new texts flagged for wording approval; Demo accounts small text recorded (§17.3) · 0.4 (1 Dec 2026): Demo accounts panel removed (project owner, M3 review) — §3, §3.4, §15, §17.3 · 0.5 (1 Dec 2026): Dashboard as built at M4 (§4.5): differences from the prototype, new texts for wording approval, findings; §17.3 rows |
+| **Version** | 0.6 — Draft |
+| **Change log** | 0.1 (30 Nov 2026): initial draft · 0.2 (30 Nov 2026): owner answers recorded — brand "DecisionInsights" (`Q2`), only the confirmed Skip ships (`Q29`), desktop-only with a documented reflow exception (`Q28`); Claim Adjudication target per A10 · 0.3 (1 Dec 2026): Sign in as built at M3 (§3.4) — new texts flagged for wording approval; Demo accounts small text recorded (§17.3) · 0.4 (1 Dec 2026): Demo accounts panel removed (project owner, M3 review) — §3, §3.4, §15, §17.3 · 0.5 (1 Dec 2026): Dashboard as built at M4 (§4.5): differences from the prototype, new texts for wording approval, findings; §17.3 rows · 0.6 (1 Dec 2026): M4 approved and merged (§4.5); Claim file 5a as built (§6.7) — differences, new texts, contrast findings (§17.3) |
 | **Date** | 1 December 2026 |
 | **Status** | Draft for review |
 | **Based on** | Claim File Design Document v1.3 (§4 wireframes, §7 Elements and behavior, §8 States and messages, D1), approved prototype (`poc-reference/`), PRD v0.1 §6 |
@@ -271,6 +271,8 @@ Closes with ✕, the backdrop or Escape. Closes automatically when the selected 
 
 ### 4.5 As built (M4, 1 Dec 2026)
 
+**Approved by the project owner and merged, 1 Dec 2026.** The findings and new texts below still await decisions.
+
 Built on the mock layer and checked against the prototype at 1440, 1280 and 1024 px (the prototype's clock set to 08/28/2026 so its rows show). Layout matches within 4 px at all three widths.
 
 | Prototype | React Dashboard | Why |
@@ -393,6 +395,30 @@ A grid of document cards: type icon (`file-text` / `image` / `messages-square` f
 ### 6.6 Conclusion tab
 
 "Overall Conclusion" paragraph, then "Review Claim Summary" paragraphs.
+
+### 6.7 As built (M5a, 1 Dec 2026)
+
+*(Project owner decisions, 1 Dec 2026: M5 is reviewed in two parts — **5a** the page layout, top bar, notice centre and Overview summary; **5b** the Overview tabs. Controls whose target comes in a later step are shown as in the prototype and open a temporary "built in a later step" note. Every Dashboard claim opens Paul Nader's sample claim file, as in the prototype.)*
+
+Built on the mock layer and checked against `claim-file-process-new.html` at 1440, 1280 and 1024 px: the top bar, Overview header, tabs, Claim Insights, readiness bar, Attention Required and flag rows match within 4 px (most exactly). The rail (M8), Eligibility Recommendation (M6) and Decision (M10) are not shown yet.
+
+| Prototype | Built | Why |
+|---|---|---|
+| Notices: full text only through a mouse `title`; only one kind has ✕ | Each notice can be focused; the full text shows on hover and keyboard focus; every notice has ✕ and returns when the message changes | `DI-FR-SH-04`, WCAG 1.4.13 / 2.1.1 |
+| Readiness popover vanishes when the pointer moves onto it | Stays while hovered; Esc closes it; the bar is described by it | WCAG 1.4.13 |
+| Reflection questions chip always "Answered" | The real status, with the prototype's own status labels (Open, Awaiting Response, Response Received, Answered on Call, …); "No questions" is new | `DI-FR-OV-03` |
+| Resolve button named "Mark as resolved: …" | Named "Resolve: …" / "Resolving…: …" / "No action needed: …" — the name starts with the visible text | WCAG 2.5.3 |
+| Resolve button is a `role="checkbox"` | A button that opens the popover (`aria-expanded`); done flags have a disabled button | ARIA |
+| Overview tabs have no tab panel or arrow keys | `tablist` / `tabpanel`, arrow keys, one tab stop | APG tabs |
+| History opens the Claimant History drawer | Opens a "built in a later step (M8)" note | Owner decision |
+| Overview tabs open their panels | Open a "built in a later step (M5b)" note with the round ✕ | Owner decision |
+| Sample dates in August 2026; Week Ending / Filed On fixed | Dates from Paul Nader's Dashboard row, relative to today | `R9` |
+| Status pill in the top bar (hidden) and "Test: Simulate claimant response" | Not built | §2.3 |
+| "Good 4 / 5," (trailing comma) | "Good 4 / 5" | Typo |
+
+**New texts (no design; wording to approve):** the "This part is built in a later step (milestone …)." note; "We couldn't save this flag. Please try again." (error toast); the reflection chip label "No questions"; "No flags to review."
+
+**Verify:** the notice date format follows docs/07 §8 ("· 10/27/2026, 03:15 PM"; the prototype used "•"); the Resolve popover arrow has no border (Radix arrow).
 
 ## 7. Eligibility Recommendation
 
@@ -720,5 +746,6 @@ These would change the approved design and need approval first:
 | Visual designs for skeleton, error, offline, idle and access-denied states | Required, but not designed | [§2.8](#28-cross-cutting-states) |
 | ~~Demo accounts panel text at 8–10 px~~ | **Closed:** the panel is not built (project owner, 1 Dec 2026) | [§3.4](#34-as-built-m3-1-dec-2026) |
 | Grey text contrast: the `--muted` token (#748197) on white or the light surfaces is 3.6–3.9:1, under the 4.5:1 WCAG 1.4.3 minimum for small text (Dashboard card details, inactive tabs, table headings, masked SSN, results count, drawer labels) | Kept for parity; the Dashboard axe test fails on any other contrast problem. **Needs a decision:** darken `--muted` (affects every screen) or accept | [§4.5](#45-as-built-m4-1-dec-2026), `CMP-A11Y-*` |
+| More prototype colours under the 4.5:1 contrast minimum on the claim file: the Week Ending / Filed On labels (#94a3b8 on white, about 2.6:1) and the MEDIUM severity tag (#d97706 on white, about 3.2:1) | Kept for parity; the claim-file axe test fails on any other contrast problem. **Needs a decision** with the grey-text finding above | [§6.7](#67-as-built-m5a-1-dec-2026), `CMP-A11Y-*` |
 | At 1024 px with the sidebar open, the search row and the Action column are cut off at the right (the same in the prototype) | Kept for parity; the table scrolls sideways. Fits with the sidebar collapsed | [§4.5](#45-as-built-m4-1-dec-2026), `DI-UI-08` |
 | With the longer "DecisionInsights" name, the DI mark narrows, and at 1100 px and below shrinks to a sliver (the same on the prototype claim file page) | Kept for parity; a smaller name or no shrink would change the design | [§4.5](#45-as-built-m4-1-dec-2026), `Q2` |

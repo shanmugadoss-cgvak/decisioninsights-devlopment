@@ -3,7 +3,7 @@
  * it needs. Contract status: none of the adjudicator endpoints is backend-confirmed yet;
  * every shape is PROVISIONAL (docs/06 §1, §8).
  */
-export const API_RESOURCES = ['auth', 'queue'] as const;
+export const API_RESOURCES = ['auth', 'queue', 'claims'] as const;
 
 export type ApiResource = (typeof API_RESOURCES)[number];
 

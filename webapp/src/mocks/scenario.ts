@@ -13,6 +13,12 @@ export const MOCK_SCENARIOS = {
   'queue-empty': 'Dashboard: the adjudicator has no claims.',
   'queue-error': 'Dashboard: the queue and summary fail with 500 (error panels with Retry).',
   'pin-fails': 'Dashboard: pinning fails with 500; the pin is undone with a message.',
+  'claim-error':
+    'Claim file: the claim, reflection and flags fail with 500 (error panels with Retry).',
+  'flag-resolve-fails': 'Claim file: resolving a flag fails with 500; it is undone with a message.',
+  'reflection-sent': 'Claim file: questions sent, awaiting the claimant (locked).',
+  'reflection-received':
+    'Claim file: the claimant replied (unlocked; the notice shows the reply time).',
   'session-expired': 'Every data call fails with 401 after the refresh failed (N4).',
 } as const;
 

@@ -242,10 +242,10 @@ describe('Dashboard (DI-FR-DB-01 … 14)', () => {
     const { user, router } = await openDashboard();
     await user.click(screen.getByRole('button', { name: 'Claim Adjudication' }));
     expect(
-      await screen.findByRole('heading', { level: 1, name: 'Claim file' }),
+      await screen.findByRole('heading', { level: 1, name: 'Paul Nader' }),
     ).toBeInTheDocument();
     expect(router.state.location.pathname).toBe('/claims/CLM-2024-0520-001234');
-    await user.click(screen.getByRole('link', { name: 'Back to the Dashboard' }));
+    await user.click(screen.getByRole('link', { name: 'Back to dashboard' }));
     expect(
       await screen.findByRole('heading', { name: 'Adjudicator Workspace' }),
     ).toBeInTheDocument();

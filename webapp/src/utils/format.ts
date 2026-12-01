@@ -34,6 +34,11 @@ export function formatTime(value: string | Date, timeZone = config.agencyTimeZon
   return format(zoned(value, timeZone), 'h:mm a');
 }
 
+/** 10/27/2026, 03:15 PM (docs/07 §8 "Date + time"). */
+export function formatDateTime(value: string | Date, timeZone = config.agencyTimeZone): string {
+  return format(zoned(value, timeZone), 'MM/dd/yyyy, hh:mm a');
+}
+
 /** Aug 8, 2026 — the prototype's form for the benefit week (adjudicator-dashboard.html). */
 export function formatLongDate(value: string | Date, timeZone = config.agencyTimeZone): string {
   return format(zoned(value, timeZone), 'MMM d, yyyy');

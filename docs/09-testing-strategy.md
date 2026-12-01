@@ -4,8 +4,8 @@
 |---|---|
 | **Product** | DecisionInsights — adjudicator workspace for flagged weekly claims (frontend) |
 | **Document** | How the frontend is tested: levels, tools, scenarios, accessibility, security, visual parity, traceability, UAT |
-| **Version** | 0.6 — Draft |
-| **Change log** | 0.1 (30 Nov 2026): initial draft · 0.2 (30 Nov 2026): test data per A11 and new edge path N24 (`date-anomaly`); reflow tested as a documented exception (`Q28`, answered) · 0.3 (30 Nov 2026): M0 project setup — actual commands; Chromium only until M11 · 0.4 (1 Dec 2026): M3 Sign in — tests as built (§9.1), mocks in tests (§2), layout parity check (§6) · 0.5 (1 Dec 2026): no Demo accounts panel — sign-in tests type the demo accounts; parity compared with the prototype panel hidden (§6, §9.1) · 0.6 (1 Dec 2026): M4 Dashboard — tests as built (§9.1), Dashboard layout parity (§6); N4 covered |
+| **Version** | 0.7 — Draft |
+| **Change log** | 0.1 (30 Nov 2026): initial draft · 0.2 (30 Nov 2026): test data per A11 and new edge path N24 (`date-anomaly`); reflow tested as a documented exception (`Q28`, answered) · 0.3 (30 Nov 2026): M0 project setup — actual commands; Chromium only until M11 · 0.4 (1 Dec 2026): M3 Sign in — tests as built (§9.1), mocks in tests (§2), layout parity check (§6) · 0.5 (1 Dec 2026): no Demo accounts panel — sign-in tests type the demo accounts; parity compared with the prototype panel hidden (§6, §9.1) · 0.6 (1 Dec 2026): M4 Dashboard — tests as built (§9.1), Dashboard layout parity (§6); N4 covered · 0.7 (1 Dec 2026): M5a — claim file tests as built (§9.1) and layout parity (§6) |
 | **Date** | 1 December 2026 |
 | **Status** | Draft for review |
 | **Based on** | Frontend Technical Specification v0.1 §6.4; PRD v0.1 §9, §14 |
@@ -151,6 +151,7 @@ The mock server owns the reflection status, deadlines, attempt limit, auto-close
 - Differences are **reported**; baselines are never updated to hide them without approval.
 - **Sign in (M3):** `e2e/sign-in.spec.ts` opens the prototype `login.html` and the React page at 1440 px and checks that the card, fields and Sign in button are within 4 px of each other. The prototype's Demo accounts panel (not built) is hidden in the test browser's copy of the page, with the trust line's negative bottom margin that made room for it; both screenshots are attached to the report. The brand text differs by decision (`Q2`). 1280 and 1024 px are checked by eye in the page review.
 - **Dashboard (M4):** `e2e/dashboard.spec.ts` opens the prototype `adjudicator-dashboard.html` with its clock frozen at 08/28/2026 (so its sample rows show; the prototype is not changed) and the React Dashboard at 1440 px. The sidebar, top bar, nav link, profile, summary card, queue card, title bar, search row, claim ID box, table header, first row and footer must be within 4 px. In the page review they matched exactly at 1440, 1280 and 1024 px, as did the filters panel, the drawer and the collapsed sidebar.
+- **Claim file (M5a):** `e2e/claim-file.spec.ts` opens `claim-file-process-new.html` and the React claim file at 1440 px: the top bar and its card, Back, the name, the Overview card and header, the first tab, Collapse, Claim Insights, the readiness bar, Attention Required, the first flag and its Resolve button must be within 4 px. In the page review they matched at 1440, 1280 and 1024 px; the readiness and Resolve popovers and the resolved / no-action-needed rows were compared by screenshot.
 
 ## 7. Security testing
 
@@ -216,6 +217,16 @@ A full traceability table (requirement → test file) is generated from the test
 | E2E (+ axe) | `e2e/dashboard.spec.ts` | Search, filter, sort, pin, page, drawer, open a claim; axe (apart from the known grey-text contrast finding, [03 §17.3](03-ui-workflow.md#173-items-recorded-but-not-added)); only the sidebar preference in storage and no names in the URL; layout parity (§6) |
 
 **Not yet covered:** visual parity at 1280 and 1024 px is checked in the page review, not by an automated test; the expired-session path runs in component tests only (the E2E build has no scenario switch).
+
+**M5a Claim file — layout, top bar, notice centre, Overview summary (1 Dec 2026):**
+
+| Level | File | Covers |
+|---|---|---|
+| Unit (MSW) | `src/api/claims.test.ts` | Real claims module: escaped claim ID, mapping, reflection, flags, resolve body (note only when resolving, trimmed, ≤ 200), contract error |
+| Unit | `src/mocks/services/claims.mock.test.ts` | Every Dashboard claim → the sample with its Dashboard dates; 404; resolve then 409; scenarios |
+| Unit | `src/features/claim-file/rules.test.ts` | Notice priority and identity; flag order and counts; status-chip and readiness colours |
+| Component (+ axe) | `src/features/claim-file/pages/ClaimFilePage.test.tsx` | Header, dates, Back, Dashboard link current; lock / sent / received notices, focus and ✕; History note; Claim Insights values and star text; readiness breakdown on focus, Esc; Overview tabs, ✕, collapse; flags order, expand, resolve with a note and Ctrl+Enter, no resolution needed, cancel confirm, rollback on failure; error and not found |
+| E2E (+ axe) | `e2e/claim-file.spec.ts` | Dashboard → claim → resolve → Back; no CSP errors from the popovers; axe (apart from the known prototype colours, [03 §17.3](03-ui-workflow.md#173-items-recorded-but-not-added)); nothing in storage; layout parity (§6) |
 
 ## 10. User acceptance testing (UAT) and sign-off
 

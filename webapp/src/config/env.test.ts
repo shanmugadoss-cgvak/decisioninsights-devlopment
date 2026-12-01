@@ -127,7 +127,7 @@ describe('parseEnv', () => {
     const allMocked = parseEnv({
       VITE_APP_ENV: 'development',
       VITE_API_MODE: 'real',
-      VITE_API_MOCK_RESOURCES: 'auth,queue',
+      VITE_API_MOCK_RESOURCES: 'auth,queue,claims',
     });
     expect(isMockedResource(allMocked, 'queue')).toBe(true);
   });

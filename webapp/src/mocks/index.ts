@@ -8,6 +8,7 @@ import { config } from '@/config';
 import type { ApiResource } from '@/constants/api';
 import { setMockScenario } from './scenario';
 import { createMockAuthService } from './services/auth.mock';
+import { createMockClaimsService } from './services/claims.mock';
 import { createMockQueueService } from './services/queue.mock';
 import type { MockOptions } from './simulate';
 
@@ -28,6 +29,7 @@ type Factory<K extends ApiResource> = (options: MockOptions, timeZone: string) =
 const factories: { [K in ApiResource]: Factory<K> } = {
   auth: (options) => createMockAuthService(options),
   queue: (options, timeZone) => createMockQueueService({ ...options, timeZone }),
+  claims: (options, timeZone) => createMockClaimsService({ ...options, timeZone }),
 };
 
 /** Builds mock services for the given resources. */

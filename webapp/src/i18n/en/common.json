@@ -4,7 +4,12 @@
   },
   "common": {
     "retry": "Retry",
-    "loading": "Loading"
+    "loading": "Loading",
+    "confirm": {
+      "cancel": "Cancel",
+      "confirm": "Confirm",
+      "dangerEyebrow": "This can't be undone"
+    }
   },
   "shell": {
     "sidebarLabel": "Adjudicator sidebar",
@@ -173,11 +178,144 @@
       "reviewClaim": "Review claim"
     }
   },
-  "claimPlaceholder": {
+  "claimFile": {
     "pageTitle": "Claim file | DecisionInsights",
-    "title": "Claim file",
-    "body": "The claim file is built in the next steps (milestone M5).",
-    "back": "Back to the Dashboard"
+    "laterStep": {
+      "body": "This part is built in a later step (milestone {{milestone}}).",
+      "close": "Close"
+    },
+    "topBar": {
+      "back": "Back to dashboard",
+      "weekEnding": "Week Ending",
+      "filedOn": "Filed On",
+      "history": "History",
+      "historyTitle": "Claimant history: previous claims, prior adjudications and related records",
+      "historyDrawerTitle": "Claimant History"
+    },
+    "notices": {
+      "label": "Notifications",
+      "dismiss": "Dismiss notification",
+      "lock": {
+        "need_review": "Adjudication process locked — review reflection questions to proceed.",
+        "sent": "Adjudication process locked — Response Not Received. Awaiting claimant response or deadline.",
+        "deadline_expired": "Adjudication process locked — no response by the deadline. Close the request to proceed.",
+        "handled": "Adjudication process locked — capture claimant response on behalf to unlock."
+      },
+      "audit": {
+        "sent": "Reflection questions sent to claimant",
+        "handled": "Reflection questions answered on a call with the claimant",
+        "proceeded": "Proceeded without reflection questions",
+        "received": "Reflection question response received",
+        "deadline_expired": "Reflection question deadline expired",
+        "follow_up": "Follow-up reflection questions generated",
+        "closed_deadline": "Reflection question request closed without response",
+        "closed_call_window": "Claimant not reached by phone — closed to decision"
+      },
+      "withTime": "{{text}} · {{when}}"
+    },
+    "section": {
+      "collapse": "Collapse",
+      "expand": "Expand",
+      "collapseLabel": "Collapse {{section}}",
+      "expandLabel": "Expand {{section}}"
+    },
+    "overview": {
+      "title": "Overview",
+      "subtitle": "AI generated summary of the claim",
+      "tabsLabel": "Overview details",
+      "tabs": {
+        "conversation": "Conversation",
+        "documents": "Documents",
+        "conclusion": "Conclusion"
+      },
+      "closeTab": "Close and go back to the overview",
+      "closeTabTitle": "Close (back to overview)"
+    },
+    "insights": {
+      "title": "Claim Insights",
+      "subtitle": "Key facts collected for this claim",
+      "reported": "Reported circumstance",
+      "conversationQuality": "Conversation quality",
+      "documentQuality": "Document quality",
+      "qualityAlt": "{{what}}: {{score}} out of 5, {{label}}",
+      "outOf": "{{score}} / 5",
+      "criticalFacts_one": "<0>{{count}}</0> critical fact",
+      "criticalFacts_other": "<0>{{count}}</0> critical facts",
+      "unresolved": "{{count}} unresolved",
+      "currentStatus": "Current status",
+      "statusChip_one": "<0>{{count}}</0> issue resolved of {{total}}",
+      "statusChip_other": "<0>{{count}}</0> issues resolved of {{total}}",
+      "statusTitle": "{{count}} of {{total}} issues have an adjudicator decision",
+      "documentsReceived": "Documents received",
+      "docsReceived": "<0>{{received}}</0> of {{required}} received",
+      "missing": "{{count}} missing",
+      "reflection": "Reflection questions",
+      "rq": {
+        "need_review": "Open",
+        "no_questions": "No questions",
+        "sent": "Awaiting Response",
+        "deadline_expired": "Deadline Expired",
+        "received": "Response Received",
+        "handled": "Answered on Call",
+        "proceeded": "Proceed Without Questions",
+        "closed": "Closed — No Response"
+      },
+      "readiness": "Adjudication Readiness",
+      "meterLabel": "Adjudication Readiness: {{value}}%. Hover or focus for how it is calculated",
+      "infoLabel": "How Adjudication Readiness is calculated",
+      "breakdown": {
+        "title": "How Adjudication Readiness is calculated",
+        "issue": "Issue",
+        "facts": "Facts",
+        "documents": "Documents",
+        "questions": "Questions",
+        "questionsTitle": "Reflection questions answered",
+        "readiness": "Readiness",
+        "none": "None",
+        "note": "Each issue is the average of facts established, related documents received and reflection questions answered. Overall is the average of the three issues."
+      }
+    },
+    "attention": {
+      "title": "Attention Required",
+      "subtitle": "Review each flag, then select <0>Resolve</0>",
+      "countTitle": "{{open}} open · {{resolved}} resolved · {{none}} no resolution needed",
+      "severity": {
+        "high": "High",
+        "medium": "Medium",
+        "low": "Low"
+      },
+      "severityTitle": "Severity: {{level}}",
+      "resolve": "Resolve",
+      "resolving": "Resolving…",
+      "resolved": "Resolved",
+      "noAction": "No action needed",
+      "resolveLabel": "Resolve: {{title}}",
+      "resolvedLabel": "Resolved: {{title}}",
+      "noActionLabel": "No action needed: {{title}}",
+      "resolveTitle": "Review this flag and mark it resolved (add an optional note, or choose No resolution needed)",
+      "noteHeading": "Resolution note",
+      "noneHeading": "No resolution needed",
+      "resolvedBy": "Resolved by {{name}}",
+      "markedBy": "Marked no resolution needed by {{name}}",
+      "resolvedNoNote": "Resolved without a note.",
+      "markedNone": "Marked as no resolution needed.",
+      "failed": "We couldn't save this flag. Please try again.",
+      "empty": "No flags to review.",
+      "pop": {
+        "label": "Resolve flag",
+        "eyebrow": "Resolve flag",
+        "noteLabel": "Resolution Note",
+        "optional": "Optional",
+        "placeholder": "e.g. Add text here...",
+        "counter": "{{count}} / {{max}}",
+        "noResolution": "No resolution needed",
+        "cancel": "Cancel",
+        "resolve": "Resolve",
+        "markNone": "Mark no resolution needed",
+        "cancelConfirm": "Are you sure you want to cancel? Everything you entered will be cleared."
+      },
+      "resolvingLabel": "Resolving…: {{title}}"
+    }
   },
   "errors": {
     "network": "We couldn't connect. Check your internet connection and try again.",

@@ -1,6 +1,6 @@
 import { LayoutDashboard, LogOut, PanelLeftClose, PanelLeftOpen } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
-import { Link, NavLink } from 'react-router';
+import { Link, useLocation } from 'react-router';
 import { routes } from '@/constants/routes';
 import { cn } from '@/utils/cn';
 
@@ -22,6 +22,9 @@ export interface SidebarProps {
  */
 export function Sidebar({ collapsed, onToggle, user, onSignOut }: SidebarProps) {
   const { t } = useTranslation();
+  const { pathname } = useLocation();
+  const onDashboard = pathname === routes.dashboard;
+  const inSection = onDashboard || pathname.startsWith('/claims/');
   const hiddenWhenCollapsed = collapsed ? 'sr-only' : undefined;
 
   return (
@@ -74,21 +77,22 @@ export function Sidebar({ collapsed, onToggle, user, onSignOut }: SidebarProps) 
         aria-label={t('shell.navigation')}
         className={cn('relative z-[1] grid gap-2', collapsed ? 'mt-[70px]' : 'mt-[42px]')}
       >
-        <NavLink
+        <Link
           to={routes.dashboard}
-          className={({ isActive }) =>
-            cn(
-              sideLink,
-              'min-h-[47px] px-3.5 text-[var(--pv-on-navy-link)] hover:translate-x-0.5 hover:border-[var(--pv-on-navy-hover-border)] hover:bg-[var(--pv-on-navy-hover-bg)] hover:text-text-inverse motion-reduce:hover:translate-x-0',
-              collapsed && 'justify-center px-0',
-              isActive &&
-                'border-[var(--pv-nav-active-border)] bg-[image:var(--pv-nav-active-bg)] text-text-inverse shadow-[var(--pv-nav-active-shadow)]',
-            )
-          }
+          // A claim file belongs to the Dashboard section: the link stays highlighted there, as
+          // in the prototype; aria-current is "page" on the Dashboard and "true" on a claim.
+          aria-current={onDashboard ? 'page' : inSection ? 'true' : undefined}
+          className={cn(
+            sideLink,
+            'min-h-[47px] px-3.5 text-[var(--pv-on-navy-link)] hover:translate-x-0.5 hover:border-[var(--pv-on-navy-hover-border)] hover:bg-[var(--pv-on-navy-hover-bg)] hover:text-text-inverse motion-reduce:hover:translate-x-0',
+            collapsed && 'justify-center px-0',
+            inSection &&
+              'border-[var(--pv-nav-active-border)] bg-[image:var(--pv-nav-active-bg)] text-text-inverse shadow-[var(--pv-nav-active-shadow)]',
+          )}
         >
           <LayoutDashboard aria-hidden="true" />
           <span className={hiddenWhenCollapsed}>{t('shell.dashboard')}</span>
-        </NavLink>
+        </Link>
       </nav>
 
       <footer className="relative z-[1] mt-auto grid gap-[5px] border-t border-[var(--pv-on-navy-divider)] pt-2.5">

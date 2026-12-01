@@ -30,7 +30,9 @@ function SignedInProbe() {
 
 beforeEach(() => {
   resetServices();
-  installServices(createMockServices({ resources: ['auth', 'queue'], scenario: '', latencyMs: 0 }));
+  installServices(
+    createMockServices({ resources: ['auth', 'queue', 'claims'], scenario: '', latencyMs: 0 }),
+  );
 });
 afterEach(() => {
   resetServices();

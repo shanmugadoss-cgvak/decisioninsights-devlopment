@@ -22,7 +22,7 @@ export function renderApp(path: string, options: RenderAppOptions = {}) {
   clearAccessToken();
   installServices(
     createMockServices({
-      resources: ['auth', 'queue'],
+      resources: ['auth', 'queue', 'claims'],
       scenario: '',
       latencyMs: options.latencyMs ?? 0,
       ...(options.now ? { now: options.now } : {}),

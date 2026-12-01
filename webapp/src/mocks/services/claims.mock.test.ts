@@ -1,0 +1,89 @@
+import { afterEach, describe, expect, it } from 'vitest';
+import { setMockScenario } from '../scenario';
+import { createMockClaimsService } from './claims.mock';
+
+const NOW = new Date('2026-09-04T14:00:00Z');
+const service = () =>
+  createMockClaimsService({ latencyMs: 0, now: () => NOW, timeZone: 'America/New_York' });
+const PAUL = 'CLM-2024-0520-001234';
+const MARIA = 'CLM-2024-0520-001235';
+
+afterEach(() => {
+  setMockScenario('');
+});
+
+describe('mock claims server', () => {
+  it("opens Paul Nader's sample for every Dashboard claim, with his Dashboard dates", async () => {
+    const claims = service();
+    const paul = await claims.get(PAUL);
+    const maria = await claims.get(MARIA);
+    expect(paul.claimantName).toBe('Paul Nader');
+    expect(maria.claimantName).toBe('Paul Nader');
+    expect(maria.claimId).toBe(MARIA);
+    // Week ending six days ago and filed yesterday, as on the Dashboard row.
+    expect(paul.weekEnding).toBe('2026-08-29T16:00:00.000Z');
+    expect(paul.filedAt).toBe('2026-09-03T13:00:00.000Z');
+    expect(paul.readiness.overallPercent).toBe(76);
+  });
+
+  it('answers 404 for an unknown claim', async () => {
+    await expect(service().get('CLM-unknown')).rejects.toMatchObject({ kind: 'not_found' });
+  });
+
+  it('resolves a flag once, then answers 409', async () => {
+    const claims = service();
+    const saved = await claims.resolveFlag(PAUL, 'childcare', {
+      outcome: 'resolved',
+      note: 'Letter requested',
+    });
+    expect(saved).toMatchObject({
+      state: 'resolved',
+      resolution: { note: 'Letter requested', byInitials: 'SJ', at: NOW.toISOString() },
+    });
+    expect((await claims.listFlags(PAUL)).find((flag) => flag.id === 'childcare')?.state).toBe(
+      'resolved',
+    );
+    // Each claim keeps its own flags.
+    expect((await claims.listFlags(MARIA)).every((flag) => flag.state === 'open')).toBe(true);
+    await expect(
+      claims.resolveFlag(PAUL, 'childcare', { outcome: 'no_resolution_needed' }),
+    ).rejects.toMatchObject({ kind: 'conflict' });
+    await expect(claims.resolveFlag(PAUL, 'nope', { outcome: 'resolved' })).rejects.toMatchObject({
+      kind: 'not_found',
+    });
+  });
+
+  it.each([
+    ['', { status: 'need_review', locked: true, lastAudit: null }],
+    [
+      'reflection-sent',
+      {
+        status: 'sent',
+        locked: true,
+        lastAudit: { action: 'sent', at: '2026-09-04T12:00:00.000Z' },
+      },
+    ],
+    [
+      'reflection-received',
+      {
+        status: 'received',
+        locked: false,
+        lastAudit: { action: 'received', at: '2026-09-04T13:30:00.000Z' },
+      },
+    ],
+  ] as const)('scenario "%s" sets the reflection state', async (scenario, expected) => {
+    setMockScenario(scenario);
+    expect(await service().getReflection(PAUL)).toEqual(expected);
+  });
+
+  it('fails with the claim-error, flag-resolve-fails and session-expired scenarios', async () => {
+    setMockScenario('claim-error');
+    await expect(service().get(PAUL)).rejects.toMatchObject({ kind: 'server' });
+    setMockScenario('flag-resolve-fails');
+    await expect(
+      service().resolveFlag(PAUL, 'date', { outcome: 'resolved' }),
+    ).rejects.toMatchObject({ kind: 'server' });
+    setMockScenario('session-expired');
+    await expect(service().listFlags(PAUL)).rejects.toMatchObject({ kind: 'unauthenticated' });
+  });
+});
