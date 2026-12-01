@@ -118,6 +118,27 @@ export interface ClaimFile {
   readonly decidedCount: number;
   readonly issues: readonly Issue[];
   readonly conclusion: { readonly headline: string; readonly paragraphs: readonly string[] };
+  /** Relevant Timeline (DI-FR-RL-02): dated events, oldest first. */
+  readonly timeline: readonly TimelineEvent[];
+  /** Document List / Evidence Gap (DI-FR-RL-03). */
+  readonly evidence: readonly EvidenceRow[];
+}
+
+export interface TimelineEvent {
+  readonly id: string;
+  readonly from: string;
+  /** The end of a date range; null for one day. */
+  readonly to: string | null;
+  readonly text: string;
+  readonly collectedAt: string;
+  readonly source: string;
+}
+
+export interface EvidenceRow {
+  readonly description: string;
+  readonly required: number;
+  readonly received: number;
+  readonly complete: boolean;
 }
 
 /** One supporting fact found in a claimant answer (Overview Conversation tab). */
@@ -154,10 +175,42 @@ export interface ClaimDocument {
   readonly kind: 'upload' | 'transcript' | 'employer' | 'agency';
 }
 
+export interface RqAnswer {
+  readonly text: string;
+  readonly at: string;
+  /** The claimant who answered. */
+  readonly by: string;
+  /** The adjudicator who recorded it on a call; null when the claimant answered online. */
+  readonly onBehalfOf: string | null;
+  readonly source: 'claimant' | 'call';
+  /** Names of documents the claimant uploaded with the answer. */
+  readonly documents: readonly string[];
+}
+
+export interface RqQuestion {
+  readonly id: string;
+  readonly text: string;
+  readonly origin: 'ai' | 'adjudicator';
+  readonly followUp: boolean;
+  readonly state: 'suggested' | 'sent' | 'answered';
+  readonly answer: RqAnswer | null;
+}
+
+export type HowProceeded =
+  'sent_to_claimant' | 'called_claimant' | 'skipped' | 'no_reply' | 'no_contact';
+
 export interface ReflectionSummary {
   readonly status: RqStatus;
   readonly locked: boolean;
   readonly lastAudit: { readonly action: string; readonly at: string } | null;
+  readonly suggested: readonly RqQuestion[];
+  readonly rounds: readonly {
+    readonly round: number;
+    readonly channel: 'portal' | 'email' | 'phone';
+    readonly sentAt: string | null;
+    readonly questions: readonly RqQuestion[];
+  }[];
+  readonly howProceeded: HowProceeded | null;
 }
 
 export type FlagSeverity = 'high' | 'medium' | 'low';

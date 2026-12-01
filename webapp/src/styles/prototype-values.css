@@ -179,6 +179,22 @@
   --pv-an-selected-ring: 0 0 0 4px rgba(37, 99, 235, 0.14); /* 156 */
   --pv-an-selected-tag-shadow: 0 1px 3px rgba(37, 99, 235, 0.35); /* 158 */
 
+  /* Right rail (app-new.css 10272–10277, 11549–11586, 11711–11716). */
+  --pv-rail-sent-bg: #eef2ff;
+  --pv-rail-sent-line: #c7d2fe;
+  --pv-rail-sent-text: #4338ca;
+  --pv-rail-sent-icon: #4f46e5;
+  --pv-rail-answered-bg: #ecfdf5;
+  --pv-rail-answered-line: #a7f3d0;
+  --pv-rail-answered-text: #047857;
+  --pv-rail-answered-icon: #059669;
+  --pv-rail-answered-hover: #d8f0e3; /* 11580 */
+  --pv-rail-answered-ring: 0 0 0 3px rgba(15, 128, 82, 0.18); /* 11550 */
+  --pv-rail-pop-shadow:
+    0 18px 44px rgba(15, 23, 42, 0.2), 0 2px 6px rgba(15, 23, 42, 0.06); /* 11551 */
+  --pv-rail-pop-foot-bg: #fbfcfe; /* 11573 */
+  --pv-rail-doc-bg: #e8efff; /* 11714 */
+
   /*
    * Claim file palette (docs/05 §1, ported at M5). app-new.css styles the claim file with
    * raw colour values (the Tailwind slate / blue / green / amber / red shades, e.g. lines

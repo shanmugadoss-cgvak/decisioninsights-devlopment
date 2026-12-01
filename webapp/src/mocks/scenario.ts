@@ -23,6 +23,9 @@ export const MOCK_SCENARIOS = {
   'reflection-sent': 'Claim file: questions sent, awaiting the claimant (locked).',
   'reflection-received':
     'Claim file: the claimant replied (unlocked; the notice shows the reply time).',
+  'reflection-handled':
+    'Claim file: the claimant was called and the answers recorded (unlocked; Called claimant).',
+  'reflection-skipped': 'Claim file: the questions were skipped (unlocked; Skipped questions).',
   'session-expired': 'Every data call fails with 401 after the refresh failed (N4).',
 } as const;
 

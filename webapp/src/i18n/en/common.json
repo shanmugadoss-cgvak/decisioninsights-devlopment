@@ -497,6 +497,95 @@
           "policy": "Policy {{id}}"
         }
       }
+    },
+    "rail": {
+      "label": "Claim details",
+      "collapse": "Collapse {{name}}",
+      "expand": "Expand {{name}}",
+      "timeline": {
+        "title": "Relevant Timeline",
+        "subtitle": "Key events collected for this claim",
+        "name": "timeline",
+        "listLabel": "Relevant Timeline — chronological",
+        "range": "{{from}} - {{to}}",
+        "collected": "Collected: {{at}} · {{source}}",
+        "viewMore": "View more",
+        "viewLess": "View less"
+      },
+      "evidence": {
+        "title": "Document List / Evidence Gap",
+        "name": "document list",
+        "received": "{{received}} of {{total}} received",
+        "gaps_one": "{{count}} gap",
+        "gaps_other": "{{count}} gaps",
+        "tableLabel": "Expected and received evidence",
+        "col": {
+          "description": "Description",
+          "expected": "Expected",
+          "received": "Received",
+          "relevance": "Relevance"
+        },
+        "complete": "Complete",
+        "notReceived": "Not received"
+      },
+      "reflection": {
+        "title": "Reflection Questions",
+        "subtitle": "Questions to clarify with the claimant",
+        "name": "reflection questions",
+        "countTitle": "Reflection questions",
+        "listLabel": "Reflection questions",
+        "origin": {
+          "ai": "AI Generated",
+          "adjudicator": "Adjudicator"
+        },
+        "state": {
+          "sent": "Sent",
+          "answered": "Answered"
+        },
+        "viewAnswer": "Answered: view the answer",
+        "review": "Review Reflection Questions",
+        "howProceeded": "How we proceeded",
+        "how": {
+          "sent_to_claimant": "Sent to claimant",
+          "called_claimant": "Called claimant",
+          "skipped": "Skipped questions",
+          "no_reply": "No reply by the deadline",
+          "no_contact": "No contact on call"
+        },
+        "emptyTitle": "No reflection questions available",
+        "emptyText": "No AI or adjudicator questions to display.",
+        "popover": {
+          "label": "Reflection question answer",
+          "close": "Close",
+          "source": {
+            "claimant": "Claimant response",
+            "call": "Answered on call"
+          },
+          "question": "Question",
+          "answer": "Answer",
+          "uploaded": "Uploaded by the claimant",
+          "claimant": "Claimant",
+          "recordedBy": "Claimant · recorded by {{name}}"
+        }
+      },
+      "notes": {
+        "title": "Notes",
+        "subtitle": "Add or review notes on this claim",
+        "name": "notes",
+        "inputLabel": "New note",
+        "placeholder": "Add a note on this claim...",
+        "hint": "Enter to add · Shift+Enter for a new line",
+        "save": "Save",
+        "feedLabel": "Notes on this claim",
+        "count": "Notes",
+        "emptyTitle": "No notes available",
+        "emptyText": "Add a note above, or from an issue's Notes tab or the Adjudicator Decision.",
+        "tag": {
+          "general": "General",
+          "decision": "Decision"
+        },
+        "addedBy": "Added by {{name}}"
+      }
     }
   },
   "errors": {

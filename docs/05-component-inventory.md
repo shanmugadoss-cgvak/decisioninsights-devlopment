@@ -4,8 +4,8 @@
 |---|---|
 | **Product** | DecisionInsights — adjudicator workspace for flagged weekly claims |
 | **Document** | Design tokens, reusable components, feature components, icon map, prototype-to-React parity map |
-| **Version** | 0.7 — Draft |
-| **Change log** | 0.1 (30 Nov 2026): initial draft · 0.2 (1 Dec 2026): the claim-file token port moves from M1 (withdrawn) to M5, under the page-by-page order · 0.3 (1 Dec 2026): `DemoAccounts` withdrawn (no Demo accounts panel, project owner) · 0.4 (1 Dec 2026): claim-file palette ported as --pv-cf-* / cf-* (§1, M5a) · 0.5 (1 Dec 2026): issue colours named (§1, M5b) · 0.6 (1 Dec 2026): M6 — Eligibility values --pv-el-* and the shared HoverTip · 0.7 (1 Dec 2026): M7 — Analysis values --pv-an-*; Sheet onEscapeKeyDown |
+| **Version** | 0.8 — Draft |
+| **Change log** | 0.1 (30 Nov 2026): initial draft · 0.2 (1 Dec 2026): the claim-file token port moves from M1 (withdrawn) to M5, under the page-by-page order · 0.3 (1 Dec 2026): `DemoAccounts` withdrawn (no Demo accounts panel, project owner) · 0.4 (1 Dec 2026): claim-file palette ported as --pv-cf-* / cf-* (§1, M5a) · 0.5 (1 Dec 2026): issue colours named (§1, M5b) · 0.6 (1 Dec 2026): M6 — Eligibility values --pv-el-* and the shared HoverTip · 0.7 (1 Dec 2026): M7 — Analysis values --pv-an-*; Sheet onEscapeKeyDown · 0.8 (1 Dec 2026): M8a — rail values --pv-rail-*, RailWidget, HoverTip openOnFocus |
 | **Date** | 1 December 2026 |
 | **Status** | Draft for review |
 | **Based on** | Prototype `css/tokens.css`, `css/components.css`, `css/app-new.css`, `css/ai-analysis-brief.css`, pages and scripts; PRD §7 and Appendix A; Spec §3.1 |
@@ -55,6 +55,7 @@
 - *As built at M5b:* the first semantic issue colours: `--pv-issue-able` (#2563eb / #eff6ff), `--pv-issue-available` (#059669 / #ecfdf5) and `--pv-issue-refusal` (#d97706 / #fffbeb), exposed to Tailwind as `issue-*` (app-new.css 10105, 10219).
 - *As built at M6:* the Eligibility values `--pv-el-*` in `styles/prototype-values.css` (header gradient, icon, row accents and gradients per issue, pill and toggle shadows, tab bar, tab and Notes-tab shadows, close button), each with its app-new.css line. New shared `HoverTip` (`components/ui/HoverTip.tsx`): a short visual tip on hover or while its row has keyboard focus, closed with Esc (WCAG 1.4.13), hidden from screen readers because the same text is in the page as a description.
 - *As built at M7:* the Analysis values `--pv-an-*` (cyan trace, violet policy, highlight yellows, section and drawer shadows), each with its ai-analysis-brief.css line; the slate, blue, green, amber and red values reuse the `cf-*` palette. `Sheet` gains `onEscapeKeyDown`, so a drawer can use Esc for something else first (the trace drawer clears a selected step, then closes).
+- *As built at M8a:* the rail values `--pv-rail-*` (Sent and Answered badges, answer popover shadow and footer, uploaded-document chip), each with its app-new.css line. `RailWidget` is the shared rail card (icon, title, count, subtitle, collapse to the header). `HoverTip` gains `openOnFocus`, so a focusable anchor (an info button) also shows its tip on keyboard focus.
 
 ### 1.2 Typography
 

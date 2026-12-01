@@ -2,7 +2,7 @@ import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Locator, type Page } from '@playwright/test';
 
 /**
- * Claim file (M5–M7): page layout, top bar, notice centre, Overview, Eligibility and Analysis —
+ * Claim file (M5–M8a): page layout, top bar, notice centre, Overview, Eligibility, Analysis and the right rail —
  * journey, CSP, accessibility, storage and layout parity with the prototype
  * (docs/09 §4, §6, §12; DI-FR-SH-02 … 08, DI-FR-OV-01 … 10). Runs on the mock layer.
  */
@@ -522,6 +522,118 @@ test.describe('Analysis tab and trace drawer (M7)', () => {
       contentType: 'image/png',
     });
     await testInfo.attach('prototype-finding', {
+      body: await poc.screenshot(),
+      contentType: 'image/png',
+    });
+    await poc.close();
+  });
+});
+
+test.describe('Right rail (M8a)', () => {
+  test('collapses a widget, shows a source on focus and saves a note, with no axe violations', async ({
+    page,
+  }) => {
+    await openClaim(page);
+    const rail = page.getByRole('complementary', { name: 'Claim details' });
+    await expect(rail.getByText('2 of 3 received')).toBeVisible();
+    expect(await axeIssues(page)).toEqual([]);
+
+    // Keyboard focus on an info button shows where the event came from; Esc hides it.
+    const info = rail.getByRole('button', {
+      name: 'Collected: 08/09/2026 10:15 AM · Hospital Discharge Summary',
+    });
+    await info.focus();
+    const tip = page.getByText('Collected: 08/09/2026 10:15 AM · Hospital Discharge Summary', {
+      exact: true,
+    });
+    await expect(tip.last()).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(tip.last()).toBeHidden();
+
+    await rail.getByRole('button', { name: 'Collapse document list' }).click();
+    await expect(rail.getByRole('table')).toBeHidden();
+    await rail.getByRole('button', { name: 'Expand document list' }).click();
+    await expect(rail.getByRole('table')).toBeVisible();
+
+    const box = rail.getByRole('textbox', { name: 'New note' });
+    await box.fill('Supervisor review not required.');
+    await box.press('Enter');
+    await expect(rail.getByRole('list', { name: 'Notes on this claim' })).toContainText(
+      'Supervisor review not required.',
+    );
+    await expect(box).toHaveValue('');
+    expect(await axeIssues(page)).toEqual([]);
+  });
+
+  test('the four widgets sit where the prototype puts them', async ({
+    page,
+    browser,
+  }, testInfo) => {
+    const poc = await browser.newPage({ viewport: { width: 1440, height: 1300 } });
+    await poc.goto(POC_CLAIM);
+    await poc.waitForLoadState('networkidle');
+    await page.setViewportSize({ width: 1440, height: 1300 });
+    await openClaim(page);
+    await page.evaluate(() => document.fonts.ready);
+    const near = async (name: string, ours: Locator, theirs: Locator) => {
+      const [a, b] = [await ours.first().boundingBox(), await theirs.first().boundingBox()];
+      if (!a || !b) throw new Error(`${name} not visible.`);
+      for (const key of ['x', 'y', 'width', 'height'] as const) {
+        expect(Math.abs(a[key] - b[key]), `${name} ${key}`).toBeLessThanOrEqual(4);
+      }
+    };
+    const rail = page.getByRole('complementary', { name: 'Claim details' });
+    const pocRail = poc.locator('.claim-decision-rail');
+    await expect(rail.getByText('Childcare evidence')).toBeVisible();
+    await near('rail', rail, pocRail);
+    await near(
+      'timeline',
+      rail.getByRole('region', { name: /^Relevant Timeline/ }),
+      pocRail.locator('.timeline-widget'),
+    );
+    await near(
+      'first event',
+      rail.getByRole('listitem').first(),
+      pocRail.locator('.rt-item').first(),
+    );
+    await near(
+      'evidence',
+      rail.getByRole('region', { name: /^Document List/ }),
+      pocRail.locator('.evidence-widget'),
+    );
+    await near(
+      'evidence gap row',
+      rail.getByRole('row').last(),
+      pocRail.locator('.evidence-table tbody tr').last(),
+    );
+    await near(
+      'questions',
+      rail.getByRole('region', { name: /^Reflection Questions/ }),
+      pocRail.locator('.reflection-widget'),
+    );
+    await near(
+      'first question',
+      rail
+        .getByRole('region', { name: /^Reflection Questions/ })
+        .getByRole('listitem')
+        .first(),
+      pocRail.locator('.rq-status-item').first(),
+    );
+    await near(
+      'notes',
+      rail.getByRole('region', { name: /^Notes/ }),
+      pocRail.locator('.notes-widget'),
+    );
+    await near(
+      'note box',
+      rail.getByRole('textbox', { name: 'New note' }),
+      pocRail.locator('[data-rail-note-input]'),
+    );
+    await testInfo.attach('react-rail', {
+      body: await page.screenshot(),
+      contentType: 'image/png',
+    });
+    await testInfo.attach('prototype-rail', {
       body: await poc.screenshot(),
       contentType: 'image/png',
     });

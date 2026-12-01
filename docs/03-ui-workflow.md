@@ -4,8 +4,8 @@
 |---|---|
 | **Product** | DecisionInsights — adjudicator workspace for flagged weekly claims |
 | **Document** | Page-by-page workflow, every button and interaction, states, messages, validations and responsive behaviour |
-| **Version** | 0.9 — Draft |
-| **Change log** | 0.1 (30 Nov 2026): initial draft · 0.2 (30 Nov 2026): owner answers recorded — brand "DecisionInsights" (`Q2`), only the confirmed Skip ships (`Q29`), desktop-only with a documented reflow exception (`Q28`); Claim Adjudication target per A10 · 0.3 (1 Dec 2026): Sign in as built at M3 (§3.4) — new texts flagged for wording approval; Demo accounts small text recorded (§17.3) · 0.4 (1 Dec 2026): Demo accounts panel removed (project owner, M3 review) — §3, §3.4, §15, §17.3 · 0.5 (1 Dec 2026): Dashboard as built at M4 (§4.5): differences from the prototype, new texts for wording approval, findings; §17.3 rows · 0.6 (1 Dec 2026): M4 approved and merged (§4.5); Claim file 5a as built (§6.7) — differences, new texts, contrast findings (§17.3) · 0.7 (1 Dec 2026): M5a approved; Overview tabs as built (§6.8); §6.4 prototype note corrected; contrast findings for the green chip and dimmed answers (§17.3) · 0.8 (1 Dec 2026): M6 Eligibility Recommendation as built (§7.3): differences from the prototype, new texts, Verify item; §17.3 Able Deny vs conclusion · 0.9 (1 Dec 2026): M7 Analysis tab and trace drawer as built (§8.3): differences, new texts, sample-data notes; §17.3 dimmed trace steps |
+| **Version** | 1.0 — Draft |
+| **Change log** | 0.1 (30 Nov 2026): initial draft · 0.2 (30 Nov 2026): owner answers recorded — brand "DecisionInsights" (`Q2`), only the confirmed Skip ships (`Q29`), desktop-only with a documented reflow exception (`Q28`); Claim Adjudication target per A10 · 0.3 (1 Dec 2026): Sign in as built at M3 (§3.4) — new texts flagged for wording approval; Demo accounts small text recorded (§17.3) · 0.4 (1 Dec 2026): Demo accounts panel removed (project owner, M3 review) — §3, §3.4, §15, §17.3 · 0.5 (1 Dec 2026): Dashboard as built at M4 (§4.5): differences from the prototype, new texts for wording approval, findings; §17.3 rows · 0.6 (1 Dec 2026): M4 approved and merged (§4.5); Claim file 5a as built (§6.7) — differences, new texts, contrast findings (§17.3) · 0.7 (1 Dec 2026): M5a approved; Overview tabs as built (§6.8); §6.4 prototype note corrected; contrast findings for the green chip and dimmed answers (§17.3) · 0.8 (1 Dec 2026): M6 Eligibility Recommendation as built (§7.3): differences from the prototype, new texts, Verify item; §17.3 Able Deny vs conclusion · 0.9 (1 Dec 2026): M7 Analysis tab and trace drawer as built (§8.3): differences, new texts, sample-data notes; §17.3 dimmed trace steps · 1.0 (1 Dec 2026): M8a right rail as built (§12.1): differences, new texts, sample-data notes; §17.3 faded skipped questions |
 | **Date** | 1 December 2026 |
 | **Status** | Draft for review |
 | **Based on** | Claim File Design Document v1.3 (§4 wireframes, §7 Elements and behavior, §8 States and messages, D1), approved prototype (`poc-reference/`), PRD v0.1 §6 |
@@ -697,6 +697,36 @@ The open issue panel is up to 560 px tall before it scrolls. Drafts autosave 800
 
 "How we proceeded" values: Sent to claimant · Called claimant · Skipped questions · No reply by the deadline · No contact on call.
 
+### 12.1 As built (M8a, 1 Dec 2026)
+
+Checked against `claim-file-process-new.html` at 1440, 1280 and 1024 px. These all match within 4 px:
+
+- the rail and each widget, its header and collapse button
+- the timeline events, View more and the full list
+- the evidence table and its gap row
+- the question rows and the Review link
+- the note box, Save, the empty state and a saved note
+
+The question states (Sent, Answered and its popover, Called claimant, Skipped questions) only appear after the prototype's workflow, so they were checked against the design screenshots `15`, `17a` and `21a` and match. At 1250 px and below the rail sits under the claim in two columns, as in the prototype.
+
+| Prototype | Built | Why |
+|---|---|---|
+| A long event's full text and its "Collected …" source only through the mouse `title` | The source shows on hover **and** keyboard focus of the info button (Esc closes); the full text shows on hover, and **View more** shows every event in full for keyboard users | WCAG 1.4.13, `DI-FR-RL-02` |
+| "Collected: 08/09/2026 10:05" (24-hour) | "Collected: 08/09/2026 10:05 AM" | 12-hour time rule |
+| Relevance ✓ / ✕ named only by a mouse tooltip | A hidden text label as well ("Complete" / "Not received") | WCAG 1.4.1 |
+| The Answered badge is a span made to act as a button; the popover opens on hover and focus but focus never moves into it | A real button (`aria-expanded`) opening a labelled popover: hover or keyboard focus shows it; a click or Enter keeps it open and moves focus into it, so the answer can be selected and copied; ✕, Esc or a click outside closes it and focus returns to the badge | APG, WCAG 2.1.1 |
+| Questions, answers, events and evidence typed into the page; notes lost on reload | From the API (PROVISIONAL, with PLACEHOLDER parts under G10); notes saved on the server and shared with the issue Notes tabs | `DI-FR-RL-08` |
+| "Review Reflection Questions >" opens the step in Decision | Opens the "built in a later step (milestone M9)" note until M9 | Owner decision (later steps) |
+| The note box hint "Enter to add · Shift+Enter for a new line" only as a mouse `title` | Also the box's description for screen readers | WCAG 1.3.1 |
+
+**New texts (wording to approve):** the rail's landmark name "Claim details"; the hidden labels "Complete", "Not received" and "Added by <name>"; "Answered: view the answer" (the badge's name); the table and list names "Expected and received evidence", "Reflection questions", "Notes on this claim". All visible text is the prototype's.
+
+**Sample-data notes:**
+
+- The timeline keeps the prototype's August dates and "collected" times whole, because its sentences name those dates.
+- The Evidence Gap widget says "2 of 3 received · 1 gap" while Claim Insights says "6 of 7 received · 1 missing". Both are the prototype's; the real data will agree.
+- The reflection questions and answers per state come from the mock scenarios: `reflection-sent`, `reflection-received`, `reflection-handled` and `reflection-skipped`.
+
 ## 13. Claimant History drawer
 
 *(Design §4h; `DI-FR-HI-*`. Wireframe `06-claimant-history.svg`; screenshots `29`–`30c`.)*
@@ -832,5 +862,6 @@ These would change the approved design and need approval first:
 | Overview Conversation: the "Available For Work" chip text (#059669 on white, about 3.8:1); and answers dimmed by an issue chip (40 % opacity) fall below the contrast minimum | Kept for parity — dimming is the requirement (`DI-FR-OV-12`). The axe tests skip dimmed answers and fail on any other problem. **Needs a decision:** a darker green, and dimming that keeps 4.5:1 (for example a lighter background instead of opacity) | [§6.8](#68-as-built-m5b-1-dec-2026), `CMP-A11Y-*` |
 | Eligibility: the Able row recommends Deny while its Conclusion says "No disqualifying condition identified" (prototype sample data) | Kept word for word. **Needs confirmation** that the real InsightPackage keeps the row and the conclusion consistent | [§7.3](#73-as-built-m6-1-dec-2026), `DI-FR-EL-11` |
 | Trace drawer: when a step is selected, the other steps are dimmed to 45 % opacity and fall below the contrast minimum | Kept for parity, as the Overview dimming. The axe tests skip dimmed steps and fail on any other problem. **Needs a decision** with the Overview dimming finding above | [§8.3](#83-as-built-m7-1-dec-2026), `CMP-A11Y-*` |
+| Right rail: after "Skip Questions" the questions stay listed at 55 % opacity, and the note times use #94a3b8; both fall below the contrast minimum | Kept for parity; axe skips the faded questions, and #94a3b8 is already a known colour. **Needs a decision** with the dimming findings above | [§12.1](#121-as-built-m8a-1-dec-2026), `CMP-A11Y-*` |
 | At 1024 px with the sidebar open, the search row and the Action column are cut off at the right (the same in the prototype) | Kept for parity; the table scrolls sideways. Fits with the sidebar collapsed | [§4.5](#45-as-built-m4-1-dec-2026), `DI-UI-08` |
 | With the longer "DecisionInsights" name, the DI mark narrows, and at 1100 px and below shrinks to a sliver (the same on the prototype claim file page) | Kept for parity; a smaller name or no shrink would change the design | [§4.5](#45-as-built-m4-1-dec-2026), `Q2` |

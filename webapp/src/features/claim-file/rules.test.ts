@@ -15,8 +15,11 @@ const flag = (id: string, severity: Flag['severity'], state: Flag['state'] = 'op
 });
 
 describe('notice centre priority (DI-FR-SH-04)', () => {
-  const locked = { status: 'need_review' as const, locked: true, lastAudit: null };
+  // The notice reads only status, lock and last action; the questions don't matter here.
+  const questions = { suggested: [], rounds: [], howProceeded: null };
+  const locked = { ...questions, status: 'need_review' as const, locked: true, lastAudit: null };
   const received = {
+    ...questions,
     status: 'received' as const,
     locked: false,
     lastAudit: { action: 'received', at: '2026-09-04T13:30:00Z' },

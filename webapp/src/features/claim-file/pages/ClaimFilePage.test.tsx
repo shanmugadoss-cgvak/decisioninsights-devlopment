@@ -801,3 +801,219 @@ describe('Analysis tab (DI-FR-AN-01 … 07)', () => {
     ).toBeInTheDocument();
   }, 15_000);
 });
+
+const rail = () => screen.getByRole('complementary', { name: 'Claim details' });
+const widget = (name: RegExp) => within(rail()).getByRole('region', { name });
+
+describe('Right rail (DI-FR-RL-01 … 03, -10)', () => {
+  it('shows the four widgets; each collapses to its header', async () => {
+    const { user } = await openClaim();
+    await within(rail()).findByText('Childcare evidence');
+    expect(
+      within(rail())
+        .getAllByRole('region')
+        .map((region) => region.querySelector('h3')?.firstChild?.textContent),
+    ).toEqual([
+      'Relevant Timeline',
+      'Document List / Evidence Gap',
+      'Reflection Questions',
+      'Notes',
+    ]);
+    for (const name of ['timeline', 'document list', 'reflection questions', 'notes']) {
+      const collapse = within(rail()).getByRole('button', { name: `Collapse ${name}` });
+      expect(collapse).toHaveAttribute('aria-expanded', 'true');
+      await user.click(collapse);
+      const expand = within(rail()).getByRole('button', { name: `Expand ${name}` });
+      expect(expand).toHaveAttribute('aria-expanded', 'false');
+      expect(document.getElementById(expand.getAttribute('aria-controls') ?? '')).not.toBeVisible();
+      await user.click(expand);
+    }
+    await expectNoAxeViolations(rail());
+  });
+
+  it('lists the timeline events with where each was collected; View more shows them in full', async () => {
+    const { user } = await openClaim();
+    const timeline = widget(/^Relevant Timeline/);
+    const events = await within(timeline).findAllByRole('listitem');
+    expect(events).toHaveLength(8);
+    expect(events[2]).toHaveTextContent(
+      '08/04/2026 - 08/05/2026Hospitalized for 2 days — ER admission, right wrist fracture',
+    );
+    const info = within(firstOf(events)).getByRole('button', {
+      name: 'Collected: 08/09/2026 10:05 AM · Employer Separation Notice',
+    });
+    info.focus();
+    expect(
+      await screen.findByText('Collected: 08/09/2026 10:05 AM · Employer Separation Notice', {
+        selector: '[data-radix-popper-content-wrapper] *',
+      }),
+    ).toBeInTheDocument();
+    await user.keyboard('{Escape}');
+    await waitFor(() => {
+      expect(
+        screen.queryByText('Collected: 08/09/2026 10:05 AM · Employer Separation Notice', {
+          selector: '[data-radix-popper-content-wrapper] *',
+        }),
+      ).not.toBeInTheDocument();
+    });
+    const more = within(timeline).getByRole('button', { name: 'View more' });
+    await user.click(more);
+    expect(more).toHaveAttribute('aria-expanded', 'true');
+    expect(more).toHaveTextContent('View less');
+  });
+
+  it('shows the evidence gap with text as well as colour', async () => {
+    await openClaim();
+    const evidence = widget(/^Document List/);
+    expect(evidence).toHaveTextContent('2 of 3 received · 1 gap');
+    const rows = within(evidence).getAllByRole('row').slice(1);
+    expect(rows.map((row) => row.textContent)).toEqual([
+      'Hospital record11Complete',
+      'Employer statement11Complete',
+      'Childcare evidence10Not received',
+    ]);
+  });
+});
+
+describe('Right rail — Reflection Questions (DI-FR-RL-04 … 07)', () => {
+  it('lists the questions to review; Review opens the later-step note', async () => {
+    const { user } = await openClaim();
+    const questions = widget(/^Reflection Questions/);
+    const items = await within(questions).findAllByRole('listitem');
+    expect(items.map((item) => item.textContent)).toEqual([
+      'Was Paul available after discharge?AI Generated',
+      'Did Paul refuse suitable work?AI Generated',
+    ]);
+    await user.click(
+      within(questions).getByRole('button', { name: 'Review Reflection Questions' }),
+    );
+    const note = await screen.findByRole('dialog', { name: 'Reflection Questions' });
+    expect(note).toHaveTextContent('This part is built in a later step (milestone M9).');
+  });
+
+  it('marks sent questions', async () => {
+    await openClaim({ scenario: 'reflection-sent' });
+    const questions = widget(/^Reflection Questions/);
+    await waitFor(() => {
+      expect(within(questions).getAllByText('Sent')).toHaveLength(2);
+    });
+    expect(
+      within(questions).getByRole('button', { name: 'Review Reflection Questions' }),
+    ).toBeInTheDocument();
+  });
+
+  it('opens an answer from the Answered badge; Esc closes it and focus returns', async () => {
+    const { user } = await openClaim({ scenario: 'reflection-received' });
+    const questions = widget(/^Reflection Questions/);
+    const badges = await within(questions).findAllByRole('button', {
+      name: 'Answered: view the answer',
+    });
+    expect(questions).toHaveTextContent('How we proceededSent to claimant');
+    expect(
+      within(questions).queryByRole('button', { name: 'Review Reflection Questions' }),
+    ).not.toBeInTheDocument();
+    const badge = firstOf(badges);
+    await user.click(badge);
+    const answer = await screen.findByRole('dialog', { name: 'Reflection question answer' });
+    expect(badge).toHaveAttribute('aria-expanded', 'true');
+    expect(answer).toHaveTextContent('Claimant response');
+    expect(answer).toHaveTextContent('Was Paul available after discharge?');
+    expect(answer).toHaveTextContent(
+      'Yes, available after discharge on 08/05 with no restrictions.',
+    );
+    expect(
+      within(answer).getByRole('list', { name: 'Uploaded by the claimant' }),
+    ).toHaveTextContent('Discharge clearance note');
+    expect(answer).toHaveTextContent('PNPaul NaderClaimant');
+    await waitFor(() => {
+      expect(answer).toHaveFocus();
+    });
+    await expectNoAxeViolations(answer);
+    await user.keyboard('{Escape}');
+    await waitFor(() => {
+      expect(screen.queryByRole('dialog', { name: 'Reflection question answer' })).toBeNull();
+    });
+    expect(badge).toHaveFocus();
+  });
+
+  it('shows an answer recorded on a call, and closes with ✕', async () => {
+    const { user } = await openClaim({ scenario: 'reflection-handled' });
+    const questions = widget(/^Reflection Questions/);
+    const badges = await within(questions).findAllByRole('button', {
+      name: 'Answered: view the answer',
+    });
+    expect(questions).toHaveTextContent('How we proceededCalled claimant');
+    await user.click(firstOf(badges.slice(1)));
+    const answer = await screen.findByRole('dialog', { name: 'Reflection question answer' });
+    expect(answer).toHaveTextContent('Answered on call');
+    expect(answer).toHaveTextContent('Claimant · recorded by Sarah Johnson');
+    expect(within(answer).queryByRole('list')).not.toBeInTheDocument();
+    await user.click(within(answer).getByRole('button', { name: 'Close' }));
+    await waitFor(() => {
+      expect(screen.queryByRole('dialog', { name: 'Reflection question answer' })).toBeNull();
+    });
+  });
+
+  it('fades skipped questions and says how the step ended', async () => {
+    await openClaim({ scenario: 'reflection-skipped' });
+    const questions = widget(/^Reflection Questions/);
+    await waitFor(() => {
+      expect(questions).toHaveTextContent('How we proceededSkipped questions');
+    });
+    const items = within(questions).getAllByRole('listitem');
+    expect(items.every((item) => item.hasAttribute('data-dimmed'))).toBe(true);
+  });
+});
+
+describe('Right rail — Notes (DI-FR-RL-08, -09)', () => {
+  it('saves a General note with Enter; Shift+Enter adds a line; issue notes show too', async () => {
+    const { user } = await openClaim();
+    const notes = widget(/^Notes/);
+    expect(await within(notes).findByText('No notes available')).toBeInTheDocument();
+    const input = within(notes).getByRole('textbox', { name: 'New note' });
+    expect(input).toHaveAccessibleDescription('Enter to add · Shift+Enter for a new line');
+    expect(input).toHaveAttribute('maxlength', '500');
+    const save = within(notes).getByRole('button', { name: 'Save' });
+    expect(save).toBeDisabled();
+    await user.type(input, '   ');
+    expect(save).toBeDisabled();
+    await user.clear(input);
+    await user.type(input, 'Supervisor review{Shift>}{Enter}{/Shift}not required.');
+    expect(input).toHaveValue('Supervisor review\nnot required.');
+    await user.keyboard('{Enter}');
+    expect(input).toHaveValue('');
+    const feed = await within(notes).findByRole('list', { name: 'Notes on this claim' });
+    expect(within(feed).getAllByRole('listitem')[0]).toHaveTextContent(
+      /^General\d{2}\/\d{2}\/\d{4}, \d{2}:\d{2} [AP]MSJAdded by Sarah JohnsonSupervisor review\s*not required\.$/,
+    );
+
+    // A note from an issue's Notes tab shows in the rail with the issue name, newest first.
+    const able = await openIssue(user, 'Able To Work');
+    await user.click(within(able).getByRole('tab', { name: 'Notes' }));
+    await user.type(within(panelOf(able)).getByRole('textbox'), 'Clearance confirmed.');
+    await user.click(within(panelOf(able)).getByRole('button', { name: 'Save Note' }));
+    await waitFor(() => {
+      expect(
+        within(feed)
+          .getAllByRole('listitem')
+          .map((item) => item.firstElementChild?.firstElementChild?.textContent),
+      ).toEqual(['Able To Work', 'General']);
+    });
+    expect(notes.querySelector('h3')).toHaveTextContent('Notes2');
+    // The issue tab lists only its own notes.
+    expect(within(panelOf(able)).getAllByRole('listitem')).toHaveLength(1);
+    await expectNoAxeViolations(notes);
+  });
+
+  it('takes a note back and says so when it cannot be saved', async () => {
+    const { user } = await openClaim({ scenario: 'note-save-fails' });
+    const notes = widget(/^Notes/);
+    await user.type(within(notes).getByRole('textbox'), 'Will not save{Enter}');
+    expect(
+      await screen.findByText("We couldn't save this note. Please try again."),
+    ).toBeInTheDocument();
+    await waitFor(() => {
+      expect(notes).toHaveTextContent('No notes available');
+    });
+  });
+});

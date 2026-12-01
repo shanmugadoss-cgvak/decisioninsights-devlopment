@@ -30,12 +30,14 @@ import { ConclusionTab } from '../overview/ConclusionTab';
 import { ConversationTab } from '../overview/ConversationTab';
 import { DocumentsTab } from '../overview/DocumentsTab';
 import { OverviewSection } from '../overview/OverviewSection';
+import { RightRail } from '../rail/RightRail';
 
 /**
  * Claim file — `/claims/:claimId` (docs/03 §5–§6; prototype claim-file-process-new.html).
  * Built section by section: M5 has the page layout, the top bar with the notice centre and
  * the Overview (summary and tabs); M6 adds Eligibility Recommendation and M7 its Analysis tab
- * with the trace drawer. The right rail (M8) and Decision (M10) are added in their steps.
+ * with the trace drawer; M8a the right rail. Claimant History (M8b), the document viewer
+ * (M8c), Reflection Questions (M9) and Decision (M10) are added in their steps.
  */
 export function ClaimFilePage() {
   const { t } = useTranslation();
@@ -58,6 +60,7 @@ export function ClaimFilePage() {
   });
 
   const addNote = useAddNote(claimId, {
+    author: { name: user?.name ?? '', initials: user?.initials ?? '' },
     onFailed: () => {
       setToast((previous) => ({
         text: t('claimFile.eligibility.notes.failed'),
@@ -66,6 +69,11 @@ export function ClaimFilePage() {
       }));
     },
   });
+
+  /** Saves a note (General from the rail, or an issue area): shown at once, taken back on failure. */
+  const saveNote = (tag: string, text: string) => {
+    addNote.mutate({ tag, text });
+  };
 
   useEffect(() => {
     document.title = t('claimFile.pageTitle');
@@ -179,18 +187,7 @@ export function ClaimFilePage() {
                               issue={issue}
                               notes={notes.data}
                               onSave={(text) => {
-                                addNote.mutate({
-                                  tag: issue.area,
-                                  text,
-                                  optimistic: {
-                                    id: `pending-${String(Date.now())}`,
-                                    tag: issue.area,
-                                    text,
-                                    authorName: user?.name ?? '',
-                                    authorInitials: user?.initials ?? '',
-                                    createdAt: new Date().toISOString(),
-                                  },
-                                });
+                                saveNote(issue.area, text);
                               }}
                             />
                           );
@@ -198,8 +195,14 @@ export function ClaimFilePage() {
                     }}
                   />
                 </div>
-                {/* Right rail: Relevant Timeline, Document List, Reflection Questions, Notes (M8). */}
-                <div aria-hidden="true" />
+                <RightRail
+                  claim={claim.data}
+                  reflection={reflection.data}
+                  notes={notes.data}
+                  onSaveNote={(text) => {
+                    saveNote('general', text);
+                  }}
+                />
               </div>
             )}
           </main>

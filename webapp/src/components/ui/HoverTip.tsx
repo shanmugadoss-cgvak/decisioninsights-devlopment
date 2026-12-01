@@ -13,16 +13,20 @@ const CLOSE_DELAY_MS = 150;
 export function HoverTip({
   text,
   forceOpen = false,
+  openOnFocus = false,
   children,
 }: {
   readonly text: string;
   readonly forceOpen?: boolean;
+  /** Also show while the anchor itself has focus (a focusable anchor, e.g. an info button). */
+  readonly openOnFocus?: boolean;
   readonly children: ReactElement;
 }) {
   const [hovered, setHovered] = useState(false);
+  const [focused, setFocused] = useState(false);
   const [dismissed, setDismissed] = useState(false);
   const timer = useRef<number | null>(null);
-  const open = (hovered || forceOpen) && !dismissed;
+  const open = (hovered || forceOpen || focused) && !dismissed;
 
   const cancel = () => {
     if (timer.current !== null) window.clearTimeout(timer.current);
@@ -60,7 +64,22 @@ export function HoverTip({
 
   return (
     <RadixPopover.Root open={open}>
-      <RadixPopover.Anchor asChild onMouseEnter={show} onMouseLeave={hideSoon}>
+      <RadixPopover.Anchor
+        asChild
+        onMouseEnter={show}
+        onMouseLeave={hideSoon}
+        {...(openOnFocus
+          ? {
+              onFocus: () => {
+                setDismissed(false);
+                setFocused(true);
+              },
+              onBlur: () => {
+                setFocused(false);
+              },
+            }
+          : {})}
+      >
         {children}
       </RadixPopover.Anchor>
       <RadixPopover.Portal>

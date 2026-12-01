@@ -46,6 +46,17 @@ describe('real claims service (PROVISIONAL / PLACEHOLDER contract, docs/06 §4.3
       readiness: { overallPercent: 76 },
     });
     expect(claim.readiness.issues.map((issue) => issue.percent)).toEqual([79, 67, 81]);
+    expect(claim.timeline[0]).toMatchObject({
+      text: 'Separated from Harbor Logistics — lack of work; last day worked 07/31',
+      to: null,
+      source: 'Employer Separation Notice',
+    });
+    expect(claim.evidence[2]).toEqual({
+      description: 'Childcare evidence',
+      required: 1,
+      received: 0,
+      complete: false,
+    });
     expect(claim.issues[0]).toMatchObject({
       area: 'ABLE',
       label: 'Able To Work',
@@ -65,7 +76,14 @@ describe('real claims service (PROVISIONAL / PLACEHOLDER contract, docs/06 §4.3
   it('reads the reflection summary and the flags', async () => {
     server.use(
       http.get(`${BASE}/claims/:id/reflection`, () =>
-        HttpResponse.json({ status: 'sent', decision_locked: true, last_audit: null }),
+        HttpResponse.json({
+          status: 'sent',
+          decision_locked: true,
+          last_audit: null,
+          suggested: [],
+          rounds: [],
+          how_proceeded: null,
+        }),
       ),
       http.get(`${BASE}/claims/:id/flags`, () => HttpResponse.json(claimFlags())),
     );
@@ -73,9 +91,78 @@ describe('real claims service (PROVISIONAL / PLACEHOLDER contract, docs/06 §4.3
       status: 'sent',
       locked: true,
       lastAudit: null,
+      suggested: [],
+      rounds: [],
+      howProceeded: null,
     });
     const flags = await claims().listFlags('c1');
     expect(flags.map((flag) => flag.id)).toEqual(['date', 'availability', 'employer', 'childcare']);
+  });
+
+  it('maps the reflection questions and answers (PROVISIONAL; answer source and documents PLACEHOLDER)', async () => {
+    const question = {
+      id: 'q1',
+      text: 'Was Paul available after discharge?',
+      origin: 'ai',
+      follow_up: false,
+      state: 'answered',
+      answer: {
+        text: 'Yes.',
+        at: '2026-09-04T13:30:00Z',
+        by: 'Paul Nader',
+        on_behalf_of: 'Sarah Johnson',
+        source: 'call',
+        documents: ['Clearance.pdf'],
+      },
+    };
+    server.use(
+      http.get(`${BASE}/claims/:id/reflection`, () =>
+        HttpResponse.json({
+          status: 'handled',
+          decision_locked: false,
+          last_audit: { action: 'handled', at: '2026-09-04T13:30:00Z' },
+          suggested: [],
+          rounds: [{ round: 1, channel: 'phone', sent_at: null, questions: [question] }],
+          how_proceeded: 'called_claimant',
+        }),
+      ),
+    );
+    const reflection = await claims().getReflection('c1');
+    expect(reflection.howProceeded).toBe('called_claimant');
+    expect(reflection.rounds[0]).toMatchObject({ round: 1, channel: 'phone', sentAt: null });
+    expect(reflection.rounds[0]?.questions[0]).toEqual({
+      id: 'q1',
+      text: 'Was Paul available after discharge?',
+      origin: 'ai',
+      followUp: false,
+      state: 'answered',
+      answer: {
+        text: 'Yes.',
+        at: '2026-09-04T13:30:00Z',
+        by: 'Paul Nader',
+        onBehalfOf: 'Sarah Johnson',
+        source: 'call',
+        documents: ['Clearance.pdf'],
+      },
+    });
+  });
+
+  it('rejects a reflection state with an unknown question state', async () => {
+    server.use(
+      http.get(`${BASE}/claims/:id/reflection`, () =>
+        HttpResponse.json({
+          status: 'sent',
+          decision_locked: true,
+          last_audit: null,
+          suggested: [
+            { id: 'q', text: 'x', origin: 'ai', follow_up: false, state: 'draft', answer: null },
+          ],
+          rounds: [],
+          how_proceeded: null,
+        }),
+      ),
+    );
+    await expect(claims().getReflection('c1')).rejects.toMatchObject({ kind: 'contract' });
   });
 
   it('posts a resolve with only the documented fields', async () => {

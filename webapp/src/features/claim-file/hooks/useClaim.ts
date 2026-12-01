@@ -110,20 +110,35 @@ export function useClaimNotes(claimId: string) {
  */
 export function useAddNote(
   claimId: string,
-  { onFailed }: { readonly onFailed: (error: AppError) => void },
+  {
+    author,
+    onFailed,
+  }: {
+    /** Shown on the note until the server's copy arrives. */
+    readonly author: { readonly name: string; readonly initials: string };
+    readonly onFailed: (error: AppError) => void;
+  },
 ) {
   const queryClient = useQueryClient();
   const key = queryKeys.claimNotes(claimId);
   return useMutation<
     Note,
     AppError,
-    { readonly tag: string; readonly text: string; readonly optimistic: Note },
+    { readonly tag: string; readonly text: string },
     { previous: Note[] | undefined }
   >({
     mutationFn: ({ tag, text }) => api.claims.addNote(claimId, { tag, text }),
-    onMutate: async ({ optimistic }) => {
+    onMutate: async ({ tag, text }) => {
       await queryClient.cancelQueries({ queryKey: key });
       const previous = queryClient.getQueryData<Note[]>(key);
+      const optimistic: Note = {
+        id: `pending-${String(Date.now())}`,
+        tag,
+        text,
+        authorName: author.name,
+        authorInitials: author.initials,
+        createdAt: new Date().toISOString(),
+      };
       queryClient.setQueryData<Note[]>(key, (notes) => [optimistic, ...(notes ?? [])]);
       return { previous };
     },

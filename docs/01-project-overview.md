@@ -4,8 +4,8 @@
 |---|---|
 | **Product** | DecisionInsights — adjudicator workspace for flagged weekly claims (State of New Hampshire unemployment insurance) |
 | **Document** | Project overview, scope, responsibilities, open questions and glossary |
-| **Version** | 0.5 — Draft |
-| **Change log** | 0.1 (30 Nov 2026): initial draft, written from the PRD v0.1, the Claim File Design Document v1.3, the Frontend Technical Specification v0.1, the Reading Guide and the approved prototype · 0.2 (30 Nov 2026): project owner answered `Q2`, `Q27`, `Q28`, `Q29` (§10.4); working assumptions A10–A12 for `Q1`, `Q30` and the NHES / backend questions; A6 updated; new §10.5 "Questions to send" · 0.3 (1 Dec 2026): working decisions recorded in §10.4 — page-by-page build and service-level mocks (M3) · 0.4 (1 Dec 2026): the Demo accounts panel is not built (§10.4, §8) · 0.5 (1 Dec 2026): Q11 working answer logged (§10.4): the Analysis tab is built on a PLACEHOLDER; Q11 stays open |
+| **Version** | 0.6 — Draft |
+| **Change log** | 0.1 (30 Nov 2026): initial draft, written from the PRD v0.1, the Claim File Design Document v1.3, the Frontend Technical Specification v0.1, the Reading Guide and the approved prototype · 0.2 (30 Nov 2026): project owner answered `Q2`, `Q27`, `Q28`, `Q29` (§10.4); working assumptions A10–A12 for `Q1`, `Q30` and the NHES / backend questions; A6 updated; new §10.5 "Questions to send" · 0.3 (1 Dec 2026): working decisions recorded in §10.4 — page-by-page build and service-level mocks (M3) · 0.4 (1 Dec 2026): the Demo accounts panel is not built (§10.4, §8) · 0.5 (1 Dec 2026): Q11 working answer logged (§10.4): the Analysis tab is built on a PLACEHOLDER; Q11 stays open · 0.6 (1 Dec 2026): M8 split into 8a / 8b / 8c and the document viewer's look logged (§10.4) |
 | **Date** | 1 December 2026 |
 | **Status** | Draft for review |
 | **Owner** | TBD (product owner) |
@@ -347,6 +347,7 @@ The claimant is upstream: they file through ClaimInsights and answer reflection 
 | — | **Mocks:** service-level mocks in the browser and MSW only in tests (the ClaimInsights approach), so no mock code or service worker reaches production. Approved with the page-by-page plan | Project owner | 30 Nov 2026 | [04 §8.2](04-technical-architecture.md#82-location-and-design) |
 | — | **No Demo accounts panel** on the sign-in page, not even in development builds. The prototype's demo accounts still work with the mocked sign-in when typed in | Project owner (M3 review) | 1 Dec 2026 | `DI-FR-LG-08` withdrawn ([02 §4.2](02-prd.md#42-sign-in-login)); [03 §3.4](03-ui-workflow.md#34-as-built-m3-1-dec-2026) |
 | `Q11` (working answer) | **Build the Analysis tab on a PLACEHOLDER** built from the prototype's Analysis sample (`js/ai-analysis-brief.js`), marked PLACEHOLDER, until the backend confirms the analysis endpoint and the policy clause lookup. Policies come inside the analysis response, so no lookup path is invented. `Q11` itself stays open with the backend developer | Project owner (M7 plan) | 1 Dec 2026 | [06 §4.4](06-api-contracts.md#44-analysis); [03 §8.3](03-ui-workflow.md#83-as-built-m7-1-dec-2026) |
+| — | **M8 is reviewed in three parts:** 8a the right rail, 8b the Claimant History drawer (with the previous-week view), 8c the document viewer; each is planned, built, compared and merged on its own. **The document viewer has no design:** its look is proposed from the prototype's tokens and the drawer / dialog style, and approved in the 8c review | Project owner (M8 plan) | 1 Dec 2026 | [10 §2](10-development-roadmap.md#2-milestones-poc-phase); [03 §14.1](03-ui-workflow.md#141-document-viewer-new) |
 
 ### 10.5 Questions to send
 

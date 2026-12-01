@@ -5,6 +5,7 @@ import type {
   IssueAnalysisDto,
   NoteDto,
   ReflectionSummaryDto,
+  RqQuestionDto,
   TurnDto,
 } from '@/types/api/claims';
 import type {
@@ -15,6 +16,7 @@ import type {
   Note,
   QualityRating,
   ReflectionSummary,
+  RqQuestion,
   Turn,
 } from '@/types/models';
 
@@ -72,11 +74,50 @@ export function toClaimFile(dto: ClaimFileDto): ClaimFile {
       documentIds: issue.document_ids,
     })),
     conclusion: { headline: dto.conclusion.headline, paragraphs: dto.conclusion.paragraphs },
+    timeline: dto.timeline.map((event) => ({
+      id: event.id,
+      from: event.from,
+      to: event.to,
+      text: event.text,
+      collectedAt: event.collected_at,
+      source: event.source,
+    })),
+    evidence: dto.evidence,
+  };
+}
+
+function toRqQuestion(dto: RqQuestionDto): RqQuestion {
+  return {
+    id: dto.id,
+    text: dto.text,
+    origin: dto.origin,
+    followUp: dto.follow_up,
+    state: dto.state,
+    answer: dto.answer && {
+      text: dto.answer.text,
+      at: dto.answer.at,
+      by: dto.answer.by,
+      onBehalfOf: dto.answer.on_behalf_of,
+      source: dto.answer.source,
+      documents: dto.answer.documents,
+    },
   };
 }
 
 export function toReflectionSummary(dto: ReflectionSummaryDto): ReflectionSummary {
-  return { status: dto.status, locked: dto.decision_locked, lastAudit: dto.last_audit };
+  return {
+    status: dto.status,
+    locked: dto.decision_locked,
+    lastAudit: dto.last_audit,
+    suggested: dto.suggested.map(toRqQuestion),
+    rounds: dto.rounds.map((round) => ({
+      round: round.round,
+      channel: round.channel,
+      sentAt: round.sent_at,
+      questions: round.questions.map(toRqQuestion),
+    })),
+    howProceeded: dto.how_proceeded,
+  };
 }
 
 export function toFlag(dto: FlagDto): Flag {

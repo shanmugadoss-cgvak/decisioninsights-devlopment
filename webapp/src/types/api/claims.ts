@@ -108,6 +108,26 @@ export const ClaimFileSchema = z.object({
       document_ids: z.array(z.string()),
     }),
   ),
+  // PROVISIONAL (docs/07 §1 ClaimFile.timeline, .evidence): the right rail's Relevant Timeline
+  // (dated events with where they were collected) and Document List / Evidence Gap.
+  timeline: z.array(
+    z.object({
+      id: z.string(),
+      from: z.string(),
+      to: z.string().nullable(),
+      text: z.string(),
+      collected_at: z.string(),
+      source: z.string(),
+    }),
+  ),
+  evidence: z.array(
+    z.object({
+      description: z.string(),
+      required: z.number().int().nonnegative(),
+      received: z.number().int().nonnegative(),
+      complete: z.boolean(),
+    }),
+  ),
   // PROVISIONAL (docs/07 §1 ClaimFile.conclusion; G6): headline = "Overall Conclusion",
   // paragraphs = "Review Claim Summary".
   conclusion: z.object({ headline: z.string(), paragraphs: z.array(z.string()) }),
@@ -159,10 +179,56 @@ export const ClaimDocumentSchema = z.object({
 export const ClaimDocumentListSchema = z.array(ClaimDocumentSchema);
 export type ClaimDocumentDto = z.infer<typeof ClaimDocumentSchema>;
 
+/**
+ * A reflection question (docs/07 §1 RqQuestion) — PROVISIONAL. The answer's source and
+ * documents (names of files the claimant uploaded with it) are PLACEHOLDER (G10).
+ */
+export const RqQuestionSchema = z.object({
+  id: z.string().min(1),
+  text: z.string(),
+  origin: z.enum(['ai', 'adjudicator']),
+  follow_up: z.boolean(),
+  state: z.enum(['suggested', 'sent', 'answered']),
+  answer: z
+    .object({
+      text: z.string(),
+      at: z.string(),
+      by: z.string(),
+      on_behalf_of: z.string().nullable(),
+      source: z.enum(['claimant', 'call']),
+      documents: z.array(z.string()),
+    })
+    .nullable(),
+});
+export type RqQuestionDto = z.infer<typeof RqQuestionSchema>;
+
+/** How the adjudicator proceeded with the questions — PLACEHOLDER (G10, docs/07 §1.1). */
+export const HOW_PROCEEDED = [
+  'sent_to_claimant',
+  'called_claimant',
+  'skipped',
+  'no_reply',
+  'no_contact',
+] as const;
+
+/**
+ * The reflection state as far as the notice centre and the rail read it (docs/07 §1
+ * ReflectionState, PROVISIONAL subset); the full workflow arrives at M9.
+ */
 export const ReflectionSummarySchema = z.object({
   status: z.enum(RQ_STATUSES),
   decision_locked: z.boolean(),
   last_audit: z.object({ action: z.string(), at: z.string() }).nullable(),
+  suggested: z.array(RqQuestionSchema),
+  rounds: z.array(
+    z.object({
+      round: z.number().int().positive(),
+      channel: z.enum(['portal', 'email', 'phone']),
+      sent_at: z.string().nullable(),
+      questions: z.array(RqQuestionSchema),
+    }),
+  ),
+  how_proceeded: z.enum(HOW_PROCEEDED).nullable(),
 });
 export type ReflectionSummaryDto = z.infer<typeof ReflectionSummarySchema>;
 

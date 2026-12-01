@@ -4,8 +4,8 @@
 |---|---|
 | **Product** | DecisionInsights — adjudicator workspace for flagged weekly claims (frontend) |
 | **Document** | How the frontend is tested: levels, tools, scenarios, accessibility, security, visual parity, traceability, UAT |
-| **Version** | 1.0 — Draft |
-| **Change log** | 0.1 (30 Nov 2026): initial draft · 0.2 (30 Nov 2026): test data per A11 and new edge path N24 (`date-anomaly`); reflow tested as a documented exception (`Q28`, answered) · 0.3 (30 Nov 2026): M0 project setup — actual commands; Chromium only until M11 · 0.4 (1 Dec 2026): M3 Sign in — tests as built (§9.1), mocks in tests (§2), layout parity check (§6) · 0.5 (1 Dec 2026): no Demo accounts panel — sign-in tests type the demo accounts; parity compared with the prototype panel hidden (§6, §9.1) · 0.6 (1 Dec 2026): M4 Dashboard — tests as built (§9.1), Dashboard layout parity (§6); N4 covered · 0.7 (1 Dec 2026): M5a — claim file tests as built (§9.1) and layout parity (§6) · 0.8 (1 Dec 2026): M5b — Overview tab tests (§9.1) and parity (§6) · 0.9 (1 Dec 2026): M6 Eligibility tests (§9.1) and parity (§6) · 1.0 (1 Dec 2026): M7 Analysis tests (§9.1) and parity (§6) |
+| **Version** | 1.1 — Draft |
+| **Change log** | 0.1 (30 Nov 2026): initial draft · 0.2 (30 Nov 2026): test data per A11 and new edge path N24 (`date-anomaly`); reflow tested as a documented exception (`Q28`, answered) · 0.3 (30 Nov 2026): M0 project setup — actual commands; Chromium only until M11 · 0.4 (1 Dec 2026): M3 Sign in — tests as built (§9.1), mocks in tests (§2), layout parity check (§6) · 0.5 (1 Dec 2026): no Demo accounts panel — sign-in tests type the demo accounts; parity compared with the prototype panel hidden (§6, §9.1) · 0.6 (1 Dec 2026): M4 Dashboard — tests as built (§9.1), Dashboard layout parity (§6); N4 covered · 0.7 (1 Dec 2026): M5a — claim file tests as built (§9.1) and layout parity (§6) · 0.8 (1 Dec 2026): M5b — Overview tab tests (§9.1) and parity (§6) · 0.9 (1 Dec 2026): M6 Eligibility tests (§9.1) and parity (§6) · 1.0 (1 Dec 2026): M7 Analysis tests (§9.1) and parity (§6) · 1.1 (1 Dec 2026): M8a right rail tests (§9.1) and parity (§6) |
 | **Date** | 1 December 2026 |
 | **Status** | Draft for review |
 | **Based on** | Frontend Technical Specification v0.1 §6.4; PRD v0.1 §9, §14 |
@@ -155,6 +155,7 @@ The mock server owns the reflection status, deadlines, attempt limit, auto-close
 - **Overview tabs (M5b):** the same spec opens each tab in both pages and compares the Conversation panel, toolbar, first message, first fact lines, first document card and the Conclusion box within 4 px; in the page review every part matched at 1440, 1280 and 1024 px.
 - **Eligibility Recommendation (M6):** the same spec compares the section, the three rows, both pills, the tab bar, the Notes tab, the Facts panel and first row, the Conclusion panel and headline, and the Notes panel and box within 4 px; in the page review every part matched at 1440, 1280 and 1024 px, apart from the Documents panel (each document once, docs/03 §7.3).
 - **Analysis (M7):** the same spec compares the summary chips, the Facts card and a row with a note, the Findings card, then the drawer frame, header, Summary, AI Reasoning, Trace path and first step within 4 px. In the page review every part matched at 1440, 1280 and 1024 px for all three issues, and the first card of each drawer page.
+- **Right rail (M8a):** the same spec compares the rail, each widget, the first event, the evidence gap row, the first question and the note box within 4 px. In the page review every part matched at 1440, 1280 and 1024 px (two columns under the claim at 1024), including View more, a collapsed widget and a saved note. The question states were checked against the design screenshots.
 
 ## 7. Security testing
 
@@ -257,6 +258,15 @@ A full traceability table (requirement → test file) is generated from the test
 | Unit (MSW) and mock | `src/api/claims.test.ts`, `src/mocks/services/claims.mock.test.ts` | Path with the area escaped; mapping; contract error; the three packages; highlight ranges point at their phrases; times and document dates; unknown issue 404; `analysis-error` |
 | Component (+ axe) | `src/features/claim-file/pages/ClaimFilePage.test.tsx`, `src/features/claim-file/analysis/AnalysisParts.test.tsx` | Chips; both tables, statuses as text, notes, "None"; each link opens its drawer page; focus returns; Finding 1: lead fact, arrow keys, a jump that switches fact, selects, dims, announces and moves focus; the chip again clears; Esc clears then closes; error and Retry; skeleton; "--"; "not on file" |
 | E2E (+ axe) | `e2e/claim-file.spec.ts` | Keyboard journey: open Full trace with Enter, jump, Esc twice, focus back, a Fact page; axe on the tab and each drawer page (dimmed steps and known prototype colours excepted); no CSP errors; layout parity of the briefing and the drawer |
+
+**M8a Right rail (1 Dec 2026):**
+
+| Level | File | Covers |
+|---|---|---|
+| Unit | `src/features/claim-file/rail/railRules.test.ts` | Widget questions and "How we proceeded" for each reflection scenario; only asked questions after a send; step complete; evidence summary; note tags |
+| Unit (MSW) and mock | `src/api/claims.test.ts`, `src/mocks/services/claims.mock.test.ts` | Timeline and evidence mapped; reflection questions, rounds and answers mapped; contract error; the four reflection scenarios |
+| Component (+ axe) | `src/features/claim-file/pages/ClaimFilePage.test.tsx`, `src/features/claim-file/rail/RailParts.test.tsx` | Each widget collapses; timeline source on focus and Esc; View more; evidence text labels; questions in each state; Review opens the M9 note; Answered popover contents, focus in, Esc and focus back, ✕; faded skipped questions; notes: Save disabled, Shift+Enter, Enter saves, tags, issue notes in the rail, count, rollback; empty state; skeletons |
+| E2E (+ axe) | `e2e/claim-file.spec.ts` | Source tip on focus and Esc; collapse and expand; a note saved with Enter; axe on the rail; layout parity of the four widgets (default scenario — the question states are covered by the component tests) |
 
 ## 10. User acceptance testing (UAT) and sign-off
 

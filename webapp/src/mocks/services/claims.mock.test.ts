@@ -119,6 +119,59 @@ describe('mock claims server', () => {
     await expect(claims.getAnalysis(PAUL, 'ABLE')).rejects.toMatchObject({ kind: 'server' });
   });
 
+  it('serves the rail timeline and evidence of the prototype (PROVISIONAL)', async () => {
+    const claim = await service().get(PAUL);
+    expect(claim.timeline).toHaveLength(8);
+    expect(claim.timeline[2]).toEqual({
+      id: 'event-3',
+      from: '2026-08-04T16:00:00.000Z',
+      to: '2026-08-05T16:00:00.000Z',
+      text: 'Hospitalized for 2 days — ER admission, right wrist fracture',
+      collectedAt: '2026-08-09T14:15:00.000Z',
+      source: 'Hospital Discharge Summary',
+    });
+    expect(claim.evidence.map((row) => [row.description, row.received, row.complete])).toEqual([
+      ['Hospital record', 1, true],
+      ['Employer statement', 1, true],
+      ['Childcare evidence', 0, false],
+    ]);
+  });
+
+  it('serves the reflection questions for each scenario (answers PLACEHOLDER, G10)', async () => {
+    expect((await service().getReflection(PAUL)).suggested.map((q) => q.text)).toEqual([
+      'Was Paul available after discharge?',
+      'Did Paul refuse suitable work?',
+    ]);
+    setMockScenario('reflection-received');
+    const received = await service().getReflection(PAUL);
+    expect(received.rounds[0]?.questions[0]?.answer).toEqual({
+      text: 'Yes, available after discharge on 08/05 with no restrictions.',
+      at: '2026-09-04T13:30:00.000Z',
+      by: 'Paul Nader',
+      onBehalfOf: null,
+      source: 'claimant',
+      documents: ['Discharge clearance note'],
+    });
+    setMockScenario('reflection-handled');
+    const handled = await service().getReflection(PAUL);
+    expect(handled).toMatchObject({
+      status: 'handled',
+      locked: false,
+      howProceeded: 'called_claimant',
+    });
+    expect(handled.rounds[0]?.questions[1]?.answer).toMatchObject({
+      source: 'call',
+      onBehalfOf: 'Sarah Johnson',
+      documents: [],
+    });
+    setMockScenario('reflection-skipped');
+    expect(await service().getReflection(PAUL)).toMatchObject({
+      status: 'proceeded',
+      rounds: [],
+      howProceeded: 'skipped',
+    });
+  });
+
   it('answers 404 for an unknown claim', async () => {
     await expect(service().get('CLM-unknown')).rejects.toMatchObject({ kind: 'not_found' });
   });
@@ -166,7 +219,7 @@ describe('mock claims server', () => {
     ],
   ] as const)('scenario "%s" sets the reflection state', async (scenario, expected) => {
     setMockScenario(scenario);
-    expect(await service().getReflection(PAUL)).toEqual(expected);
+    expect(await service().getReflection(PAUL)).toMatchObject(expected);
   });
 
   it('fails with the claim-error, flag-resolve-fails and session-expired scenarios', async () => {

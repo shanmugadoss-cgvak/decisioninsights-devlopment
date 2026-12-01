@@ -14,11 +14,12 @@ import {
   toReflectionSummary,
   toTurn,
 } from '@/api/mappers/claims';
-import type { FlagDto, NoteDto, ReflectionSummaryDto } from '@/types/api/claims';
+import type { FlagDto, NoteDto } from '@/types/api/claims';
 import { demoAccounts } from '../fixtures/provisional/auth';
 import { issueAnalysis } from '../fixtures/placeholder/analysis';
 import { conversation } from '../fixtures/placeholder/conversation';
 import { claimFile, claimFlags } from '../fixtures/provisional/claim-file';
+import { reflectionState } from '../fixtures/provisional/reflection';
 import { claimDocuments } from '../fixtures/provisional/documents';
 import { queueClaims } from '../fixtures/provisional/queue';
 import { getMockScenario } from '../scenario';
@@ -27,8 +28,6 @@ import { mockHttpError, simulate, type MockOptions } from '../simulate';
 export interface MockClaimsOptions extends MockOptions {
   readonly timeZone: string;
 }
-
-const MINUTE = 60_000;
 
 export function createMockClaimsService(options: MockClaimsOptions): ClaimsService {
   // Created at the first call, so "today" matches the Dashboard's mock claims.
@@ -60,27 +59,6 @@ export function createMockClaimsService(options: MockClaimsOptions): ClaimsServi
     return fresh;
   }
 
-  function reflection(): ReflectionSummaryDto {
-    const at = (minutesAgo: number) =>
-      new Date(options.now().getTime() - minutesAgo * MINUTE).toISOString();
-    switch (getMockScenario()) {
-      case 'reflection-sent':
-        return {
-          status: 'sent',
-          decision_locked: true,
-          last_audit: { action: 'sent', at: at(120) },
-        };
-      case 'reflection-received':
-        return {
-          status: 'received',
-          decision_locked: false,
-          last_audit: { action: 'received', at: at(30) },
-        };
-      default:
-        return { status: 'need_review', decision_locked: true, last_audit: null };
-    }
-  }
-
   return {
     get: (claimId) =>
       simulate(options, () => {
@@ -91,7 +69,7 @@ export function createMockClaimsService(options: MockClaimsOptions): ClaimsServi
       simulate(options, () => {
         failIfScenario();
         row(claimId);
-        return toReflectionSummary(reflection());
+        return toReflectionSummary(reflectionState(getMockScenario(), options.now()));
       }),
     listFlags: (claimId) =>
       simulate(options, () => {

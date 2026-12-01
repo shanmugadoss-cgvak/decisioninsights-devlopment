@@ -11,6 +11,7 @@
 import type { ClaimFileDto, FlagDto } from '@/types/api/claims';
 import type { QueueItemDto } from '@/types/api/queue';
 import { ISSUES } from './issues';
+import { claimEvidence, claimTimeline } from './rail';
 
 export interface ReadinessSeed {
   readonly area: string;
@@ -93,6 +94,8 @@ export function claimFile(row: QueueItemDto): ClaimFileDto {
         "The claimant slipped on ice on 08/03, fractured his right wrist, and was admitted through the emergency room. The Hospital Discharge Summary confirms a two-day admission from 08/03 to 08/04. A Doctor's Note dated 08/05 clears the claimant for light duty with temporary restrictions of no lifting over 10 pounds and no typing with the injured hand.",
       ],
     },
+    timeline: claimTimeline(),
+    evidence: claimEvidence(),
   };
 }
 
