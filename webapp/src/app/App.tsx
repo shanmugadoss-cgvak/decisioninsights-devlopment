@@ -1,14 +1,12 @@
 import { RouterProvider } from 'react-router';
-import { AuthProvider } from '@/app/auth/AuthContext';
 import { router } from '@/navigation/router';
+import { AppProviders } from './AppProviders';
 
-/**
- * Application root. Providers are added as their milestones arrive: TanStack Query (M4).
- */
+/** Application root: the server-state cache, the session, then the routes. */
 export function App() {
   return (
-    <AuthProvider>
+    <AppProviders>
       <RouterProvider router={router} />
-    </AuthProvider>
+    </AppProviders>
   );
 }

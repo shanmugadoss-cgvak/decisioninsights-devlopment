@@ -1,0 +1,9 @@
+import type { QueueQuery } from '@/api/queue';
+
+/** TanStack Query keys (docs/04 §7.1). Every key for a resource starts with its name. */
+export const queryKeys = {
+  queue: ['queue'] as const,
+  queueSummary: ['queue', 'summary'] as const,
+  queueLists: ['queue', 'list'] as const,
+  queueList: (query: QueueQuery) => ['queue', 'list', query] as const,
+};

@@ -4,8 +4,8 @@
 |---|---|
 | **Product** | DecisionInsights — adjudicator workspace for flagged weekly claims |
 | **Document** | Page-by-page workflow, every button and interaction, states, messages, validations and responsive behaviour |
-| **Version** | 0.4 — Draft |
-| **Change log** | 0.1 (30 Nov 2026): initial draft · 0.2 (30 Nov 2026): owner answers recorded — brand "DecisionInsights" (`Q2`), only the confirmed Skip ships (`Q29`), desktop-only with a documented reflow exception (`Q28`); Claim Adjudication target per A10 · 0.3 (1 Dec 2026): Sign in as built at M3 (§3.4) — new texts flagged for wording approval; Demo accounts small text recorded (§17.3) · 0.4 (1 Dec 2026): Demo accounts panel removed (project owner, M3 review) — §3, §3.4, §15, §17.3 |
+| **Version** | 0.5 — Draft |
+| **Change log** | 0.1 (30 Nov 2026): initial draft · 0.2 (30 Nov 2026): owner answers recorded — brand "DecisionInsights" (`Q2`), only the confirmed Skip ships (`Q29`), desktop-only with a documented reflow exception (`Q28`); Claim Adjudication target per A10 · 0.3 (1 Dec 2026): Sign in as built at M3 (§3.4) — new texts flagged for wording approval; Demo accounts small text recorded (§17.3) · 0.4 (1 Dec 2026): Demo accounts panel removed (project owner, M3 review) — §3, §3.4, §15, §17.3 · 0.5 (1 Dec 2026): Dashboard as built at M4 (§4.5): differences from the prototype, new texts for wording approval, findings; §17.3 rows |
 | **Date** | 1 December 2026 |
 | **Status** | Draft for review |
 | **Based on** | Claim File Design Document v1.3 (§4 wireframes, §7 Elements and behavior, §8 States and messages, D1), approved prototype (`poc-reference/`), PRD v0.1 §6 |
@@ -268,6 +268,40 @@ Closes with ✕, the backdrop or Escape. Closes automatically when the selected 
 | Loading | 4 skeleton cards, 5 skeleton rows |
 
 **Note:** the prototype's default filed range ("last 30 days" from today) hides its August-2026 sample rows. The design screenshots were taken with the browser date set to 08/28/2026. Mock data must use relative dates (`R9`).
+
+### 4.5 As built (M4, 1 Dec 2026)
+
+Built on the mock layer and checked against the prototype at 1440, 1280 and 1024 px (the prototype's clock set to 08/28/2026 so its rows show). Layout matches within 4 px at all three widths.
+
+| Prototype | React Dashboard | Why |
+|---|---|---|
+| "ClaimInsights" / CI brand | "DecisionInsights" / DI; the DI mark narrows to fit the longer name, as on the prototype claim file page | `Q2` |
+| Opens with no rows today (its fixed August dates fall outside "last 30 days") | Mock claims dated relative to today; the 8 prototype claimants always show | `R9` |
+| Summary cards and tab counts are fixed text that contradicts the rows | Worked out from the data; tab counts follow the current search and filters | `DI-FR-DB-02`, `-06` |
+| Search filters on every keystroke | Applies 300 ms after typing stops, or at once with Search | `DI-FR-DB-03` |
+| Search boxes not kept anywhere | **All three search boxes stay in memory only**, because the claim ID and general boxes can hold a name too; tab, panel filters, sort and page are in the URL | `DI-FR-DB-14`, docs/07 §7 |
+| Pins lost on reload | Saved through the API (mock for now); a refused pin is undone with a message | `DI-FR-DB-09` |
+| Drawer doesn't move or trap focus | A modal drawer: focus moves in, is trapped and returns to the row | `DI-FR-SH-06` |
+| Rows have no focus style | Inset focus ring (Proposed) | WCAG 2.4.7 |
+| Due sorts alphabetically | Today, Tomorrow, then by date | `DI-FR-DB-08` |
+| Empty state shows the Pinned text for every empty list | Pinned tab: the Pinned text; other tabs: "No claims to show" | §4.4 |
+| Drawer shows the document count without "documents" after a selection (prototype bug) | "4 documents" | — |
+| Every link opens one sample claim | ↗, Review claim and Claim Adjudication open `/claims/:claimId`, a **temporary "Claim file" page until M5**; Claim Adjudication opens the first not-completed claim, due soonest (A10) | `DI-FR-DB-11`, `Q1` |
+| No loading or error states | Skeletons (4 cards, 5 rows); error panels with Retry and the reference | `DI-FR-SH-08`, `-09` |
+
+**New texts (no design; wording to approve):**
+- Pin refused: "We couldn't update the pin. Please try again." (error toast; its red style is Proposed)
+- Claim Adjudication with nothing to open: "There are no claims waiting for adjudication."
+- Error panels: the shared error messages, "Reference: …" and "Retry" (§2.8)
+- Temporary claim page: "Claim file", "The claim file is built in the next steps (milestone M5).", "Back to the Dashboard"
+- Completed today with none yet: "None yet"
+
+**Verify:**
+- The header's "n claims awaiting review" shows the same number as My queue (all assigned claims), as the prototype does.
+- The drawer keeps the prototype's date forms ("Aug 8, 2026", "Nov 29 · On time", "Today · 4:00 PM") rather than MM/DD/YYYY (docs/07 §8).
+- "Avg. age" is counted from the filed date in the mock.
+
+**Findings for the project owner** (kept as in the prototype; §17.3): grey text contrast, the 1024 px cut-off and the narrowed DI mark.
 
 ## 5. Claim file — page layout — `/claims/:claimId`
 
@@ -685,3 +719,6 @@ These would change the approved design and need approval first:
 | A visible system-use notification on sign-in | A possible FedRAMP AC-8 need | `Q35` |
 | Visual designs for skeleton, error, offline, idle and access-denied states | Required, but not designed | [§2.8](#28-cross-cutting-states) |
 | ~~Demo accounts panel text at 8–10 px~~ | **Closed:** the panel is not built (project owner, 1 Dec 2026) | [§3.4](#34-as-built-m3-1-dec-2026) |
+| Grey text contrast: the `--muted` token (#748197) on white or the light surfaces is 3.6–3.9:1, under the 4.5:1 WCAG 1.4.3 minimum for small text (Dashboard card details, inactive tabs, table headings, masked SSN, results count, drawer labels) | Kept for parity; the Dashboard axe test fails on any other contrast problem. **Needs a decision:** darken `--muted` (affects every screen) or accept | [§4.5](#45-as-built-m4-1-dec-2026), `CMP-A11Y-*` |
+| At 1024 px with the sidebar open, the search row and the Action column are cut off at the right (the same in the prototype) | Kept for parity; the table scrolls sideways. Fits with the sidebar collapsed | [§4.5](#45-as-built-m4-1-dec-2026), `DI-UI-08` |
+| With the longer "DecisionInsights" name, the DI mark narrows, and at 1100 px and below shrinks to a sliver (the same on the prototype claim file page) | Kept for parity; a smaller name or no shrink would change the design | [§4.5](#45-as-built-m4-1-dec-2026), `Q2` |

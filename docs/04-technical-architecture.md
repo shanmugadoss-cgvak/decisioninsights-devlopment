@@ -4,8 +4,8 @@
 |---|---|
 | **Product** | DecisionInsights — adjudicator workspace for flagged weekly claims |
 | **Document** | Frontend architecture, frontend / backend responsibilities, state and polling, mock strategy, authentication, security, accessibility and configuration |
-| **Version** | 0.5 — Draft |
-| **Change log** | 0.1 (30 Nov 2026): initial draft · 0.2 (30 Nov 2026): repository decided — the app is in `webapp/` in this repository (`Q27`); mock data rule per A11 · 0.3 (30 Nov 2026): M0 project setup — pinned versions (§4.4), environment variables (§13) · 0.4 (1 Dec 2026): M3 Sign in built — service-level mocks in the browser and MSW in tests (§8), mock switches in use (§8.3, §13), sign-in behaviour as built (§9), packages added (§4.4) · 0.5 (1 Dec 2026): no Demo accounts panel — `mocks/dev/` and its build marker removed (§8.2, §13) |
+| **Version** | 0.6 — Draft |
+| **Change log** | 0.1 (30 Nov 2026): initial draft · 0.2 (30 Nov 2026): repository decided — the app is in `webapp/` in this repository (`Q27`); mock data rule per A11 · 0.3 (30 Nov 2026): M0 project setup — pinned versions (§4.4), environment variables (§13) · 0.4 (1 Dec 2026): M3 Sign in built — service-level mocks in the browser and MSW in tests (§8), mock switches in use (§8.3, §13), sign-in behaviour as built (§9), packages added (§4.4) · 0.5 (1 Dec 2026): no Demo accounts panel — `mocks/dev/` and its build marker removed (§8.2, §13) · 0.6 (1 Dec 2026): M4 Dashboard built — packages (§4.4: TanStack Query, date-fns, no sonner), Dashboard URL state (§6), query setup (§7.1), expired-session sign-out (§9) |
 | **Date** | 30 November 2026 |
 | **Status** | Draft for review — **technical lead review required** |
 | **Based on** | PRD v0.1 §8–§9; Frontend Technical Specification v0.1 §2–§6 (where the PRD does not supersede it); Reading Guide (system and data sources) |
@@ -142,14 +142,16 @@ Agency identity provider ── OIDC SSO with MFA at MVP (JWT login against the 
 | Build and quality | typescript 5.9.3 · vite 7.3.8 · @vitejs/plugin-react 5.2.0 · tailwindcss, @tailwindcss/vite 4.3.5 · eslint, @eslint/js 9.39.5 · typescript-eslint 8.72.2 · eslint-plugin-jsx-a11y 6.10.2 · eslint-plugin-react-hooks 7.1.1 · prettier 3.10.0 (+ prettier-plugin-tailwindcss 0.8.1) · husky 9.1.7 · lint-staged 17.6.0 |
 | Tests | vitest, @vitest/coverage-v8 4.1.12 · jsdom 31.0.0 · @testing-library/react 16.3.3, /dom 10.4.2, /jest-dom 7.0.1, /user-event 14.6.9 · axe-core, @axe-core/playwright 4.14.0 · @playwright/test 1.65.0 (with an npm override that keeps `playwright-core` at 1.65.0, as in ClaimInsights) |
 | Added at M3 (Sign in), at the ClaimInsights versions | axios 1.21.1 · zod 4.6.7 · react-hook-form 7.92.0 (+ @hookform/resolvers 5.9.2) · @radix-ui/react-dialog 1.3.1 · lucide-react 1.72.0 · msw 2.15.0 (development dependency; tests only) |
-| Added in their milestone, at the ClaimInsights versions | @tanstack/react-query 5.107.1 · further Radix primitives |
-| DecisionInsights-only, versions chosen when added | react-pdf, sonner, date-fns + @date-fns/tz, Zustand (if used), lodash-es |
+| Added at M4 (Dashboard) | @tanstack/react-query 5.107.1 (the ClaimInsights version) · date-fns 4.4.0 and @date-fns/tz 1.5.0 (DecisionInsights-only; latest releases at least two weeks old) |
+| Added in their milestone | Further Radix primitives (ClaimInsights versions) · react-pdf, Zustand (if used), lodash-es (DecisionInsights-only, versions chosen when added) |
+| **Not used** | **sonner:** it injects a style tag at runtime, which the CSP blocks (§10.2), as ClaimInsights found. An in-house toast (`components/feedback/Toast.tsx`, ported from ClaimInsights) is used instead. Proposed change to the PRD §8 stack, for the technical lead |
 
 **Differences and notes for the technical lead (Proposed):**
 - **Font package:** `@fontsource/manrope` (static 400–800, as ClaimInsights) instead of `@fontsource-variable/manrope` named in `DI-UI-04`. It renders the same weights from local files.
 - **Audit:** `npm audit` reports one **moderate** advisory (minimatch, GHSA-g3hv-75wg-m249) through `typescript-eslint` 8.72.2. It is lint tooling only and never ships. The fix is `typescript-eslint` 8.74.0, a minor upgrade; it should be agreed for **both** apps so they stay on one baseline.
 - **ESLint 9.39.5** is reported as no longer supported upstream (the same version as ClaimInsights).
 - **Bundle size (M3):** the main JavaScript chunk is about 590 kB minified (190 kB compressed), which triggers Vite's 500 kB warning. Sign in loads about 215 kB compressed in total (main chunk, sign-in chunk and styles), within the 250 KB budget for the initial route ([09 §8](09-testing-strategy.md#8-performance-testing)). The budget is re-measured as each page is added and enforced at M11.
+- **Bundle size (M4):** the Dashboard loads about 244 kB compressed (main chunk 209 kB, Dashboard chunk 21 kB, styles 11.5 kB), just inside the 250 KB budget. The main chunk is the next thing to split (for example, the API schemas and TanStack Query per route) before M5 adds more.
 
 The CSP compatibility of each runtime package (for example sonner and react-pdf) is checked when it is added.
 
@@ -203,7 +205,7 @@ The CSP compatibility of each runtime package (for example sonner and react-pdf)
 - **Unauthenticated visits** redirect to `/login?returnTo=…`. No personal data goes in `returnTo`. Claim IDs are opaque, and claimant names never appear in URLs.
 - **Lazy loading:** routes are lazy-loaded.
 - **Guards** are for user experience only; the API enforces access.
-- **Dashboard view state** (tab, filters, sort and page) is kept in the URL query, except the claimant-name search, which stays in memory (`DI-FR-DB-14`).
+- **Dashboard view state** (tab, filters, sort and page) is kept in the URL query (`DI-FR-DB-14`). *As built at M4:* **all three search boxes** stay in memory only, not just the claimant name, because the claim ID and general boxes can hold a name too; default values are left out of the URL, and an unknown value falls back to the default.
 
 ## 7. State management
 
@@ -220,6 +222,8 @@ The CSP compatibility of each runtime package (for example sonner and react-pdf)
 | `['claim', id, 'conversation' \| 'documents' \| 'flags' \| 'notes' \| 'analysis' \| 'decision']` | [06 §4](06-api-contracts.md#4-endpoints) | On demand; invalidated by the related mutations |
 | `['claim', id, 'reflection']` | `GET /claims/{id}/reflection` | **Every 30 s while `sent` or a call window is open; at countdown zero** |
 | `['claimant', claimantId, 'history', filters]` | `GET /claimants/{id}/history` | When the drawer opens and when filters change |
+
+*As built at M4:* `app/queryClient.ts` (adapted from ClaimInsights) retries a failed read twice, only for retryable errors (network, timeout, 5xx), and never retries mutations. The queue and summary refresh every 60 s and on window focus; the list keeps the previous page on screen while the next loads (`keepPreviousData`). Every query error is typed as `AppError`. The cache is cleared on sign-out.
 
 **Mutations:**
 - Each mutation invalidates its related keys: pin, resolve flag, add note, add / remove question, send, log attempt, save responses, skip, add / accept reasoning, save draft, submit issue, complete.
@@ -324,7 +328,7 @@ Switching a resource changes only its module and mapper (`api/<resource>.ts`), n
 | Login | `POST /auth/login` returns a short-lived JWT access token (proposed 15 minutes) and the user with roles |
 | Storage | Access token **in memory only**; refresh token in an `HttpOnly; Secure; SameSite=Strict` cookie scoped to the auth path |
 | Requests | An axios interceptor adds `Authorization: Bearer <token>` |
-| 401 | One silent refresh (`POST /auth/refresh`) and replay; never for `/auth/*` calls; if that fails → `/login?returnTo=…`. *As built at M3: refresh and replay are in the HTTP client; the sign-out when the refresh fails is wired with the first data screen (M4), because no data is loaded before then.* |
+| 401 | One silent refresh (`POST /auth/refresh`) and replay; never for `/auth/*` calls; if that fails → `/login?returnTo=…`. *As built: refresh and replay are in the HTTP client (M3). Since M4, any query or mutation that still fails with 401 signs out with the reason "expired" and returns to `/login?returnTo=…`, like an idle sign-out (N4).* |
 | Idle | Warning at 15 minutes of inactivity with Stay signed in; sign-out if ignored, 2 minutes later (`Q3`; both times Proposed). An idle sign-out returns to `/login?returnTo=…`, so the adjudicator can come back to the same page |
 | Sign out | `POST /auth/logout`; clear the header, query cache and per-claim state; → plain `/login` (no `returnTo`, because the user chose to leave) |
 | Restore | On load, the app tries `POST /auth/refresh` (the HttpOnly cookie) and then `GET /me`. **In mock mode a page reload signs out**, because the mock session lives in memory and there is no cookie; the real API restores the session |

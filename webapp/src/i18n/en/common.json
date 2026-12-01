@@ -2,6 +2,20 @@
   "app": {
     "name": "DecisionInsights"
   },
+  "common": {
+    "retry": "Retry",
+    "loading": "Loading"
+  },
+  "shell": {
+    "sidebarLabel": "Adjudicator sidebar",
+    "collapseSidebar": "Collapse adjudicator sidebar",
+    "expandSidebar": "Expand adjudicator sidebar",
+    "navigation": "Adjudicator navigation",
+    "dashboard": "Dashboard",
+    "profile": "Adjudicator profile",
+    "role": "Adjudicator",
+    "signOut": "Sign Out"
+  },
   "auth": {
     "pageTitle": "Sign in | DecisionInsights",
     "brandStart": "Decision",
@@ -40,12 +54,130 @@
     "body": "We couldn't find this page.",
     "home": "Go to the Dashboard"
   },
-  "dashboardPlaceholder": {
+  "dashboard": {
     "pageTitle": "Dashboard | DecisionInsights",
     "title": "Adjudicator Workspace",
-    "signedInAs": "Signed in as {{name}} · Adjudicator",
-    "body": "You are signed in. The Dashboard is built in the next step (milestone M4).",
-    "signOut": "Sign Out"
+    "subtitle": "{{name}} · {{role}}",
+    "awaiting_one": "<0>{{count}} claim</0> awaiting review",
+    "awaiting_other": "<0>{{count}} claims</0> awaiting review",
+    "summary": {
+      "label": "Queue summary",
+      "myQueue": "My queue",
+      "claimsAssigned": "claims assigned",
+      "dueToday": "Due today",
+      "highPriority": "{{count}} high priority",
+      "inProgress": "In progress",
+      "avgAge": "Avg. age {{days}} days",
+      "completedToday": "Completed today",
+      "lastAt": "Last at {{time}}",
+      "noneYet": "None yet"
+    },
+    "queue": {
+      "title": "Assigned claims",
+      "claimAdjudication": "Claim Adjudication",
+      "noClaimToOpen": "There are no claims waiting for adjudication."
+    },
+    "search": {
+      "label": "Search claims",
+      "claimId": "Claim ID",
+      "claimIdPlaceholder": "Search claim ID",
+      "clearClaimId": "Clear claim ID search",
+      "claimant": "Claimant name",
+      "claimantPlaceholder": "Search claimant",
+      "clearClaimant": "Clear claimant name search",
+      "general": "General search",
+      "generalPlaceholder": "Priority, status, issue, employer…",
+      "clearGeneral": "Clear general search",
+      "filters": "Filters",
+      "search": "Search",
+      "clearAll": "Clear all"
+    },
+    "filters": {
+      "priority": "Priority",
+      "anyPriority": "Any priority",
+      "dueDate": "Due date",
+      "dueFrom": "Due date from",
+      "dueTo": "Due date to",
+      "filedDate": "Filed date",
+      "filedFrom": "Filed date from",
+      "filedTo": "Filed date to"
+    },
+    "tabs": {
+      "label": "Filter claims",
+      "all": "All Claims",
+      "new": "New",
+      "in_progress": "In Progress",
+      "completed": "Completed",
+      "pinned": "Pinned Claims",
+      "range": "Claims from last {{count}} days"
+    },
+    "table": {
+      "label": "Assigned claims",
+      "pin": "Pin claim",
+      "claimant": "Claimant",
+      "claimId": "Claim ID",
+      "priority": "Priority",
+      "status": "Status",
+      "due": "Due",
+      "confidence": "AI confidence",
+      "action": "Action",
+      "pinClaim": "Pin {{name}} claim",
+      "unpinClaim": "Unpin {{name}} claim",
+      "openClaim": "Open {{name}} claim",
+      "loading": "Loading claims"
+    },
+    "priority": {
+      "high": "High",
+      "medium": "Medium",
+      "low": "Low"
+    },
+    "status": {
+      "new": "New",
+      "in_progress": "In Progress",
+      "completed": "Completed"
+    },
+    "due": {
+      "today": "Today",
+      "tomorrow": "Tomorrow"
+    },
+    "empty": {
+      "pinnedTitle": "No claims here yet",
+      "pinnedBody": "Pin a claim from another tab to keep it close at hand.",
+      "noMatch": "No claims to show"
+    },
+    "footer": {
+      "showing": "Showing {{start}}–{{end}} of {{total}} claims",
+      "none": "No claims to show",
+      "pages": "Claims pages",
+      "previous": "Previous page",
+      "next": "Next page",
+      "page": "Page {{page}}"
+    },
+    "pinFailed": "We couldn't update the pin. Please try again.",
+    "drawer": {
+      "eyebrow": "Selected claim",
+      "close": "Close claim details",
+      "overview": "Claim overview",
+      "issue": "Issue",
+      "benefitWeek": "Benefit week",
+      "claimAmount": "Claim amount",
+      "employer": "Employer",
+      "filed": "Filed",
+      "onTime": "On time",
+      "late": "Late",
+      "due": "Due",
+      "assessment": "AI assessment",
+      "confidence": "Confidence score",
+      "documents_one": "{{count}} document",
+      "documents_other": "{{count}} documents",
+      "reviewClaim": "Review claim"
+    }
+  },
+  "claimPlaceholder": {
+    "pageTitle": "Claim file | DecisionInsights",
+    "title": "Claim file",
+    "body": "The claim file is built in the next steps (milestone M5).",
+    "back": "Back to the Dashboard"
   },
   "errors": {
     "network": "We couldn't connect. Check your internet connection and try again.",

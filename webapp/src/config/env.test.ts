@@ -118,9 +118,18 @@ describe('parseEnv', () => {
     const mixed = parseEnv({
       VITE_APP_ENV: 'development',
       VITE_API_MODE: 'real',
+      VITE_API_BASE_URL: 'http://localhost:8000',
       VITE_API_MOCK_RESOURCES: 'auth',
     });
     expect(isMockedResource(mixed, 'auth')).toBe(true);
+    expect(isMockedResource(mixed, 'queue')).toBe(false);
+    // Every resource on mocks: no API address needed.
+    const allMocked = parseEnv({
+      VITE_APP_ENV: 'development',
+      VITE_API_MODE: 'real',
+      VITE_API_MOCK_RESOURCES: 'auth,queue',
+    });
+    expect(isMockedResource(allMocked, 'queue')).toBe(true);
   });
 
   it('returns a frozen object', () => {

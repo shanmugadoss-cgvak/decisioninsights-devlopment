@@ -8,9 +8,11 @@
 import { config } from '@/config';
 import { createRealAuthService, type AuthService } from './auth';
 import { createHttpClient } from './client';
+import { createRealQueueService, type QueueService } from './queue';
 
 export interface ApiServices {
   readonly auth: AuthService;
+  readonly queue: QueueService;
 }
 
 export function createRealServices(apiOrigin: string): ApiServices {
@@ -18,6 +20,7 @@ export function createRealServices(apiOrigin: string): ApiServices {
   const http = createHttpClient(apiOrigin, () => () => active.auth.refresh());
   return {
     auth: createRealAuthService(http),
+    queue: createRealQueueService(http),
   };
 }
 
@@ -38,8 +41,13 @@ export const api: ApiServices = {
   get auth() {
     return active.auth;
   },
+  get queue() {
+    return active.queue;
+  },
 };
 
 export { AppError, isAppError, toAppError } from './errors';
 export type { AppErrorKind, AppErrorMessageKey, FieldError } from './errors';
 export type { AuthService, SignInInput } from './auth';
+export { QUEUE_PAGE_SIZE } from './queue';
+export type { QueueQuery, QueueService, QueueSort } from './queue';

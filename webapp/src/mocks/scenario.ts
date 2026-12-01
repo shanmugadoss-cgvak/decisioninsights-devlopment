@@ -10,6 +10,10 @@ export const MOCK_SCENARIOS = {
   'sign-in-fails': 'Sign in fails with 401 (wrong email or password).',
   'sign-in-locked': 'Sign in fails with 423 (account locked).',
   'sign-in-rate-limited': 'Sign in fails with 429 (too many attempts).',
+  'queue-empty': 'Dashboard: the adjudicator has no claims.',
+  'queue-error': 'Dashboard: the queue and summary fail with 500 (error panels with Retry).',
+  'pin-fails': 'Dashboard: pinning fails with 500; the pin is undone with a message.',
+  'session-expired': 'Every data call fails with 401 after the refresh failed (N4).',
 } as const;
 
 export type MockScenario = keyof typeof MOCK_SCENARIOS;

@@ -4,8 +4,8 @@ import { RequireAdjudicator } from './RequireAdjudicator';
 
 /**
  * Route table and guards (docs/04 §6). Routes are lazy-loaded so each screen is its own
- * chunk (DI-NFR-01). The Dashboard is a temporary page until milestone M4; the claim file
- * routes (/claims/:claimId, /claims/:claimId/view) arrive from M5.
+ * chunk (DI-NFR-01). /claims/:claimId shows a temporary page until the claim file is built
+ * (M5); /claims/:claimId/view arrives with it.
  */
 export const routeObjects = [
   { path: routes.root, element: <Navigate to={routes.dashboard} replace /> },
@@ -27,7 +27,14 @@ export const routeObjects = [
       {
         path: routes.dashboard,
         lazy: async () => ({
-          Component: (await import('@/app/DashboardPlaceholderPage')).DashboardPlaceholderPage,
+          Component: (await import('@/features/queue/pages/DashboardPage')).DashboardPage,
+        }),
+      },
+      {
+        path: routes.claimPattern,
+        lazy: async () => ({
+          Component: (await import('@/features/claim-file/pages/ClaimFilePlaceholderPage'))
+            .ClaimFilePlaceholderPage,
         }),
       },
     ],

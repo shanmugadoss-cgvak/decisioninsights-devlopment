@@ -36,6 +36,40 @@
   --pv-login-card-bg: rgba(255, 255, 255, 0.95);
   --pv-login-accent-bar: linear-gradient(90deg, var(--brand-600), #7798df, var(--accent-600));
   --pv-login-mark-border: rgba(255, 255, 255, 0.3);
+
+  /* App shell and sidebar (app-new.css 75–170, 1685–1890, 2984–3240; components.css 2–5) */
+  --pv-sidebar-collapsed-width: 76px;
+  --pv-sidebar-narrow-width: 232px; /* 2623: --sidebar-width at 1100 px and below */
+  --pv-on-navy-link: rgba(255, 255, 255, 0.8);
+  --pv-on-navy-hover-border: rgba(255, 255, 255, 0.08);
+  --pv-on-navy-hover-bg: rgba(255, 255, 255, 0.07);
+  --pv-on-navy-divider: rgba(255, 255, 255, 0.16);
+  --pv-on-navy-profile-bg: rgba(255, 255, 255, 0.06);
+  --pv-on-navy-role: rgba(255, 255, 255, 0.6);
+  --pv-on-navy-exit: #ffc1c7;
+  --pv-nav-active-border: rgba(167, 190, 255, 0.24);
+  --pv-nav-active-bg: linear-gradient(100deg, rgba(83, 124, 221, 0.48), rgba(68, 101, 188, 0.2));
+  --pv-nav-active-shadow: inset 3px 0 0 #a8c0ff, 0 8px 18px rgba(2, 15, 43, 0.12);
+  --pv-sidebar-toggle-border: rgba(255, 255, 255, 0.18);
+  --pv-sidebar-toggle-bg: rgba(255, 255, 255, 0.08);
+  --pv-sidebar-toggle-hover-border: rgba(255, 255, 255, 0.3);
+  --pv-sidebar-toggle-hover-bg: rgba(255, 255, 255, 0.14);
+  --pv-sidebar-toggle-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  --pv-sidebar-toggle-focus: 0 0 0 3px rgba(158, 182, 255, 0.28);
+  --pv-brand-mark-light-border: rgba(255, 255, 255, 0.6);
+  --pv-brand-mark-light-to: #e9effd;
+  --pv-brand-mark-glow: rgba(78, 123, 209, 0.14);
+  --pv-topbar-border: rgba(214, 222, 234, 0.82);
+  --pv-topbar-bg: rgba(255, 255, 255, 0.9);
+
+  /* Dashboard (app-new.css 2937–4254) */
+  --pv-row-focus-ring: inset 0 0 0 3px rgba(53, 101, 189, 0.2); /* Proposed: rows have no focus style in the prototype */
+  --pv-row-selected-bg: linear-gradient(90deg, var(--surface-selected), rgba(242, 246, 253, 0.48));
+  --pv-pill-progress-text: #85500b; /* components.css 31 */
+  --pv-drawer-backdrop: rgba(5, 18, 43, 0.24);
+  --pv-drawer-shadow: -18px 0 45px rgba(5, 18, 43, 0.16);
+  --pv-toast-border: #2c8e5d; /* app-new.css 1533 */
+  --pv-toast-error-border: #c0505d; /* Proposed: the error toast has no prototype design */
 }
 
 @keyframes backdrop-in {
@@ -54,6 +88,14 @@
   to {
     opacity: 1;
     transform: translateY(0) scale(1);
+  }
+}
+@keyframes sheet-in {
+  from {
+    transform: translateX(102%);
+  }
+  to {
+    transform: translateX(0);
   }
 }
 @keyframes pop-in {

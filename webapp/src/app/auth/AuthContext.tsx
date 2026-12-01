@@ -1,3 +1,4 @@
+import { QueryClientContext } from '@tanstack/react-query';
 import {
   createContext,
   useCallback,
@@ -7,13 +8,16 @@ import {
   useState,
   type ReactNode,
 } from 'react';
-import { api } from '@/api';
+import { api, isAppError } from '@/api';
 import { ADJUDICATOR_ROLE } from '@/constants/session';
 import type { User } from '@/types/models';
 
 export type AuthStatus = 'loading' | 'signedIn' | 'signedOut';
-/** Why the session ended: the user chose Sign Out, or the idle timeout ran out. */
-export type SignOutReason = 'user' | 'idle';
+/**
+ * Why the session ended: the user chose Sign Out, the idle timeout ran out, or the session
+ * could not be renewed (a request failed with 401 after the silent refresh; docs/04 §9).
+ */
+export type SignOutReason = 'user' | 'idle' | 'expired';
 
 export interface AuthContextValue {
   readonly status: AuthStatus;
@@ -41,6 +45,8 @@ export function AuthProvider({ children }: { readonly children: ReactNode }) {
   const [status, setStatus] = useState<AuthStatus>('loading');
   const [user, setUser] = useState<User | null>(null);
   const [signOutReason, setSignOutReason] = useState<SignOutReason | null>(null);
+  // Optional so the provider also works on its own in unit tests.
+  const queryClient = useContext(QueryClientContext);
 
   useEffect(() => {
     let cancelled = false;
@@ -69,17 +75,44 @@ export function AuthProvider({ children }: { readonly children: ReactNode }) {
     return signedIn;
   }, []);
 
-  const signOut = useCallback(async (reason: SignOutReason = 'user') => {
-    try {
-      await api.auth.signOut();
-    } catch {
-      // Sign out locally even if the server call fails; the token is already cleared.
-    } finally {
-      setUser(null);
-      setSignOutReason(reason);
-      setStatus('signedOut');
-    }
-  }, []);
+  const signOut = useCallback(
+    async (reason: SignOutReason = 'user') => {
+      try {
+        await api.auth.signOut();
+      } catch {
+        // Sign out locally even if the server call fails; the token is already cleared.
+      } finally {
+        // Nothing from this session stays in memory (DI-FR-LG-06; FedRAMP AC-12).
+        queryClient?.clear();
+        setUser(null);
+        setSignOutReason(reason);
+        setStatus('signedOut');
+      }
+    },
+    [queryClient],
+  );
+
+  // A request that fails with 401 after the silent refresh means the session can't be
+  // renewed: sign out and come back here after signing in again (N4, docs/04 §9).
+  useEffect(() => {
+    if (!queryClient || status !== 'signedIn') return undefined;
+    let ending = false;
+    const expire = (error: unknown) => {
+      if (ending || !isAppError(error) || error.kind !== 'unauthenticated') return;
+      ending = true;
+      void signOut('expired');
+    };
+    const stopQueries = queryClient.getQueryCache().subscribe((event) => {
+      if (event.type === 'updated' && event.action.type === 'error') expire(event.action.error);
+    });
+    const stopMutations = queryClient.getMutationCache().subscribe((event) => {
+      if (event.type === 'updated' && event.action.type === 'error') expire(event.action.error);
+    });
+    return () => {
+      stopQueries();
+      stopMutations();
+    };
+  }, [queryClient, status, signOut]);
 
   const value = useMemo(
     () => ({

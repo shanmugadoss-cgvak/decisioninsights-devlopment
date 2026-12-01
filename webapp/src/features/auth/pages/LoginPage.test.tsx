@@ -72,7 +72,9 @@ describe('Sign in page (DI-FR-LG-01 … 08)', () => {
     expect(
       await screen.findByRole('heading', { level: 1, name: 'Adjudicator Workspace' }),
     ).toBeInTheDocument();
-    expect(screen.getByText('Signed in as Sarah Johnson · Adjudicator')).toBeInTheDocument();
+    expect(screen.getByRole('region', { name: 'Adjudicator profile' })).toHaveTextContent(
+      'Sarah Johnson',
+    );
     expect(getAccessToken()).not.toBeNull();
   });
 

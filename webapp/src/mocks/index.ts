@@ -4,9 +4,11 @@
  * module out entirely (FedRAMP CM-7); scripts/check-no-mocks.mjs verifies it.
  */
 import type { ApiServices } from '@/api';
+import { config } from '@/config';
 import type { ApiResource } from '@/constants/api';
 import { setMockScenario } from './scenario';
 import { createMockAuthService } from './services/auth.mock';
+import { createMockQueueService } from './services/queue.mock';
 import type { MockOptions } from './simulate';
 
 /** Marker string the production bundle check looks for. Do not remove. */
@@ -17,10 +19,15 @@ export interface MockSetup {
   readonly scenario: string;
   readonly latencyMs: number;
   readonly now?: () => Date;
+  /** Agency time zone for mock dates (default: the configured one). */
+  readonly timeZone?: string;
 }
 
-const factories: { [K in ApiResource]: (options: MockOptions) => ApiServices[K] } = {
-  auth: createMockAuthService,
+type Factory<K extends ApiResource> = (options: MockOptions, timeZone: string) => ApiServices[K];
+
+const factories: { [K in ApiResource]: Factory<K> } = {
+  auth: (options) => createMockAuthService(options),
+  queue: (options, timeZone) => createMockQueueService({ ...options, timeZone }),
 };
 
 /** Builds mock services for the given resources. */
@@ -32,7 +39,7 @@ export function createMockServices(setup: MockSetup): Partial<ApiServices> {
   };
   const services: Partial<Record<ApiResource, unknown>> = {};
   for (const resource of setup.resources) {
-    services[resource] = factories[resource](options);
+    services[resource] = factories[resource](options, setup.timeZone ?? config.agencyTimeZone);
   }
   // Makes mock mode visible to developers and E2E tests (no data, no PII).
   document.documentElement.dataset.apiMode = MOCK_LAYER_MARKER;

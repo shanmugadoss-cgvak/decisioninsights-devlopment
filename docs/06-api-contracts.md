@@ -4,8 +4,8 @@
 |---|---|
 | **Product** | DecisionInsights — adjudicator workspace for flagged weekly claims |
 | **Document** | Frontend ↔ Python adjudicator API (BFF): endpoints, conventions, errors, InsightPackage mapping, mocks and gaps |
-| **Version** | 0.2 — Draft |
-| **Change log** | 0.1 (30 Nov 2026): initial draft · 0.2 (1 Dec 2026): M3 Sign in — the auth shapes the app now uses are listed (§4.1), still PROVISIONAL under G2; mocks are service-level in the browser and MSW in tests (§9) |
+| **Version** | 0.3 — Draft |
+| **Change log** | 0.1 (30 Nov 2026): initial draft · 0.2 (1 Dec 2026): M3 Sign in — the auth shapes the app now uses are listed (§4.1), still PROVISIONAL under G2; mocks are service-level in the browser and MSW in tests (§9) · 0.3 (1 Dec 2026): M4 Dashboard — queue shapes in use, PROVISIONAL (§4.2, G3); queue mocks and scenarios (§9) |
 | **Date** | 1 December 2026 |
 | **Status** | Draft for review — **backend developer review required** |
 | **Based on** | Frontend Technical Specification v0.1 §5; PRD v0.1 §8.5 and §11; Reading Guide (backend design and "Differs from our design" items) |
@@ -111,6 +111,15 @@ Cookies are sent only on `/auth/*` calls (`withCredentials`). A 401 on any other
 | `GET /queue` | Query: `tab` (`all` / `new` / `in_progress` / `completed` / `pinned`), `claimId`, `claimant`, `q`, `priority`, `dueFrom`, `dueTo`, `filedFrom`, `filedTo`, `sort` (`name`, `claimId`, `priority`, `status`, `due`, `confidence`; prefix `-` for descending), `page`, `pageSize` (**5** per PRD; Spec says 10) | 200 `QueuePage` (items, page, pageSize, total, counts per tab) |
 | `PUT /me/pinned-claims/{claimId}` | — | 204 |
 | `DELETE /me/pinned-claims/{claimId}` | — | 204 |
+
+**Shapes in use since M4 — PROVISIONAL (G3).** Defined in `webapp/src/types/api/queue.ts`; the mapper `api/mappers/queue.ts` is the only code that knows these names.
+
+- `QueueSummary`: `assigned`, `due_today`, `due_today_high_priority`, `in_progress`, `in_progress_avg_age_days`, `completed_today`, `last_completed_at` (ISO or null).
+- `QueueItem`: `claim_id`, `claimant { id, name, ssn_last4 }` (exactly four digits; anything else is rejected as a contract error), `priority`, `status`, `due_at`, `filed_at`, `filed_on_time`, `issue_label`, `benefit_week_ending`, `claim_amount { amount, currency: "USD" }`, `employer_name`, `confidence` (0–100 or null), `confidence_band`, `document_count`, `latest_note`, `pinned`.
+- `QueuePage`: `items`, `page`, `page_size`, `total`, `counts { all, new, in_progress, completed, pinned }` for the current search and filters.
+- `GET /queue` query (names as listed above): empty values are left out; dates are `YYYY-MM-DD` in the agency time zone; `sort` is a key with an optional `-`; `pageSize` 5. The claimant name goes to the API only, never into the browser address bar.
+- If the API returns a page past the end, the screen shows the page the API returns.
+- Claim Adjudication uses two `GET /queue` calls (`tab=in_progress` and `tab=new`, `sort=due`, `pageSize=1`) until a "next claim" endpoint is decided (`Q1`, A10).
 
 ### 4.3 Claim file
 
@@ -268,7 +277,7 @@ The Reading Guide also proposes designs **G1–G11** for parts no one had design
 *(Strategy: [04 §8](04-technical-architecture.md#8-mock-strategy).)*
 
 - Every mock follows §4 and the types in [07](07-data-models.md).
-- **Since M3:** the browser uses service-level mocks with the same interface as the real modules, and MSW is used only in tests of the real modules ([04 §8.2](04-technical-architecture.md#82-location-and-design)). The first mocked resource is `auth`.
+- **Since M3:** the browser uses service-level mocks with the same interface as the real modules, and MSW is used only in tests of the real modules ([04 §8.2](04-technical-architecture.md#82-location-and-design)). The first mocked resource is `auth`; `queue` follows at M4, with the 8 prototype claimants dated relative to today and the scenarios `queue-empty`, `queue-error`, `pin-fails` and `session-expired`.
 - Fixtures for documented shapes start with `// PROVISIONAL — shape not confirmed by backend (Spec §5 / PRD §8.5)`. Those with no documented shape (§8 G4–G9) are marked `PLACEHOLDER`.
 - The mock server reproduces the server-side rules: the reflection status machine, deadlines, attempt limit, auto-close, lock, draft versions (`ETag` / 412), submit validation (422) and idempotent Complete (409 on repeat).
 - **Fixture data:**
