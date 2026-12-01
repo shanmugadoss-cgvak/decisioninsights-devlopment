@@ -7,15 +7,23 @@ import { expect, test, type Locator, type Page } from '@playwright/test';
  */
 const POC_LOGIN = 'http://localhost:4174/pages/login.html';
 
-async function useDemoAccount(page: Page, name: 'Adjudicator' | 'Claimant') {
-  await page.getByRole('region', { name: 'Demo accounts' }).getByRole('button', { name }).click();
+// The prototype's demo accounts, accepted by the mocked sign-in (src/mocks/fixtures/provisional/auth.ts).
+// There is no Demo accounts panel (project owner decision, 1 Dec 2026), so they are typed in.
+const ACCOUNTS = {
+  Adjudicator: { email: 'sarah.johnson@localhost.com', password: 'adjudicatordemo' },
+  Claimant: { email: 'jordanlee@localhost.com', password: 'claimdemo' },
+} as const;
+
+async function signInAs(page: Page, name: keyof typeof ACCOUNTS) {
+  await page.getByLabel('Email address').fill(ACCOUNTS[name].email);
+  await page.getByLabel('Password', { exact: true }).fill(ACCOUNTS[name].password);
   await page.getByRole('button', { name: 'Sign in', exact: true }).click();
 }
 
 test.describe('sign in', () => {
   test('the adjudicator signs in, reaches the Dashboard and signs out', async ({ page }) => {
     await page.goto('/login');
-    await useDemoAccount(page, 'Adjudicator');
+    await signInAs(page, 'Adjudicator');
     await expect(page).toHaveURL(/\/dashboard$/);
     await expect(
       page.getByRole('heading', { level: 1, name: 'Adjudicator Workspace' }),
@@ -39,7 +47,7 @@ test.describe('sign in', () => {
 
   test('wrong password shows an announced error', async ({ page }) => {
     await page.goto('/login');
-    await page.getByLabel('Email address').fill('sarah.johnson@localhost.com');
+    await page.getByLabel('Email address').fill(ACCOUNTS.Adjudicator.email);
     await page.getByLabel('Password', { exact: true }).fill('not-the-password');
     await page.getByRole('button', { name: 'Sign in', exact: true }).click();
     await expect(page.getByRole('alert')).toHaveText('Your email or password is incorrect.');
@@ -48,7 +56,7 @@ test.describe('sign in', () => {
 
   test('a user without the adjudicator role sees access denied (LG-03)', async ({ page }) => {
     await page.goto('/login');
-    await useDemoAccount(page, 'Claimant');
+    await signInAs(page, 'Claimant');
     await expect(page).toHaveURL(/\/forbidden$/);
     await expect(page.getByRole('heading', { name: 'Access denied' })).toBeVisible();
     await page.getByRole('button', { name: 'Sign out' }).click();
@@ -58,7 +66,7 @@ test.describe('sign in', () => {
   test('a protected page returns after sign-in (safe returnTo)', async ({ page }) => {
     await page.goto('/dashboard');
     await expect(page).toHaveURL(/\/login\?returnTo=%2Fdashboard$/);
-    await useDemoAccount(page, 'Adjudicator');
+    await signInAs(page, 'Adjudicator');
     await expect(page).toHaveURL(/\/dashboard$/);
   });
 
@@ -67,9 +75,6 @@ test.describe('sign in', () => {
     await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
     const results = await new AxeBuilder({ page })
       .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
-      // The Demo accounts panel keeps the prototype's 8–10 px text: development-only,
-      // recorded as a finding (docs/03 §17.3); it never ships.
-      .exclude('[data-dev-only]')
       .analyze();
     expect(results.violations.map((v) => `${v.id}: ${v.help}`)).toEqual([]);
   });
@@ -93,13 +98,21 @@ test.describe('layout parity with the prototype sign-in page (DI-UI-01)', () => 
     expect(Math.abs(actual.height - expected.height)).toBeLessThanOrEqual(tolerance);
   }
 
-  test('card, fields, button and demo panel sit where the prototype puts them', async ({
+  test('card, fields and button sit where the prototype puts them', async ({
     page,
     browser,
   }, testInfo) => {
     const poc = await browser.newPage({ viewport: { width: 1440, height: 900 } });
     await poc.goto(POC_LOGIN);
     await poc.waitForLoadState('networkidle');
+    // Compare with the prototype as it looks without its Demo accounts panel, which is not
+    // built (project owner decision, 1 Dec 2026). This changes only the test browser's copy
+    // of the page, never the prototype files: the panel is hidden and the trust line loses
+    // the negative bottom margin that only made room for it (app-new.css .login-trust).
+    await poc.addStyleTag({
+      content:
+        '.demo-accounts { display: none !important; } .login-trust { margin-bottom: 0 !important; }',
+    });
     await page.goto('/login');
     await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
     await page.evaluate(() => document.fonts.ready);
@@ -112,11 +125,6 @@ test.describe('layout parity with the prototype sign-in page (DI-UI-01)', () => 
         'sign in',
         page.getByRole('button', { name: 'Sign in', exact: true }),
         poc.locator('.login-card button[type="submit"]'),
-      ],
-      [
-        'demo accounts',
-        page.getByRole('region', { name: 'Demo accounts' }),
-        poc.locator('.demo-accounts'),
       ],
     ];
     for (const [name, ours, theirs] of pairs) {

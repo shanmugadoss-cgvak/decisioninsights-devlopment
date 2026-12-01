@@ -4,8 +4,8 @@
 |---|---|
 | **Product** | DecisionInsights — adjudicator workspace for flagged weekly claims |
 | **Document** | Design tokens, reusable components, feature components, icon map, prototype-to-React parity map |
-| **Version** | 0.2 — Draft |
-| **Change log** | 0.1 (30 Nov 2026): initial draft · 0.2 (1 Dec 2026): the claim-file token port moves from M1 (withdrawn) to M5, under the page-by-page order |
+| **Version** | 0.3 — Draft |
+| **Change log** | 0.1 (30 Nov 2026): initial draft · 0.2 (1 Dec 2026): the claim-file token port moves from M1 (withdrawn) to M5, under the page-by-page order · 0.3 (1 Dec 2026): `DemoAccounts` withdrawn (no Demo accounts panel, project owner) |
 | **Date** | 1 December 2026 |
 | **Status** | Draft for review |
 | **Based on** | Prototype `css/tokens.css`, `css/components.css`, `css/app-new.css`, `css/ai-analysis-brief.css`, pages and scripts; PRD §7 and Appendix A; Spec §3.1 |
@@ -125,7 +125,7 @@ Names from PRD Appendix A are Confirmed; others are Proposed.
 
 ### 4.1 Sign in (`features/auth`)
 
-`LoginPage`, `LoginForm` (email, password with Show / Hide, Sign in), `DemoAccounts` (dev only), `AuthProvider` (JWT now, OIDC later), `RequireAdjudicator` guard.
+`LoginPage`, `LoginForm` (email, password with Show / Hide, Sign in), `AuthProvider` (JWT now, OIDC later), `RequireAdjudicator` guard.
 
 ### 4.2 Dashboard — DEV (`features/queue`)
 
@@ -275,4 +275,4 @@ Names from PRD Appendix A are Confirmed; others are Proposed.
 | `QueueSearch` | Claimant-name search held in memory only (not in the URL) |
 | `DocumentViewer` | Files fetched with the bearer token as a blob; blob URL revoked on close; no download (`Q16`) |
 | `ErrorState` | Safe message and request ID only (SI-11) |
-| `DemoAccounts` | Development builds only (CM-7) |
+| ~~`DemoAccounts`~~ | **Withdrawn in v0.3** — not built (project owner, 1 Dec 2026; `DI-FR-LG-08` withdrawn) |

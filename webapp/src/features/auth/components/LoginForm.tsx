@@ -4,7 +4,6 @@ import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { isAppError } from '@/api';
-import { DemoAccountsSlot } from '@/app/devTools';
 import { Button } from '@/components/ui/Button';
 import { PasswordField } from '@/components/ui/PasswordField';
 import { TextField } from '@/components/ui/TextField';
@@ -14,10 +13,10 @@ type FieldMessageKey =
   'auth.errors.emailRequired' | 'auth.errors.emailInvalid' | 'auth.errors.passwordRequired';
 
 /**
- * Sign-in form (prototype `form.login-card`, prototype-new.js 739–774; DI-FR-LG-01 … 04, 08).
+ * Sign-in form (prototype `form.login-card`, prototype-new.js 739–774; DI-FR-LG-01 … 04).
  * Errors: 401 → "incorrect"; 423 / 429 → retry hint; network and others → a safe message.
- * Only safe messages are shown (FedRAMP SI-11). Fields start empty; in development builds
- * with mocked sign-in the Demo accounts panel can fill them.
+ * Only safe messages are shown (FedRAMP SI-11). Fields start empty. The prototype's Demo
+ * accounts panel is not built (project owner decision, 1 Dec 2026).
  */
 export function LoginForm({
   onSignIn,
@@ -29,8 +28,6 @@ export function LoginForm({
   const {
     register,
     handleSubmit,
-    setValue,
-    clearErrors,
     formState: { errors, isSubmitting },
   } = useForm<SignInValues>({
     resolver: zodResolver(signInSchema),
@@ -105,14 +102,6 @@ export function LoginForm({
         <ShieldCheck aria-hidden="true" className="size-[15px] text-accent-600" />
         {t('auth.securityNote')}
       </p>
-      <DemoAccountsSlot
-        onPick={(email, password) => {
-          setFormError(null);
-          clearErrors();
-          setValue('email', email);
-          setValue('password', password);
-        }}
-      />
     </form>
   );
 }

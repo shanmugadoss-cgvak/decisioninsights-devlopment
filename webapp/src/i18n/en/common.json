@@ -13,11 +13,6 @@
     "hidePassword": "Hide password",
     "submit": "Sign in",
     "securityNote": "Secure prototype access",
-    "demo": {
-      "title": "Demo accounts",
-      "claimant": "Claimant",
-      "adjudicator": "Adjudicator"
-    },
     "errors": {
       "emailRequired": "Enter your email address.",
       "emailInvalid": "Enter a valid email address.",

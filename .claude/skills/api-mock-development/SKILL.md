@@ -42,7 +42,7 @@ Provide one central, typed and validated API layer, backed by mocks that behave 
 
 4. **Write the mocks** in `mocks/` (`docs/04` §8.2):
    - **Design (since M3):** screens call `api.<resource>.<operation>()` (`api/index.ts`). Each resource has a real module and a mock service with the **same interface**; `createMockServices` installs the mocks per resource. MSW is used **only in tests**, to test the real modules over HTTP (`setupServer`).
-   - `services/<resource>.mock.ts` (the in-memory mock "server"), `scenario.ts` and `simulate.ts` (scenarios, latency, `mockHttpError`), `fixtures/provisional/` and `fixtures/placeholder/`, `dev/` (development-only controls such as the Demo accounts panel). A controllable clock is added with the first time-based rules (M9).
+   - `services/<resource>.mock.ts` (the in-memory mock "server"), `scenario.ts` and `simulate.ts` (scenarios, latency, `mockHttpError`), `fixtures/provisional/` and `fixtures/placeholder/`, and `dev/` for any development-only control (none yet; each needs a marker in `scripts/check-no-mocks.mjs`). A controllable clock is added with the first time-based rules (M9).
    - **The mock server owns the rules:**
      - the reflection status machine
      - `deadlineAt` and `callWindowEndsAt`

@@ -4,8 +4,8 @@
 |---|---|
 | **Product** | DecisionInsights — adjudicator workspace for flagged weekly claims (State of New Hampshire unemployment insurance) |
 | **Document** | Project overview, scope, responsibilities, open questions and glossary |
-| **Version** | 0.3 — Draft |
-| **Change log** | 0.1 (30 Nov 2026): initial draft, written from the PRD v0.1, the Claim File Design Document v1.3, the Frontend Technical Specification v0.1, the Reading Guide and the approved prototype · 0.2 (30 Nov 2026): project owner answered `Q2`, `Q27`, `Q28`, `Q29` (§10.4); working assumptions A10–A12 for `Q1`, `Q30` and the NHES / backend questions; A6 updated; new §10.5 "Questions to send" · 0.3 (1 Dec 2026): working decisions recorded in §10.4 — page-by-page build and service-level mocks (M3) |
+| **Version** | 0.4 — Draft |
+| **Change log** | 0.1 (30 Nov 2026): initial draft, written from the PRD v0.1, the Claim File Design Document v1.3, the Frontend Technical Specification v0.1, the Reading Guide and the approved prototype · 0.2 (30 Nov 2026): project owner answered `Q2`, `Q27`, `Q28`, `Q29` (§10.4); working assumptions A10–A12 for `Q1`, `Q30` and the NHES / backend questions; A6 updated; new §10.5 "Questions to send" · 0.3 (1 Dec 2026): working decisions recorded in §10.4 — page-by-page build and service-level mocks (M3) · 0.4 (1 Dec 2026): the Demo accounts panel is not built (§10.4, §8) |
 | **Date** | 1 December 2026 |
 | **Status** | Draft for review |
 | **Owner** | TBD (product owner) |
@@ -163,7 +163,7 @@ The design documents mark the Dashboard **DEV**: it is used in development and t
 |---|---|
 | "ClaimInsights" brand on the dashboard, "DecisionInsights" on the claim file | "DecisionInsights" on every screen (`Q2`, answered) |
 | "Test: Simulate claimant response" icon in the top bar | Removed; replies arrive from the server |
-| Demo accounts panel on the sign-in page | Development builds only (`DI-FR-LG-08`) |
+| Demo accounts panel on the sign-in page | Not built, in any build (project owner, 1 Dec 2026; `DI-FR-LG-08` withdrawn). In development the prototype's demo accounts are typed in |
 | Deadlines and call windows as browser timers, lost on refresh | Server timestamps and statuses, shown through polling |
 | Confidence "0%" where the AI gave no score | "--" |
 | Sample text that contradicts itself (see [02 §9.3](02-prd.md#93-sample-data-inconsistencies-in-the-prototype)) | All values come from the API |
@@ -345,6 +345,7 @@ The claimant is upstream: they file through ClaimInsights and answer reflection 
 | Q29 | **Only the header "Skip Questions" with confirmation ships.** The prototype's instant "Proceed without Reflection Questions" button is prototype-only | Project owner | 30 Nov 2026 | `DI-FR-RQ-16`; [03 §9.1](03-ui-workflow.md#91-card-and-question-preview), [§15](03-ui-workflow.md#15-prototype-only-behaviour-and-its-replacement) |
 | — | **Build page by page:** Sign in, Dashboard, then the Claim file section by section. Shared pieces are built inside the first page that needs them (M1 and M2 withdrawn, folded into M3+). Each page is reviewed side by side with the prototype; the next page starts after the project owner's OK | Project owner | 30 Nov 2026 | [10 §2](10-development-roadmap.md#2-milestones-poc-phase) |
 | — | **Mocks:** service-level mocks in the browser and MSW only in tests (the ClaimInsights approach), so no mock code or service worker reaches production. Approved with the page-by-page plan | Project owner | 30 Nov 2026 | [04 §8.2](04-technical-architecture.md#82-location-and-design) |
+| — | **No Demo accounts panel** on the sign-in page, not even in development builds. The prototype's demo accounts still work with the mocked sign-in when typed in | Project owner (M3 review) | 1 Dec 2026 | `DI-FR-LG-08` withdrawn ([02 §4.2](02-prd.md#42-sign-in-login)); [03 §3.4](03-ui-workflow.md#34-as-built-m3-1-dec-2026) |
 
 ### 10.5 Questions to send
 

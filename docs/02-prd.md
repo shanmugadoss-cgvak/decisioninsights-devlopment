@@ -4,8 +4,8 @@
 |---|---|
 | **Product** | DecisionInsights — adjudicator workspace for flagged weekly claims |
 | **Document** | Product requirements in Markdown, cross-checked against the approved prototype and the Claim File Design Document v1.3 |
-| **Version** | 0.2 — Draft |
-| **Change log** | 0.1 (30 Nov 2026): initial draft from PRD v0.1, with the compliance scope set to FedRAMP + W3C (project owner decision, 30 Nov 2026) · 0.2 (30 Nov 2026): recorded the owner's answers to `Q2` (name), `Q28` (reflow exception) and `Q29` (Skip with confirmation only); working assumptions A10 (`Q1`) and A11 (`Q30`) referenced |
+| **Version** | 0.3 — Draft |
+| **Change log** | 0.1 (30 Nov 2026): initial draft from PRD v0.1, with the compliance scope set to FedRAMP + W3C (project owner decision, 30 Nov 2026) · 0.2 (30 Nov 2026): recorded the owner's answers to `Q2` (name), `Q28` (reflow exception) and `Q29` (Skip with confirmation only); working assumptions A10 (`Q1`) and A11 (`Q30`) referenced · 0.3 (1 Dec 2026): `DI-FR-LG-08` withdrawn — no Demo accounts panel in any build (project owner, M3 review) |
 | **Date** | 30 November 2026 |
 | **Status** | Draft for review |
 | **Based on** | DecisionInsights PRD v0.1 (20 Nov 2026, `docs/existing-docs/prd/DecisionInsights-PRD.pdf`), Claim File Design Document v1.3, approved prototype |
@@ -109,7 +109,7 @@ See [01 §5](01-project-overview.md#5-scope).
 | DI-FR-LG-05 | Idle timeout: warning dialog after 15 minutes of inactivity with Stay signed in; signs out if ignored | M | Countdown announced; unsaved text saved as a draft where possible before sign-out |
 | DI-FR-LG-06 | Sign Out clears the query cache, the auth header and per-claim local state, calls `POST /auth/logout`, returns to `/login` | M | The Back button after sign-out shows no claim data |
 | DI-FR-LG-07 | SSO-ready: screens and route guards do not depend on the login form, so agency OIDC (Authorization Code + PKCE) can replace it at MVP | S | Auth isolated in one provider module |
-| DI-FR-LG-08 | Demo accounts panel | W (prod) | Rendered only when `VITE_APP_ENV=development` |
+| DI-FR-LG-08 | ~~Demo accounts panel~~ | W | **Withdrawn in v0.3** — not built in any build (project owner, 1 Dec 2026; [01 §10.4](01-project-overview.md#104-decisions-log)). *Was:* rendered only when `VITE_APP_ENV=development` |
 
 ### 4.3 Adjudicator Dashboard — DEV (`/dashboard`)
 

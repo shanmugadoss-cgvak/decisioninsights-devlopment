@@ -39,6 +39,5 @@ export function createMockServices(setup: MockSetup): Partial<ApiServices> {
   return services as Partial<ApiServices>;
 }
 
-export { DemoAccounts } from './dev/DemoAccounts';
 export { MOCK_SCENARIOS, getMockScenario, setMockScenario } from './scenario';
 export type { MockScenario } from './scenario';

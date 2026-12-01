@@ -16,7 +16,7 @@ export const DEFAULT_AGENCY_TIME_ZONE = 'America/New_York';
 const DEFAULT_MOCK_LATENCY_MS = 400;
 
 export interface AppConfig {
-  /** development | uat | production. Mocks and Demo accounts are allowed only in development. */
+  /** development | uat | production. Mocks are allowed only in development. */
   readonly appEnv: AppEnv;
   /** Adjudicator API (BFF) origin. Required whenever a resource uses the real API. */
   readonly apiBaseUrl: string;

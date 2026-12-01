@@ -1,8 +1,9 @@
 // PROVISIONAL — shape not confirmed by backend (docs/06 §4.1, gap G2).
 //
-// The two demo accounts of the approved prototype (poc-reference/pages/login.html,
-// Demo accounts panel). Fictional people and prototype-only credentials (docs/01 A5);
-// they exist only in the development mock layer and never in production builds.
+// The two demo accounts of the approved prototype (poc-reference/pages/login.html).
+// Fictional people and prototype-only credentials (docs/01 A5); the mocked sign-in accepts
+// them. They exist only in the development mock layer and never in production builds.
+// There is no Demo accounts panel (project owner decision, 1 Dec 2026): type them in.
 import type { AdjudicatorDto } from '@/types/api/auth';
 
 export interface DemoAccount {

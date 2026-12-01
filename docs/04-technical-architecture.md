@@ -4,8 +4,8 @@
 |---|---|
 | **Product** | DecisionInsights — adjudicator workspace for flagged weekly claims |
 | **Document** | Frontend architecture, frontend / backend responsibilities, state and polling, mock strategy, authentication, security, accessibility and configuration |
-| **Version** | 0.4 — Draft |
-| **Change log** | 0.1 (30 Nov 2026): initial draft · 0.2 (30 Nov 2026): repository decided — the app is in `webapp/` in this repository (`Q27`); mock data rule per A11 · 0.3 (30 Nov 2026): M0 project setup — pinned versions (§4.4), environment variables (§13) · 0.4 (1 Dec 2026): M3 Sign in built — service-level mocks in the browser and MSW in tests (§8), mock switches in use (§8.3, §13), sign-in behaviour as built (§9), packages added (§4.4) |
+| **Version** | 0.5 — Draft |
+| **Change log** | 0.1 (30 Nov 2026): initial draft · 0.2 (30 Nov 2026): repository decided — the app is in `webapp/` in this repository (`Q27`); mock data rule per A11 · 0.3 (30 Nov 2026): M0 project setup — pinned versions (§4.4), environment variables (§13) · 0.4 (1 Dec 2026): M3 Sign in built — service-level mocks in the browser and MSW in tests (§8), mock switches in use (§8.3, §13), sign-in behaviour as built (§9), packages added (§4.4) · 0.5 (1 Dec 2026): no Demo accounts panel — `mocks/dev/` and its build marker removed (§8.2, §13) |
 | **Date** | 30 November 2026 |
 | **Status** | Draft for review — **technical lead review required** |
 | **Based on** | PRD v0.1 §8–§9; Frontend Technical Specification v0.1 §2–§6 (where the PRD does not supersede it); Reading Guide (system and data sources) |
@@ -299,9 +299,8 @@ Every area also has an **error state with Retry and the request ID**. One failed
 - `services/`: the mock implementation per resource (an in-memory mock "server")
 - `scenario.ts`, `simulate.ts`: scenarios and simulated latency and errors
 - `fixtures/provisional/`, `fixtures/placeholder/`: PROVISIONAL and PLACEHOLDER data
-- `dev/`: development-only controls (the Demo accounts panel)
 
-`main.tsx` loads `mocks/` with a dynamic import only when a resource is mocked, which is allowed only in development. The production build is checked for the markers `decisioninsights-mock-layer` and `decisioninsights-dev-demo-accounts` (`npm run check:no-mocks`).
+`main.tsx` loads `mocks/` with a dynamic import only when a resource is mocked, which is allowed only in development. The production build is checked for the marker `decisioninsights-mock-layer` (`npm run check:no-mocks`); any development-only control added later carries its own marker, listed in that check.
 
 ### 8.3 Switching from mocks to the Python API
 
@@ -401,7 +400,7 @@ Switching a resource changes only its module and mapper (`api/<resource>.ts`), n
 | `VITE_API_BASE_URL` | BFF origin |
 | `VITE_OIDC_AUTHORITY`, `VITE_OIDC_CLIENT_ID`, `VITE_OIDC_SCOPE` | SSO configuration (MVP) |
 | `VITE_AGENCY_TIME_ZONE` | e.g. `America/New_York` |
-| `VITE_APP_ENV` | `development` / `uat` / `production` (the Demo accounts panel only in `development`) |
+| `VITE_APP_ENV` | `development` / `uat` / `production` (mocks only in `development`) |
 | `VITE_API_MODE`, `VITE_API_MOCK_RESOURCES`, `VITE_MOCK_SCENARIO`, `VITE_MOCK_LATENCY_MS` | Mock switching (names Proposed, §8.3) |
 
 - **In the app since M0:** `VITE_APP_ENV`, `VITE_API_BASE_URL` (HTTPS outside development) and `VITE_AGENCY_TIME_ZONE` (default America/New_York). They are validated at start-up by `webapp/src/config/env.ts` and documented in `webapp/.env.example`. The mock switches arrived with Sign in (M3) and are validated by the same file; OIDC at MVP.

@@ -2,7 +2,6 @@ import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it } from 'vitest';
 import { getAccessToken } from '@/api/token';
-import { registerDemoAccounts } from '@/app/devTools';
 import { setMockScenario } from '@/mocks';
 import { demoAccounts } from '@/mocks/fixtures/provisional/auth';
 import { expectNoAxeViolations } from '@/test/axe';
@@ -14,7 +13,6 @@ if (!adjudicator || !claimant) throw new Error('Demo accounts missing.');
 
 afterEach(() => {
   setMockScenario('');
-  registerDemoAccounts(null);
 });
 
 async function fillAndSubmit(email: string, password: string) {
@@ -111,23 +109,14 @@ describe('Sign in page (DI-FR-LG-01 … 08)', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent(message);
   });
 
-  it('fills the fields from a Demo account (development only, LG-08)', async () => {
+  it('has no Demo accounts panel (project owner decision, 1 Dec 2026)', async () => {
     renderApp('/login');
-    const user = userEvent.setup();
-    const panel = await screen.findByRole('region', { name: 'Demo accounts' });
-    expect(panel).toHaveAttribute('data-dev-only', 'decisioninsights-dev-demo-accounts');
-    await user.click(screen.getByRole('button', { name: /Adjudicator/ }));
-    expect(screen.getByLabelText('Email address')).toHaveValue(adjudicator.email);
-    expect(screen.getByRole('button', { name: /Adjudicator/ })).toHaveAttribute(
-      'aria-pressed',
-      'true',
-    );
-  });
-
-  it('has no Demo accounts panel when none is registered (production builds)', async () => {
-    renderApp('/login', { demoAccounts: false });
     await screen.findByRole('heading', { level: 1 });
-    expect(screen.queryByRole('region', { name: 'Demo accounts' })).not.toBeInTheDocument();
+    expect(screen.queryByText(/Demo accounts/i)).not.toBeInTheDocument();
+    expect(screen.getAllByRole('button').map((button) => button.textContent)).toEqual([
+      '',
+      'Sign in',
+    ]);
   });
 
   it('signs out from the Dashboard and clears the session (LG-06)', async () => {

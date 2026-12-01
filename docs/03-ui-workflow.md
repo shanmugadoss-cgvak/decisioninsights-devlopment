@@ -4,8 +4,8 @@
 |---|---|
 | **Product** | DecisionInsights — adjudicator workspace for flagged weekly claims |
 | **Document** | Page-by-page workflow, every button and interaction, states, messages, validations and responsive behaviour |
-| **Version** | 0.3 — Draft |
-| **Change log** | 0.1 (30 Nov 2026): initial draft · 0.2 (30 Nov 2026): owner answers recorded — brand "DecisionInsights" (`Q2`), only the confirmed Skip ships (`Q29`), desktop-only with a documented reflow exception (`Q28`); Claim Adjudication target per A10 · 0.3 (1 Dec 2026): Sign in as built at M3 (§3.4) — new texts flagged for wording approval; Demo accounts small text recorded (§17.3) |
+| **Version** | 0.4 — Draft |
+| **Change log** | 0.1 (30 Nov 2026): initial draft · 0.2 (30 Nov 2026): owner answers recorded — brand "DecisionInsights" (`Q2`), only the confirmed Skip ships (`Q29`), desktop-only with a documented reflow exception (`Q28`); Claim Adjudication target per A10 · 0.3 (1 Dec 2026): Sign in as built at M3 (§3.4) — new texts flagged for wording approval; Demo accounts small text recorded (§17.3) · 0.4 (1 Dec 2026): Demo accounts panel removed (project owner, M3 review) — §3, §3.4, §15, §17.3 |
 | **Date** | 1 December 2026 |
 | **Status** | Draft for review |
 | **Based on** | Claim File Design Document v1.3 (§4 wireframes, §7 Elements and behavior, §8 States and messages, D1), approved prototype (`poc-reference/`), PRD v0.1 §6 |
@@ -178,7 +178,7 @@ Drawers slide in from the right. They trap focus, close with ✕, Esc or a click
 | Password | `lock-keyhole` icon; Show / Hide button (`eye` / `eye-off`) |
 | Sign in button | "Sign in" with `arrow-right` |
 | Trust line | `shield-check` "Secure prototype access" — **Verify** (prototype wording; production wording `TBD`) |
-| Demo accounts panel | Claimant and Adjudicator buttons — **Prototype only**; development builds only (`DI-FR-LG-08`); only the Adjudicator account applies here |
+| Demo accounts panel | Claimant and Adjudicator buttons — **Prototype only**; not built in any build (`DI-FR-LG-08` withdrawn, project owner, 1 Dec 2026) |
 
 ### 3.2 Buttons and interactions
 
@@ -199,12 +199,12 @@ Idle · Submitting (button busy) · Error (inline, announced) · Locked out (423
 
 *(Awaiting the project owner's review. Texts marked **New** have no source in the design or prototype; their wording is Proposed and needs approval.)*
 
-- **Card and layout:** the prototype card, background, accent bar and spacing, checked against `login.html` at 1440 px (card, fields, button and Demo accounts panel within 4 px).
+- **Card and layout:** the prototype card, background, accent bar and spacing, checked against `login.html` at 1440 px (card, fields and button within 4 px, compared with the prototype page with its Demo accounts panel hidden).
 - **Brand:** the **DI** mark with "Decision" + "Insights" (`Q2`). It is the page's only `h1`. Page title "Sign in · DecisionInsights" (written with a vertical bar in the app).
 - **Fields** start empty, except when a Demo account fills them.
 - **Validation (New):** "Enter your email address." · "Enter a valid email address." · "Enter your password." Shown under the field, linked with `aria-describedby`, field marked `aria-invalid`.
 - **Sign-in errors:** 401 → "Your email or password is incorrect." (wording New, meaning from §3.2). 423 and 429 → "Too many attempts. Please wait a moment and try again." (New). Network → "We couldn't connect. Check your internet connection and try again." (New), shown **inline in the same announced error area instead of a toast** — toasts arrive with a later page (Proposed). All are `role="alert"`.
-- **Demo accounts panel:** both prototype buttons (Claimant, Adjudicator), development builds only. The Claimant demo account has no adjudicator role, so it shows access denied (`DI-FR-LG-03`), which demonstrates that path.
+- **No Demo accounts panel** (project owner, 1 Dec 2026; `DI-FR-LG-08` withdrawn). In development the prototype's two demo accounts are typed in; the Claimant one has no adjudicator role, so it shows access denied (`DI-FR-LG-03`). The card ends with the trust line.
 - **Access denied `/forbidden` (New, design TBD §2.8):** "Access denied" · "This workspace is for adjudicators. Your account doesn't have access to it." · Sign out (signed in) or "Back to sign in" (signed out).
 - **Not found `*` (New, design TBD):** "Page not found" · "We couldn't find this page." · "Go to the Dashboard".
 - **Idle dialog (New, design TBD):** "Are you still there?" · "For your security, you will be signed out in {time} because there has been no activity." · **Stay signed in** (focused) · Sign out. An alert dialog that Escape does not close; the countdown is announced every 30 seconds and in the last 10.
@@ -605,7 +605,7 @@ Empty: "No weeks match these filters. Reset the filters to see every week." The 
 
 | Prototype behaviour | Location | Replacement |
 |---|---|---|
-| Demo accounts panel | `login.html` | Development builds only |
+| Demo accounts panel | `login.html` | Not built (`DI-FR-LG-08` withdrawn) |
 | Login redirects any other account to the claimant `claims.html` | `js/prototype-new.js` | Role check → access-denied screen |
 | "ClaimInsights" / CI brand on login and Dashboard | `login.html`, `adjudicator-dashboard.html` | "DecisionInsights" everywhere (`Q2`, answered) |
 | "Test: Simulate claimant response" | Claim file top bar | Removed; replies arrive from the server |
@@ -684,4 +684,4 @@ These would change the approved design and need approval first:
 | Reflow below 1024 px (WCAG 1.4.10 at 320 CSS px) | The design targets 1024 px+ desktops. **Decided:** not added; documented exception pending the accessibility lead's acceptance | `Q28` (answered) |
 | A visible system-use notification on sign-in | A possible FedRAMP AC-8 need | `Q35` |
 | Visual designs for skeleton, error, offline, idle and access-denied states | Required, but not designed | [§2.8](#28-cross-cutting-states) |
-| Demo accounts panel text at 8–10 px (below comfortable reading size; axe excludes the panel) | Kept as in the prototype for parity. Development builds only; it never ships | [§3.4](#34-as-built-m3-1-dec-2026), `DI-FR-LG-08` |
+| ~~Demo accounts panel text at 8–10 px~~ | **Closed:** the panel is not built (project owner, 1 Dec 2026) | [§3.4](#34-as-built-m3-1-dec-2026) |

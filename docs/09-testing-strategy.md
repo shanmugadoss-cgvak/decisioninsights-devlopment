@@ -4,8 +4,8 @@
 |---|---|
 | **Product** | DecisionInsights — adjudicator workspace for flagged weekly claims (frontend) |
 | **Document** | How the frontend is tested: levels, tools, scenarios, accessibility, security, visual parity, traceability, UAT |
-| **Version** | 0.4 — Draft |
-| **Change log** | 0.1 (30 Nov 2026): initial draft · 0.2 (30 Nov 2026): test data per A11 and new edge path N24 (`date-anomaly`); reflow tested as a documented exception (`Q28`, answered) · 0.3 (30 Nov 2026): M0 project setup — actual commands; Chromium only until M11 · 0.4 (1 Dec 2026): M3 Sign in — tests as built (§9.1), mocks in tests (§2), layout parity check (§6) |
+| **Version** | 0.5 — Draft |
+| **Change log** | 0.1 (30 Nov 2026): initial draft · 0.2 (30 Nov 2026): test data per A11 and new edge path N24 (`date-anomaly`); reflow tested as a documented exception (`Q28`, answered) · 0.3 (30 Nov 2026): M0 project setup — actual commands; Chromium only until M11 · 0.4 (1 Dec 2026): M3 Sign in — tests as built (§9.1), mocks in tests (§2), layout parity check (§6) · 0.5 (1 Dec 2026): no Demo accounts panel — sign-in tests type the demo accounts; parity compared with the prototype panel hidden (§6, §9.1) |
 | **Date** | 1 December 2026 |
 | **Status** | Draft for review |
 | **Based on** | Frontend Technical Specification v0.1 §6.4; PRD v0.1 §9, §14 |
@@ -149,7 +149,7 @@ The mock server owns the reflection status, deadlines, attempt limit, auto-close
   - history drawer and filters
   - the dashboard default / drawer / filters / pinned / tab and sort
 - Differences are **reported**; baselines are never updated to hide them without approval.
-- **Sign in (M3):** `e2e/sign-in.spec.ts` opens the prototype `login.html` and the React page at 1440 px and checks that the card, fields, Sign in button and Demo accounts panel are within 4 px of each other; both screenshots are attached to the report. The brand text differs by decision (`Q2`). 1280 and 1024 px are checked by eye in the page review.
+- **Sign in (M3):** `e2e/sign-in.spec.ts` opens the prototype `login.html` and the React page at 1440 px and checks that the card, fields and Sign in button are within 4 px of each other. The prototype's Demo accounts panel (not built) is hidden in the test browser's copy of the page, with the trust line's negative bottom margin that made room for it; both screenshots are attached to the report. The brand text differs by decision (`Q2`). 1280 and 1024 px are checked by eye in the page review.
 
 ## 7. Security testing
 
@@ -198,7 +198,7 @@ A full traceability table (requirement → test file) is generated from the test
 | Unit | `src/navigation/returnTo.test.ts` | Open-redirect-safe `returnTo` |
 | Unit | `src/mocks/services/auth.mock.test.ts` | Mock auth server and scenarios |
 | Unit | `src/app/auth/useIdleTimeout.test.tsx` | Idle warning, countdown, timeout (N5) |
-| Component (+ axe) | `src/features/auth/pages/LoginPage.test.tsx` | Page, validation, show / hide password, sign-in, `returnTo`, 401 / 423 / 429 (N1, N2), no adjudicator role (N3), Demo accounts, sign-out, route guard, not found, access denied |
+| Component (+ axe) | `src/features/auth/pages/LoginPage.test.tsx` | Page, validation, show / hide password, sign-in, `returnTo`, 401 / 423 / 429 (N1, N2), no adjudicator role (N3), no Demo accounts panel, sign-out, route guard, not found, access denied |
 | Component (+ axe) | `src/app/auth/IdleTimeout.test.tsx` | Idle dialog: focus on Stay signed in, stay, sign out (N5) |
 | E2E (+ axe) | `e2e/sign-in.spec.ts` | Sign in → Dashboard → Sign Out, Back shows nothing; wrong password; access denied; `returnTo`; axe; nothing in browser storage; layout parity (§6) |
 | E2E | `e2e/app-shell.spec.ts` | Root → sign in; CSP; no third-party requests; bundled font; storage empty; mock layer in the development build |

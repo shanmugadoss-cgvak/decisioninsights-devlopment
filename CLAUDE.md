@@ -93,7 +93,7 @@ Other references:
 - **Not in scope:**
   - `claim-file-process-history.html`, `js/prototype-history.js` and `css/app-history.css` (an unfinished variant)
   - the "Simulate claimant response" button
-  - the Demo accounts panel (dev builds only)
+  - the Demo accounts panel (not built in any build, owner decision 1 Dec 2026; the demo accounts are typed in during development)
 
 ## Reading the docs on this machine
 
