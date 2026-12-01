@@ -26,6 +26,25 @@ describe('mock claims server', () => {
     expect(paul.readiness.overallPercent).toBe(76);
   });
 
+  it('serves the conversation, the documents and the conclusion', async () => {
+    const claims = service();
+    const turns = await claims.getConversation(PAUL);
+    expect(turns.filter((turn) => turn.sender === 'claimant')).toHaveLength(12);
+    expect((await claims.listDocuments(PAUL)).map((document) => document.fileName)).toEqual([
+      'Hospital Discharge Summary.pdf',
+      "Doctor's Note.pdf",
+      'Conversation Transcript.pdf',
+      'Schedule Confirmation.pdf',
+      'Work Search Record.png',
+      'Employer Response.pdf',
+    ]);
+    const claim = await claims.get(PAUL);
+    expect(claim.conclusion.paragraphs).toHaveLength(2);
+    expect(claim.conclusion.headline).toMatch(/^Based on the collected facts/);
+    setMockScenario('conversation-error');
+    await expect(claims.getConversation(PAUL)).rejects.toMatchObject({ kind: 'server' });
+  });
+
   it('answers 404 for an unknown claim', async () => {
     await expect(service().get('CLM-unknown')).rejects.toMatchObject({ kind: 'not_found' });
   });

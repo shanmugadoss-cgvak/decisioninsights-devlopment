@@ -116,6 +116,41 @@ export interface ClaimFile {
   };
   readonly issueCount: number;
   readonly decidedCount: number;
+  readonly conclusion: { readonly headline: string; readonly paragraphs: readonly string[] };
+}
+
+/** One supporting fact found in a claimant answer (Overview Conversation tab). */
+export interface TurnFact {
+  readonly issue: string;
+  readonly label: string;
+  readonly value: string;
+  readonly gap: boolean;
+  readonly sources: readonly {
+    readonly kind: 'conversation' | 'document' | 'none';
+    readonly name: string;
+  }[];
+}
+
+export interface Turn {
+  readonly id: string;
+  readonly sender: 'assistant' | 'claimant';
+  readonly text: string;
+  readonly at: string;
+  readonly highlights: readonly {
+    readonly start: number;
+    readonly end: number;
+    readonly issue: string;
+  }[];
+  readonly facts: readonly TurnFact[];
+}
+
+export interface ClaimDocument {
+  readonly id: string;
+  readonly fileName: string;
+  readonly mimeType: string;
+  readonly sizeBytes: number | null;
+  readonly receivedAt: string;
+  readonly kind: 'upload' | 'transcript' | 'employer' | 'agency';
 }
 
 export interface ReflectionSummary {

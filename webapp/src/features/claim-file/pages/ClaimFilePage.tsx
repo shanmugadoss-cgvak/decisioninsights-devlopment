@@ -8,8 +8,10 @@ import { AppShell } from '@/components/layout/AppShell';
 import { cn } from '@/utils/cn';
 import { initialsOf } from '@/utils/format';
 import {
+  useClaimDocuments,
   useClaimFile,
   useClaimFlags,
+  useConversation,
   useReflectionSummary,
   useResolveFlag,
 } from '../hooks/useClaim';
@@ -17,12 +19,15 @@ import { ClaimTopBar } from '../layout/ClaimTopBar';
 import { NoticeCentre } from '../layout/NoticeCentre';
 import { AttentionRequiredCard } from '../overview/AttentionRequiredCard';
 import { ClaimInsightsCard } from '../overview/ClaimInsightsCard';
+import { ConclusionTab } from '../overview/ConclusionTab';
+import { ConversationTab } from '../overview/ConversationTab';
+import { DocumentsTab } from '../overview/DocumentsTab';
 import { OverviewSection } from '../overview/OverviewSection';
 
 /**
  * Claim file — `/claims/:claimId` (docs/03 §5–§6; prototype claim-file-process-new.html).
- * Built section by section: step 5a has the page layout, the top bar with the notice centre
- * and the Overview summary. The right rail (M8), Eligibility Recommendation (M6) and Decision
+ * Built section by section: M5 has the page layout, the top bar with the notice centre and
+ * the Overview (summary and tabs). The right rail (M8), Eligibility Recommendation (M6) and Decision
  * (M10) are added in their steps.
  */
 export function ClaimFilePage() {
@@ -32,6 +37,7 @@ export function ClaimFilePage() {
   const claim = useClaimFile(claimId);
   const reflection = useReflectionSummary(claimId);
   const flags = useClaimFlags(claimId);
+  const documents = useClaimDocuments(claimId);
   const [toast, setToast] = useState<ToastMessage | null>(null);
   const resolve = useResolveFlag(claimId, {
     onFailed: () => {
@@ -70,7 +76,23 @@ export function ClaimFilePage() {
               <div className="grid grid-cols-[minmax(0,1fr)_350px] items-start gap-3 max-[1250px]:grid-cols-[minmax(0,1fr)]">
                 <div className="mb-5 min-w-0">
                   <OverviewSection
-                    documentCount={claim.data?.glance.documentsReceived}
+                    documentCount={documents.data?.length}
+                    renderTab={(tab) =>
+                      tab === 'conversation' ? (
+                        <ConversationPanel
+                          claimId={claimId}
+                          claimantName={claim.data?.claimantName ?? ''}
+                        />
+                      ) : tab === 'documents' ? (
+                        <DocumentsTab
+                          documents={documents.data}
+                          error={documents.error}
+                          onRetry={() => void documents.refetch()}
+                        />
+                      ) : claim.data ? (
+                        <ConclusionTab conclusion={claim.data.conclusion} />
+                      ) : null
+                    }
                     summary={
                       <div className="grid grid-cols-[1.15fr_1fr] items-stretch gap-3 max-[1000px]:grid-cols-[minmax(0,1fr)]">
                         <ClaimInsightsCard claim={claim.data} rqStatus={reflection.data?.status} />
@@ -109,5 +131,24 @@ export function ClaimFilePage() {
         </>
       )}
     </AppShell>
+  );
+}
+
+/** Loads the conversation the first time its tab opens (docs/04 §7.1: on demand). */
+function ConversationPanel({
+  claimId,
+  claimantName,
+}: {
+  readonly claimId: string;
+  readonly claimantName: string;
+}) {
+  const conversation = useConversation(claimId, true);
+  return (
+    <ConversationTab
+      turns={conversation.data}
+      error={conversation.error}
+      onRetry={() => void conversation.refetch()}
+      claimantName={claimantName}
+    />
   );
 }

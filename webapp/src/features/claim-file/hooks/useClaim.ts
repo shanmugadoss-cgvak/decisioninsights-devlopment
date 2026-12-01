@@ -70,3 +70,20 @@ export function useResolveFlag(
     onSettled: () => queryClient.invalidateQueries({ queryKey: key }),
   });
 }
+
+/** The conversation, loaded when the Conversation tab first opens (docs/04 §7.1: on demand). */
+export function useConversation(claimId: string, enabled: boolean) {
+  return useQuery({
+    queryKey: queryKeys.claimConversation(claimId),
+    queryFn: () => api.claims.getConversation(claimId),
+    enabled,
+  });
+}
+
+/** The claim's documents; loaded with the page for the Documents tab count. */
+export function useClaimDocuments(claimId: string) {
+  return useQuery({
+    queryKey: queryKeys.claimDocuments(claimId),
+    queryFn: () => api.claims.listDocuments(claimId),
+  });
+}

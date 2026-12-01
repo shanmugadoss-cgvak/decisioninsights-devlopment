@@ -4,8 +4,8 @@
 |---|---|
 | **Product** | DecisionInsights — adjudicator workspace for flagged weekly claims |
 | **Document** | Frontend ↔ Python adjudicator API (BFF): endpoints, conventions, errors, InsightPackage mapping, mocks and gaps |
-| **Version** | 0.4 — Draft |
-| **Change log** | 0.1 (30 Nov 2026): initial draft · 0.2 (1 Dec 2026): M3 Sign in — the auth shapes the app now uses are listed (§4.1), still PROVISIONAL under G2; mocks are service-level in the browser and MSW in tests (§9) · 0.3 (1 Dec 2026): M4 Dashboard — queue shapes in use, PROVISIONAL (§4.2, G3); queue mocks and scenarios (§9) · 0.4 (1 Dec 2026): M5a — claim file, reflection summary and flag shapes in use, PROVISIONAL / PLACEHOLDER (§4.3, G4); claims mocks (§9) |
+| **Version** | 0.5 — Draft |
+| **Change log** | 0.1 (30 Nov 2026): initial draft · 0.2 (1 Dec 2026): M3 Sign in — the auth shapes the app now uses are listed (§4.1), still PROVISIONAL under G2; mocks are service-level in the browser and MSW in tests (§9) · 0.3 (1 Dec 2026): M4 Dashboard — queue shapes in use, PROVISIONAL (§4.2, G3); queue mocks and scenarios (§9) · 0.4 (1 Dec 2026): M5a — claim file, reflection summary and flag shapes in use, PROVISIONAL / PLACEHOLDER (§4.3, G4); claims mocks (§9) · 0.5 (1 Dec 2026): M5b — conversation (PLACEHOLDER, G5), documents and conclusion (PROVISIONAL, G6) shapes in use (§4.3) |
 | **Date** | 1 December 2026 |
 | **Status** | Draft for review — **backend developer review required** |
 | **Based on** | Frontend Technical Specification v0.1 §5; PRD v0.1 §8.5 and §11; Reading Guide (backend design and "Differs from our design" items) |
@@ -140,6 +140,9 @@ Cookies are sent only on `/auth/*` calls (`withCredentials`). A 401 on any other
 - `GET {claim}/reflection` (PROVISIONAL, subset): `status`, `decision_locked`, `last_audit { action, at }`. Action codes in use: `sent`, `handled`, `proceeded`, `received`, `deadline_expired`, `follow_up`, `closed_deadline`, `closed_call_window` (to confirm, G7).
 - `GET {claim}/flags` and the resolve response (PROVISIONAL): `id`, `severity`, `title`, `text`, `state`, `resolution { note, by { name, initials }, at }`.
 - `POST {claim}/flags/{flagId}/resolve` body: `outcome`, plus `note` (1–200 characters) only when resolving with a note.
+- **Since M5b:** `GET {claim}` adds `conclusion { headline, paragraphs[] }` (PROVISIONAL, G6: headline = "Overall Conclusion", paragraphs = "Review Claim Summary").
+- `GET {claim}/conversation` (**PLACEHOLDER, G5**): `{ messages: [{ id, sender: "assistant" | "claimant", text, at, highlights: [{ start, end, issue }], facts: [{ issue, label, value, gap, sources: [{ kind: "conversation" | "document" | "none", name }] }] }] }`. Highlights are character ranges into `text`; issues `ABLE` / `AVAILABLE` / `REFUSAL`.
+- `GET {claim}/documents` (PROVISIONAL): `[{ id, file_name, mime_type, size_bytes (null for the transcript), received_at, kind }]`.
 
 ### 4.4 Analysis
 

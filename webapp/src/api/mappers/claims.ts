@@ -1,5 +1,18 @@
-import type { ClaimFileDto, FlagDto, ReflectionSummaryDto } from '@/types/api/claims';
-import type { ClaimFile, Flag, QualityRating, ReflectionSummary } from '@/types/models';
+import type {
+  ClaimDocumentDto,
+  ClaimFileDto,
+  FlagDto,
+  ReflectionSummaryDto,
+  TurnDto,
+} from '@/types/api/claims';
+import type {
+  ClaimDocument,
+  ClaimFile,
+  Flag,
+  QualityRating,
+  ReflectionSummary,
+  Turn,
+} from '@/types/models';
 
 /** API → UI models (docs/07 §4). The only place that knows the claim file DTO names. */
 export function toClaimFile(dto: ClaimFileDto): ClaimFile {
@@ -34,6 +47,7 @@ export function toClaimFile(dto: ClaimFileDto): ClaimFile {
     },
     issueCount: dto.issues.length,
     decidedCount: dto.issues.filter((issue) => issue.decision !== 'pending').length,
+    conclusion: { headline: dto.conclusion.headline, paragraphs: dto.conclusion.paragraphs },
   };
 }
 
@@ -56,5 +70,27 @@ export function toFlag(dto: FlagDto): Flag {
           at: dto.resolution.at,
         }
       : null,
+  };
+}
+
+export function toTurn(dto: TurnDto): Turn {
+  return {
+    id: dto.id,
+    sender: dto.sender,
+    text: dto.text,
+    at: dto.at,
+    highlights: dto.highlights,
+    facts: dto.facts,
+  };
+}
+
+export function toClaimDocument(dto: ClaimDocumentDto): ClaimDocument {
+  return {
+    id: dto.id,
+    fileName: dto.file_name,
+    mimeType: dto.mime_type,
+    sizeBytes: dto.size_bytes,
+    receivedAt: dto.received_at,
+    kind: dto.kind,
   };
 }

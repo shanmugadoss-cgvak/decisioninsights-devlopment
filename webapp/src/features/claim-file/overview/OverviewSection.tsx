@@ -4,7 +4,6 @@ import { useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { cn } from '@/utils/cn';
 import { SectionCard } from '../layout/SectionCard';
-import { LaterStepText } from '../LaterStepNote';
 
 export type OverviewTab = 'conversation' | 'documents' | 'conclusion';
 const TABS: readonly { key: OverviewTab; icon: LucideIcon }[] = [
@@ -18,14 +17,16 @@ const PANEL_ID = 'overview-tab-panel';
  * Overview (DI-FR-OV-01, -02; prototype claim-file-process-new.html 71–88, prototype-new.js
  * 1523–1544, 3891–3916; app-new.css 10036–10069). A tab replaces the summary; the round ✕
  * returns to it; collapsing hides the tabs and expanding always shows the summary.
- * Until step 5b the tabs open a "built in the next step" note (project owner decision).
  */
 export function OverviewSection({
   documentCount,
   summary,
+  renderTab,
 }: {
   readonly documentCount: number | undefined;
   readonly summary: ReactNode;
+  /** The content of an open tab (Conversation, Documents, Conclusion). */
+  readonly renderTab: (tab: OverviewTab) => ReactNode;
 }) {
   const { t } = useTranslation();
   const [expanded, setExpanded] = useState(true);
@@ -127,7 +128,12 @@ export function OverviewSection({
           id={PANEL_ID}
           role="tabpanel"
           aria-labelledby={`overview-tab-${tab}`}
-          className="relative px-3 pt-2 pb-3"
+          // Scrolls inside the card (app-new.css 9414); the ✕ is placed against the card body,
+          // so it stays on the header's edge while the panel scrolls.
+          className={cn(
+            'max-h-[max(360px,calc(100vh-260px))] [scrollbar-width:thin] [scrollbar-color:var(--pv-cf-slate-300)_transparent] overflow-y-auto px-3 pt-2 pb-3',
+            tab === 'conclusion' && 'flex flex-col gap-3.5',
+          )}
         >
           <button
             type="button"
@@ -140,9 +146,7 @@ export function OverviewSection({
           >
             <X aria-hidden="true" />
           </button>
-          <div className="py-6 pr-14">
-            <LaterStepText milestone="M5b" />
-          </div>
+          {renderTab(tab)}
         </div>
       ) : (
         <div className="flex max-h-[max(360px,calc(100vh-260px))] flex-col gap-3.5 overflow-y-auto px-3 pt-2 pb-3">

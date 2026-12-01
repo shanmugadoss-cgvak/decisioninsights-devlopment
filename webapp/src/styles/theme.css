@@ -62,6 +62,12 @@
   --color-info-bg: var(--info-bg);
 
   /* Claim file palette (prototype-values.css --pv-cf-*). */
+  --color-issue-able: var(--pv-issue-able);
+  --color-issue-able-bg: var(--pv-issue-able-bg);
+  --color-issue-available: var(--pv-issue-available);
+  --color-issue-available-bg: var(--pv-issue-available-bg);
+  --color-issue-refusal: var(--pv-issue-refusal);
+  --color-issue-refusal-bg: var(--pv-issue-refusal-bg);
   --color-cf-slate-50: var(--pv-cf-slate-50);
   --color-cf-slate-100: var(--pv-cf-slate-100);
   --color-cf-slate-200: var(--pv-cf-slate-200);

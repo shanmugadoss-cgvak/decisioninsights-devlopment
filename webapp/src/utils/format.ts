@@ -39,6 +39,17 @@ export function formatDateTime(value: string | Date, timeZone = config.agencyTim
   return format(zoned(value, timeZone), 'MM/dd/yyyy, hh:mm a');
 }
 
+/** 08/09/2026 10:15 AM — conversation timestamps (prototype claim-file-process-new.html). */
+export function formatTimestamp(value: string | Date, timeZone = config.agencyTimeZone): string {
+  return format(zoned(value, timeZone), 'MM/dd/yyyy hh:mm a');
+}
+
+/** "1.8 MB" / "640 KB" (docs/07 §8). */
+export function formatFileSize(bytes: number): string {
+  if (bytes >= 1024 * 1024) return `${(bytes / (1024 * 1024)).toFixed(1).replace(/.0$/, '')} MB`;
+  return `${String(Math.max(1, Math.round(bytes / 1024)))} KB`;
+}
+
 /** Aug 8, 2026 — the prototype's form for the benefit week (adjudicator-dashboard.html). */
 export function formatLongDate(value: string | Date, timeZone = config.agencyTimeZone): string {
   return format(zoned(value, timeZone), 'MMM d, yyyy');

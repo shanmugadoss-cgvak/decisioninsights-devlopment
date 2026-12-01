@@ -110,6 +110,25 @@
   --pv-cf-meter-amber-text: #78350f;
   --pv-cf-info-outline: #3b82f6; /* 10977, 10068: 2 px focus outline */
 
+  /* Issue colours (app-new.css 10105, 10219): the first semantic claim-file names, docs/05 §1. */
+  --pv-issue-able: #2563eb;
+  --pv-issue-able-bg: #eff6ff;
+  --pv-issue-available: #059669;
+  --pv-issue-available-bg: #ecfdf5;
+  --pv-issue-refusal: #d97706;
+  --pv-issue-refusal-bg: #fffbeb;
+
+  /* Overview Conversation, Documents and Conclusion tabs (app-new.css 7833–7903, 8054–8093,
+     8530–8615, 10105–10161, 10769–10785) */
+  --pv-cf-answer-text: #1e3a5f; /* claimant bubble text */
+  --pv-cf-bubble-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+  --pv-cf-ci-avatar-to: #e9effd;
+  --pv-cf-doc-src-bg: #fefce8;
+  --pv-cf-doc-src-text: #854d0e;
+  --pv-cf-doc-card-hover-shadow: 0 4px 12px rgba(15, 23, 42, 0.06);
+  --pv-cf-conclusion-bg: linear-gradient(135deg, #eff6ff 0%, #fff 55%, #f0fdf4 100%);
+  --pv-cf-conclusion-shadow: 0 1px 3px rgba(15, 23, 42, 0.06);
+
   /*
    * Claim file palette (docs/05 §1, ported at M5). app-new.css styles the claim file with
    * raw colour values (the Tailwind slate / blue / green / amber / red shades, e.g. lines

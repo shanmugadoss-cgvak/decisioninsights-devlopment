@@ -315,6 +315,39 @@
         "cancelConfirm": "Are you sure you want to cancel? Everything you entered will be cleared."
       },
       "resolvingLabel": "Resolving…: {{title}}"
+    },
+    "issues": {
+      "ABLE": "Able To Work",
+      "AVAILABLE": "Available For Work",
+      "REFUSAL": "Work Refusal"
+    },
+    "conversation": {
+      "label": "Conversation",
+      "title": "Facts found in this conversation",
+      "summary": "{{facts}} facts from {{answers}} answers",
+      "filterLabel": "Filter facts by issue",
+      "all": "All",
+      "expandAll": "Expand all",
+      "collapseAll": "Collapse all",
+      "factsFound_one": "{{count}} fact found",
+      "factsFound_other": "{{count}} facts found",
+      "assistant": "ClaimInsights Assistant",
+      "gap": "Gap",
+      "sourceTitle": "Source: {{name}}",
+      "empty": "No messages in this conversation."
+    },
+    "documents": {
+      "label": "Documents",
+      "view": "View",
+      "viewLabel": "View {{name}}",
+      "transcript": "Transcript",
+      "meta": "{{date}} · {{size}}",
+      "viewerTitle": "Document viewer",
+      "empty": "No documents"
+    },
+    "conclusion": {
+      "overall": "Overall Conclusion",
+      "summary": "Review Claim Summary"
     }
   },
   "errors": {

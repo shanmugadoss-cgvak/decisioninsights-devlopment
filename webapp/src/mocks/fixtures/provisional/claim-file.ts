@@ -87,6 +87,15 @@ export function claimFile(row: QueueItemDto): ClaimFileDto {
       { area: 'AVAILABLE', label: 'Available For Work', decision: 'pending' },
       { area: 'REFUSAL', label: 'Work Refusal', decision: 'pending' },
     ],
+    // Prototype claim-file-process-new.html 236–255, word for word (its own August dates).
+    conclusion: {
+      headline:
+        'Based on the collected facts, supporting evidence, and applicable policy, the claimant meets the eligibility requirements for this benefit week. The medical limitation was temporary and ended during the claim week, with documented clearance and no refusal of suitable work.',
+      paragraphs: [
+        'Paul Nader filed a weekly certification for the week ending 08/08/2026 on 08/09/2026. The claim was flagged for review because the claimant reported being unable to work for part of the week due to a medical condition. ClaimInsights reviewed the claim conversation, uploaded documents, and employer records to evaluate three eligibility issues: Able To Work, Available For Work, and Work Refusal.',
+        "The claimant slipped on ice on 08/03, fractured his right wrist, and was admitted through the emergency room. The Hospital Discharge Summary confirms a two-day admission from 08/03 to 08/04. A Doctor's Note dated 08/05 clears the claimant for light duty with temporary restrictions of no lifting over 10 pounds and no typing with the injured hand.",
+      ],
+    },
   };
 }
 

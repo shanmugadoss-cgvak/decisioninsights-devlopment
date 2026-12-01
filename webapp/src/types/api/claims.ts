@@ -62,8 +62,56 @@ export const ClaimFileSchema = z.object({
   issues: z.array(
     z.object({ area: z.string(), label: z.string(), decision: z.enum(ISSUE_DECISIONS) }),
   ),
+  // PROVISIONAL (docs/07 §1 ClaimFile.conclusion; G6): headline = "Overall Conclusion",
+  // paragraphs = "Review Claim Summary".
+  conclusion: z.object({ headline: z.string(), paragraphs: z.array(z.string()) }),
 });
 export type ClaimFileDto = z.infer<typeof ClaimFileSchema>;
+
+/**
+ * Conversation with fact lines — PLACEHOLDER (gap G5: which facts belong to which answer,
+ * the highlighted spans and the sources are not yet defined by the backend). Highlights are
+ * character ranges into `text` (start inclusive, end exclusive); the text is shown as text.
+ */
+export const TurnSchema = z.object({
+  id: z.string(),
+  sender: z.enum(['assistant', 'claimant']),
+  text: z.string(),
+  at: z.string(),
+  highlights: z.array(
+    z.object({
+      start: z.number().int().nonnegative(),
+      end: z.number().int().positive(),
+      issue: z.string(),
+    }),
+  ),
+  facts: z.array(
+    z.object({
+      issue: z.string(),
+      label: z.string(),
+      value: z.string(),
+      gap: z.boolean(),
+      sources: z.array(
+        z.object({ kind: z.enum(['conversation', 'document', 'none']), name: z.string() }),
+      ),
+    }),
+  ),
+});
+export const ConversationSchema = z.object({ messages: z.array(TurnSchema) });
+export type TurnDto = z.infer<typeof TurnSchema>;
+export type ConversationDto = z.infer<typeof ConversationSchema>;
+
+/** Claim documents — PROVISIONAL (docs/07 §1 ClaimDocument). */
+export const ClaimDocumentSchema = z.object({
+  id: z.string(),
+  file_name: z.string(),
+  mime_type: z.string(),
+  size_bytes: z.number().int().nonnegative().nullable(),
+  received_at: z.string(),
+  kind: z.enum(['upload', 'transcript', 'employer', 'agency']),
+});
+export const ClaimDocumentListSchema = z.array(ClaimDocumentSchema);
+export type ClaimDocumentDto = z.infer<typeof ClaimDocumentSchema>;
 
 export const ReflectionSummarySchema = z.object({
   status: z.enum(RQ_STATUSES),

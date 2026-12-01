@@ -139,11 +139,11 @@ describe('Overview (DI-FR-OV-01 … 05)', () => {
     expect(meter).toHaveFocus();
   });
 
-  it('opens a tab note, returns with ✕, and collapses / expands to the summary', async () => {
+  it('opens a tab, returns with ✕, and collapses / expands to the summary', async () => {
     const { user } = await openClaim();
     await user.click(screen.getByRole('tab', { name: /Documents/ }));
     const panel = screen.getByRole('tabpanel', { name: /Documents/ });
-    expect(panel).toHaveTextContent('This part is built in a later step (milestone M5b).');
+    expect(await within(panel).findByText('Hospital Discharge Summary.pdf')).toBeInTheDocument();
     expect(screen.queryByRole('region', { name: 'Claim Insights' })).not.toBeInTheDocument();
     await user.keyboard('{ArrowRight}');
     expect(screen.getByRole('tab', { name: 'Conclusion' })).toHaveAttribute(
@@ -288,5 +288,103 @@ describe('Claim file — failures', () => {
     expect(
       await screen.findByText("We couldn't find what you were looking for."),
     ).toBeInTheDocument();
+  });
+});
+
+describe('Overview tabs (DI-FR-OV-11 … 14)', () => {
+  it('shows the conversation with the fact lines open by default', async () => {
+    const { user } = await openClaim();
+    await user.click(screen.getByRole('tab', { name: 'Conversation' }));
+    const panel = screen.getByRole('tabpanel', { name: 'Conversation' });
+    expect(await within(panel).findByText('17 facts from 12 answers')).toBeInTheDocument();
+    const turns = within(panel).getByRole('list', { name: 'Conversation' });
+    expect(turns.children).toHaveLength(24);
+    const toggles = within(panel).getAllByRole('button', { name: /facts? found$/ });
+    expect(toggles).toHaveLength(12);
+    expect(toggles.every((toggle) => toggle.getAttribute('aria-expanded') === 'true')).toBe(true);
+    expect(within(panel).getByText('hospitalized Monday and Tuesday').tagName).toBe('MARK');
+    expect(within(panel).getByText('Not provided')).toHaveTextContent('Not providedGap');
+    expect(within(panel).getByText('No document uploaded')).toBeInTheDocument();
+    // The "Conversation" source is implied under an answer and not shown.
+    expect(within(panel).queryByText('Conversation only')).not.toBeInTheDocument();
+    await expectNoAxeViolations(panel);
+
+    const first = toggles[0];
+    if (!first) throw new Error('No answers.');
+    await user.click(first);
+    expect(first).toHaveAttribute('aria-expanded', 'false');
+    expect(within(panel).getByRole('button', { name: 'Expand all' })).toHaveAttribute(
+      'aria-pressed',
+      'false',
+    );
+    await user.click(within(panel).getByRole('button', { name: 'Expand all' }));
+    expect(first).toHaveAttribute('aria-expanded', 'true');
+    await user.click(within(panel).getByRole('button', { name: 'Collapse all' }));
+    expect(
+      within(panel)
+        .getAllByRole('button', { name: /facts? found$/ })
+        .every((toggle) => toggle.getAttribute('aria-expanded') === 'false'),
+    ).toBe(true);
+  });
+
+  it('filters the facts by issue and dims the other answers', async () => {
+    const { user } = await openClaim();
+    await user.click(screen.getByRole('tab', { name: 'Conversation' }));
+    const panel = screen.getByRole('tabpanel', { name: 'Conversation' });
+    const chip = await within(panel).findByRole('button', { name: 'Available For Work 4' });
+    await user.click(chip);
+    expect(chip).toHaveAttribute('aria-pressed', 'true');
+    // The first answer keeps only its Available For Work fact.
+    const firstFacts = within(panel).getAllByRole('list')[1];
+    if (!firstFacts) throw new Error('No facts.');
+    expect(within(firstFacts).getAllByRole('listitem')).toHaveLength(1);
+    expect(firstFacts).toHaveTextContent('Available after discharge');
+    // An answer with only Work Refusal facts is dimmed.
+    const refusal = within(panel)
+      .getByText(/completed both required job contacts/)
+      .closest('li');
+    expect(refusal).toHaveClass('opacity-40');
+    await user.click(chip);
+    expect(within(panel).getByRole('button', { name: 'All 17' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
+  });
+
+  it('shows an error with Retry when the conversation cannot load', async () => {
+    const { user } = await openClaim({ scenario: 'conversation-error' });
+    await user.click(screen.getByRole('tab', { name: 'Conversation' }));
+    const alert = await screen.findByRole('alert', {}, { timeout: 5000 });
+    expect(alert).toHaveTextContent('Something went wrong on our side. Please try again.');
+    setMockScenario('');
+    await user.click(within(alert).getByRole('button', { name: 'Retry' }));
+    expect(await screen.findByText('17 facts from 12 answers')).toBeInTheDocument();
+  }, 15_000);
+
+  it('lists the documents; View opens the later-step note', async () => {
+    const { user } = await openClaim();
+    const tab = await screen.findByRole('tab', { name: 'Documents 6' });
+    await user.click(tab);
+    const list = await screen.findByRole('list', { name: 'Documents' });
+    const cards = within(list).getAllByRole('listitem');
+    expect(cards).toHaveLength(6);
+    expect(cards[0]).toHaveTextContent(
+      /Hospital Discharge Summary\.pdf\d{2}\/\d{2}\/\d{4} · 1\.8 MB/,
+    );
+    expect(cards[2]).toHaveTextContent('Transcript');
+    await expectNoAxeViolations(list);
+    await user.click(within(list).getByRole('button', { name: "View Doctor's Note.pdf" }));
+    const note = await screen.findByRole('dialog', { name: 'Document viewer' });
+    expect(note).toHaveTextContent('This part is built in a later step (milestone M8).');
+  });
+
+  it('shows the conclusion', async () => {
+    const { user } = await openClaim();
+    await user.click(screen.getByRole('tab', { name: 'Conclusion' }));
+    const panel = screen.getByRole('tabpanel', { name: 'Conclusion' });
+    expect(within(panel).getByRole('heading', { name: 'Overall Conclusion' })).toBeInTheDocument();
+    expect(panel).toHaveTextContent(/^Overall ConclusionBased on the collected facts/);
+    const summary = within(panel).getByRole('heading', { name: 'Review Claim Summary' });
+    expect(summary.parentElement?.querySelectorAll('p')).toHaveLength(2);
   });
 });

@@ -4,14 +4,22 @@
  */
 import type { AxiosInstance } from 'axios';
 import {
+  ClaimDocumentListSchema,
   ClaimFileSchema,
+  ConversationSchema,
   FlagListSchema,
   FlagSchema,
   ReflectionSummarySchema,
   ResolveFlagRequestSchema,
 } from '@/types/api/claims';
-import type { ClaimFile, Flag, ReflectionSummary } from '@/types/models';
-import { toClaimFile, toFlag, toReflectionSummary } from './mappers/claims';
+import type { ClaimDocument, ClaimFile, Flag, ReflectionSummary, Turn } from '@/types/models';
+import {
+  toClaimDocument,
+  toClaimFile,
+  toFlag,
+  toReflectionSummary,
+  toTurn,
+} from './mappers/claims';
 import { buildRequest, parseResponse } from './parse';
 
 export interface ResolveFlagInput {
@@ -25,6 +33,9 @@ export interface ClaimsService {
   getReflection(claimId: string): Promise<ReflectionSummary>;
   listFlags(claimId: string): Promise<Flag[]>;
   resolveFlag(claimId: string, flagId: string, input: ResolveFlagInput): Promise<Flag>;
+  /** PLACEHOLDER shape (G5). */
+  getConversation(claimId: string): Promise<Turn[]>;
+  listDocuments(claimId: string): Promise<ClaimDocument[]>;
 }
 
 /** The request body for a resolve: the note only when resolving and not blank. */
@@ -57,6 +68,14 @@ export function createRealClaimsService(http: AxiosInstance): ClaimsService {
         toResolveBody(input),
       );
       return toFlag(parseResponse(FlagSchema, response.data));
+    },
+    async getConversation(claimId) {
+      const response = await http.get(`${claim(claimId)}/conversation`);
+      return parseResponse(ConversationSchema, response.data).messages.map(toTurn);
+    },
+    async listDocuments(claimId) {
+      const response = await http.get(`${claim(claimId)}/documents`);
+      return parseResponse(ClaimDocumentListSchema, response.data).map(toClaimDocument);
     },
   };
 }

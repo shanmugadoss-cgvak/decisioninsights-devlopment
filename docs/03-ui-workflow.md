@@ -4,8 +4,8 @@
 |---|---|
 | **Product** | DecisionInsights — adjudicator workspace for flagged weekly claims |
 | **Document** | Page-by-page workflow, every button and interaction, states, messages, validations and responsive behaviour |
-| **Version** | 0.6 — Draft |
-| **Change log** | 0.1 (30 Nov 2026): initial draft · 0.2 (30 Nov 2026): owner answers recorded — brand "DecisionInsights" (`Q2`), only the confirmed Skip ships (`Q29`), desktop-only with a documented reflow exception (`Q28`); Claim Adjudication target per A10 · 0.3 (1 Dec 2026): Sign in as built at M3 (§3.4) — new texts flagged for wording approval; Demo accounts small text recorded (§17.3) · 0.4 (1 Dec 2026): Demo accounts panel removed (project owner, M3 review) — §3, §3.4, §15, §17.3 · 0.5 (1 Dec 2026): Dashboard as built at M4 (§4.5): differences from the prototype, new texts for wording approval, findings; §17.3 rows · 0.6 (1 Dec 2026): M4 approved and merged (§4.5); Claim file 5a as built (§6.7) — differences, new texts, contrast findings (§17.3) |
+| **Version** | 0.7 — Draft |
+| **Change log** | 0.1 (30 Nov 2026): initial draft · 0.2 (30 Nov 2026): owner answers recorded — brand "DecisionInsights" (`Q2`), only the confirmed Skip ships (`Q29`), desktop-only with a documented reflow exception (`Q28`); Claim Adjudication target per A10 · 0.3 (1 Dec 2026): Sign in as built at M3 (§3.4) — new texts flagged for wording approval; Demo accounts small text recorded (§17.3) · 0.4 (1 Dec 2026): Demo accounts panel removed (project owner, M3 review) — §3, §3.4, §15, §17.3 · 0.5 (1 Dec 2026): Dashboard as built at M4 (§4.5): differences from the prototype, new texts for wording approval, findings; §17.3 rows · 0.6 (1 Dec 2026): M4 approved and merged (§4.5); Claim file 5a as built (§6.7) — differences, new texts, contrast findings (§17.3) · 0.7 (1 Dec 2026): M5a approved; Overview tabs as built (§6.8); §6.4 prototype note corrected; contrast findings for the green chip and dimmed answers (§17.3) |
 | **Date** | 1 December 2026 |
 | **Status** | Draft for review |
 | **Based on** | Claim File Design Document v1.3 (§4 wireframes, §7 Elements and behavior, §8 States and messages, D1), approved prototype (`poc-reference/`), PRD v0.1 §6 |
@@ -386,7 +386,7 @@ Done flags move to the bottom and cannot be reopened. Saved with `POST …/flags
 | Fact lines | Under each claimant answer: "n facts found" toggle; each fact shows its issue tag, label, value and sources (Conversation / document name / "No document uploaded") |
 | Chip | Shows one issue's facts and dims unrelated answers; `aria-pressed`; selecting the active chip again shows all |
 
-Design v1.3: fact lines are **open by default** in the Overview conversation (the prototype starts them closed — follow the design). Text is rendered as text, never HTML.
+Design v1.3: fact lines are **open by default** in the Overview conversation (the prototype markup starts them closed but its script opens them on load, prototype-new.js 1603 — corrected at M5b). Text is rendered as text, never HTML.
 
 ### 6.5 Documents tab
 
@@ -419,6 +419,24 @@ Built on the mock layer and checked against `claim-file-process-new.html` at 144
 **New texts (no design; wording to approve):** the "This part is built in a later step (milestone …)." note; "We couldn't save this flag. Please try again." (error toast); the reflection chip label "No questions"; "No flags to review."
 
 **Verify:** the notice date format follows docs/07 §8 ("· 10/27/2026, 03:15 PM"; the prototype used "•"); the Resolve popover arrow has no border (Radix arrow).
+
+### 6.8 As built (M5b, 1 Dec 2026)
+
+The three Overview tabs, checked against `claim-file-process-new.html` with each tab open at 1440, 1280 and 1024 px: the panel, ✕, toolbar, chips, Expand / Collapse all, messages, fact lines, document cards and the Conclusion box match within 4 px (most exactly). **M5 is complete with this step.**
+
+| Prototype | Built | Why |
+|---|---|---|
+| Answers, highlights and facts typed into the page | Come from the API: highlights are character ranges; all text is shown as text, never HTML | `DI-FR-OV-11`, security |
+| With an issue chip chosen, the other issues' facts still show (the rule meant to hide them no longer applies) | Only the chosen issue's facts show; unrelated answers are dimmed; other highlights muted | `DI-FR-OV-12` |
+| Claimant avatar has no name; the CI avatar's name varies | Both avatars are decorative: the name is written beside each message | WCAG 1.1.1 |
+| Document dates in May 2026 for an August claim | Received on the claim's filed date | `R9` |
+| View does nothing | Opens a "Document viewer — built in a later step (M8)" note | Owner decision |
+| Documents tab count typed in ("6") | Counted from the document list | — |
+| Chips without a group name; toggles without `aria-controls` | Chips in a named group with `aria-pressed`; each "n facts found" toggle controls its list | WCAG 4.1.2 |
+
+**New texts (wording to approve):** "No messages in this conversation.", "No documents", "Document viewer" (note title), "Source: …" (chip tooltip).
+
+**Sample-data note:** the prototype's sentences keep their own August dates ("week ending August 8", "08/03") word for word, while the header, timestamps and document dates follow today. The real API will send consistent data.
 
 ## 7. Eligibility Recommendation
 
@@ -747,5 +765,6 @@ These would change the approved design and need approval first:
 | ~~Demo accounts panel text at 8–10 px~~ | **Closed:** the panel is not built (project owner, 1 Dec 2026) | [§3.4](#34-as-built-m3-1-dec-2026) |
 | Grey text contrast: the `--muted` token (#748197) on white or the light surfaces is 3.6–3.9:1, under the 4.5:1 WCAG 1.4.3 minimum for small text (Dashboard card details, inactive tabs, table headings, masked SSN, results count, drawer labels) | Kept for parity; the Dashboard axe test fails on any other contrast problem. **Needs a decision:** darken `--muted` (affects every screen) or accept | [§4.5](#45-as-built-m4-1-dec-2026), `CMP-A11Y-*` |
 | More prototype colours under the 4.5:1 contrast minimum on the claim file: the Week Ending / Filed On labels (#94a3b8 on white, about 2.6:1) and the MEDIUM severity tag (#d97706 on white, about 3.2:1) | Kept for parity; the claim-file axe test fails on any other contrast problem. **Needs a decision** with the grey-text finding above | [§6.7](#67-as-built-m5a-1-dec-2026), `CMP-A11Y-*` |
+| Overview Conversation: the "Available For Work" chip text (#059669 on white, about 3.8:1); and answers dimmed by an issue chip (40 % opacity) fall below the contrast minimum | Kept for parity — dimming is the requirement (`DI-FR-OV-12`). The axe tests skip dimmed answers and fail on any other problem. **Needs a decision:** a darker green, and dimming that keeps 4.5:1 (for example a lighter background instead of opacity) | [§6.8](#68-as-built-m5b-1-dec-2026), `CMP-A11Y-*` |
 | At 1024 px with the sidebar open, the search row and the Action column are cut off at the right (the same in the prototype) | Kept for parity; the table scrolls sideways. Fits with the sidebar collapsed | [§4.5](#45-as-built-m4-1-dec-2026), `DI-UI-08` |
 | With the longer "DecisionInsights" name, the DI mark narrows, and at 1100 px and below shrinks to a sliver (the same on the prototype claim file page) | Kept for parity; a smaller name or no shrink would change the design | [§4.5](#45-as-built-m4-1-dec-2026), `Q2` |

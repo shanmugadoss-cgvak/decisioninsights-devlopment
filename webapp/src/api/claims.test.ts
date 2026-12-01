@@ -1,7 +1,9 @@
 import { http, HttpResponse } from 'msw';
 import { setupServer } from 'msw/node';
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
+import { conversation } from '@/mocks/fixtures/placeholder/conversation';
 import { claimFile, claimFlags } from '@/mocks/fixtures/provisional/claim-file';
+import { claimDocuments } from '@/mocks/fixtures/provisional/documents';
 import { queueClaims } from '@/mocks/fixtures/provisional/queue';
 import { createRealClaimsService, toResolveBody } from './claims';
 import { createHttpClient } from './client';
@@ -88,6 +90,23 @@ describe('real claims service (PROVISIONAL / PLACEHOLDER contract, docs/06 §4.3
     });
     expect(toResolveBody({ outcome: 'resolved', note: '   ' })).toEqual({ outcome: 'resolved' });
     expect(() => toResolveBody({ outcome: 'resolved', note: 'a'.repeat(201) })).toThrow();
+  });
+
+  it('reads the conversation (PLACEHOLDER, G5) and the documents', async () => {
+    server.use(
+      http.get(`${BASE}/claims/:id/conversation`, () =>
+        HttpResponse.json({ messages: conversation(row.item.filed_at, 'America/New_York') }),
+      ),
+      http.get(`${BASE}/claims/:id/documents`, () =>
+        HttpResponse.json(claimDocuments(row.item.filed_at)),
+      ),
+    );
+    const turns = await claims().getConversation('c1');
+    expect(turns).toHaveLength(24);
+    expect(turns[1]?.highlights[0]).toEqual({ start: 6, end: 37, issue: 'ABLE' });
+    const documents = await claims().listDocuments('c1');
+    expect(documents.map((document) => document.fileName)).toContain('Employer Response.pdf');
+    expect(documents.find((document) => document.kind === 'transcript')?.sizeBytes).toBeNull();
   });
 
   it('rejects a claim file that breaks the contract', async () => {

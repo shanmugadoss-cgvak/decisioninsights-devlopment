@@ -159,3 +159,101 @@ test.describe('layout parity with the prototype claim file (DI-UI-01)', () => {
     await poc.close();
   });
 });
+
+test.describe('Overview tabs (M5b)', () => {
+  // Known prototype colours, reported to the project owner (docs/03 §17.3); #059669 is the
+  // Available For Work chip text.
+  const known = ['#748197', '#94a3b8', '#d97706', '#059669'];
+  async function axeIssues(page: Page) {
+    const results = await new AxeBuilder({ page })
+      .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
+      // Answers dimmed by an issue chip are faded on purpose (DI-FR-OV-12; finding, docs/03 §17.3).
+      .exclude('[data-dimmed]')
+      .analyze();
+    return results.violations.flatMap((violation) =>
+      violation.nodes
+        .filter(
+          (node) =>
+            violation.id !== 'color-contrast' ||
+            !node.any.some((item) =>
+              known.some((colour) => item.message.includes(`foreground color: ${colour}`)),
+            ),
+        )
+        .map((node) => `${violation.id}: ${node.target.join(' ')}`),
+    );
+  }
+
+  test('each tab opens, filters and closes, with no axe violations', async ({ page }) => {
+    await openClaim(page);
+    await page.getByRole('tab', { name: 'Conversation' }).click();
+    await expect(page.getByText('17 facts from 12 answers')).toBeVisible();
+    await page.getByRole('button', { name: 'Work Refusal 6' }).click();
+    await expect(page.getByRole('button', { name: 'Work Refusal 6' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
+    expect(await axeIssues(page)).toEqual([]);
+
+    await page.getByRole('tab', { name: 'Documents 6' }).click();
+    await expect(page.getByRole('list', { name: 'Documents' }).getByRole('listitem')).toHaveCount(
+      6,
+    );
+    expect(await axeIssues(page)).toEqual([]);
+
+    await page.getByRole('tab', { name: 'Conclusion' }).click();
+    await expect(page.getByRole('heading', { name: 'Overall Conclusion' })).toBeVisible();
+    expect(await axeIssues(page)).toEqual([]);
+
+    await page.getByRole('button', { name: 'Close and go back to the overview' }).click();
+    await expect(page.getByRole('region', { name: 'Claim Insights' })).toBeVisible();
+  });
+
+  test('the tabs sit where the prototype puts them', async ({ page, browser }, testInfo) => {
+    const poc = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+    await poc.goto(POC_CLAIM);
+    await poc.waitForLoadState('networkidle');
+    await openClaim(page);
+    await page.evaluate(() => document.fonts.ready);
+    const near = async (name: string, ours: Locator, theirs: Locator) => {
+      const [a, b] = [await ours.first().boundingBox(), await theirs.first().boundingBox()];
+      if (!a || !b) throw new Error(`${name} not visible.`);
+      for (const key of ['x', 'y', 'width', 'height'] as const) {
+        expect(Math.abs(a[key] - b[key]), `${name} ${key}`).toBeLessThanOrEqual(4);
+      }
+    };
+    const panel = page.getByRole('tabpanel');
+
+    await poc.click('[data-ov-tab="conversation"]');
+    await page.getByRole('tab', { name: 'Conversation' }).click();
+    await expect(page.getByText('17 facts from 12 answers')).toBeVisible();
+    await near('conversation panel', panel, poc.locator('[data-ov-panel="conversation"]'));
+    await near('toolbar', panel.locator('> div').first(), poc.locator('.ev-toolbar'));
+    await near('first bubble', panel.locator('ol p'), poc.locator('.transcript-line p'));
+    await near('first facts', panel.locator('ol ul'), poc.locator('.ev-detail'));
+    await testInfo.attach('react-conversation', {
+      body: await page.screenshot(),
+      contentType: 'image/png',
+    });
+    await testInfo.attach('prototype-conversation', {
+      body: await poc.screenshot(),
+      contentType: 'image/png',
+    });
+
+    await poc.click('[data-ov-tab="documents"]');
+    await page.getByRole('tab', { name: /Documents/ }).click();
+    await near(
+      'first document',
+      page.getByRole('list', { name: 'Documents' }).getByRole('listitem'),
+      poc.locator('[data-ov-panel="documents"] .doc-card'),
+    );
+
+    await poc.click('[data-ov-tab="conclusion"]');
+    await page.getByRole('tab', { name: 'Conclusion' }).click();
+    await near(
+      'conclusion',
+      panel.locator('> div').first(),
+      poc.locator('[data-ov-panel="conclusion"] .decision-summary'),
+    );
+    await poc.close();
+  });
+});

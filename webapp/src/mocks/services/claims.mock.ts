@@ -5,10 +5,18 @@
  */
 import type { ClaimsService } from '@/api/claims';
 import { toResolveBody } from '@/api/claims';
-import { toClaimFile, toFlag, toReflectionSummary } from '@/api/mappers/claims';
+import {
+  toClaimDocument,
+  toClaimFile,
+  toFlag,
+  toReflectionSummary,
+  toTurn,
+} from '@/api/mappers/claims';
 import type { FlagDto, ReflectionSummaryDto } from '@/types/api/claims';
 import { demoAccounts } from '../fixtures/provisional/auth';
+import { conversation } from '../fixtures/placeholder/conversation';
 import { claimFile, claimFlags } from '../fixtures/provisional/claim-file';
+import { claimDocuments } from '../fixtures/provisional/documents';
 import { queueClaims } from '../fixtures/provisional/queue';
 import { getMockScenario } from '../scenario';
 import { mockHttpError, simulate, type MockOptions } from '../simulate';
@@ -111,6 +119,17 @@ export function createMockClaimsService(options: MockClaimsOptions): ClaimsServi
         };
         list[index] = saved;
         return toFlag(saved);
+      }),
+    getConversation: (claimId) =>
+      simulate(options, () => {
+        failIfScenario();
+        if (getMockScenario() === 'conversation-error') throw mockHttpError(500);
+        return conversation(row(claimId).filed_at, options.timeZone).map(toTurn);
+      }),
+    listDocuments: (claimId) =>
+      simulate(options, () => {
+        failIfScenario();
+        return claimDocuments(row(claimId).filed_at).map(toClaimDocument);
       }),
   };
 }
