@@ -153,7 +153,8 @@ export function IssueNotes({
 }: {
   readonly issue: Issue;
   readonly notes: readonly Note[] | undefined;
-  readonly onSave: (text: string) => void;
+  /** Left out on a read-only page: the note box is not shown. */
+  readonly onSave?: ((text: string) => void) | undefined;
 }) {
   const { t } = useTranslation();
   const [text, setText] = useState('');
@@ -168,41 +169,43 @@ export function IssueNotes({
       input.current?.focus();
       return;
     }
-    onSave(value);
+    onSave?.(value);
     setText('');
   };
 
   return (
     <div className="grid gap-3">
-      <div className="flex items-start gap-2">
-        <label htmlFor={inputId} className="sr-only">
-          {t('claimFile.eligibility.notes.label', { issue: issue.label })}
-        </label>
-        <textarea
-          ref={input}
-          id={inputId}
-          rows={1}
-          maxLength={NOTE_MAX}
-          value={text}
-          placeholder={t('claimFile.eligibility.notes.placeholder', { issue: issue.label })}
-          onChange={(event) => {
-            setText(event.target.value);
-          }}
-          className="h-10 min-h-10 flex-1 resize-y rounded-xs border border-line bg-card px-3 py-[9px] text-sm leading-[1.4] text-text outline-none focus:border-brand-300 focus:shadow-[0_0_0_3px_var(--brand-50)]"
-        />
-        <button
-          type="button"
-          onClick={save}
-          className={cn(
-            buttonClasses.base,
-            buttonClasses.primary,
-            'h-10 min-h-10 gap-1.5 px-4 text-sm [&_svg]:size-3.5',
-          )}
-        >
-          <Save aria-hidden="true" />
-          {t('claimFile.eligibility.notes.save')}
-        </button>
-      </div>
+      {onSave && (
+        <div className="flex items-start gap-2">
+          <label htmlFor={inputId} className="sr-only">
+            {t('claimFile.eligibility.notes.label', { issue: issue.label })}
+          </label>
+          <textarea
+            ref={input}
+            id={inputId}
+            rows={1}
+            maxLength={NOTE_MAX}
+            value={text}
+            placeholder={t('claimFile.eligibility.notes.placeholder', { issue: issue.label })}
+            onChange={(event) => {
+              setText(event.target.value);
+            }}
+            className="h-10 min-h-10 flex-1 resize-y rounded-xs border border-line bg-card px-3 py-[9px] text-sm leading-[1.4] text-text outline-none focus:border-brand-300 focus:shadow-[0_0_0_3px_var(--brand-50)]"
+          />
+          <button
+            type="button"
+            onClick={save}
+            className={cn(
+              buttonClasses.base,
+              buttonClasses.primary,
+              'h-10 min-h-10 gap-1.5 px-4 text-sm [&_svg]:size-3.5',
+            )}
+          >
+            <Save aria-hidden="true" />
+            {t('claimFile.eligibility.notes.save')}
+          </button>
+        </div>
+      )}
       {own.length === 0 ? (
         // mb-3: the prototype keeps an empty notes list (and its 12 px gap) under this box.
         <div className="mb-3 flex flex-col items-center gap-1.5 rounded-sm border border-dashed border-line bg-surface-subtle p-[18px] text-center">

@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { setMockScenario } from '../scenario';
+import { EMPTY_FILTERS } from '@/features/claim-file/history/historyRules';
 import { createMockClaimsService } from './claims.mock';
 
 const NOW = new Date('2026-09-04T14:00:00Z');
@@ -169,6 +170,101 @@ describe('mock claims server', () => {
       status: 'proceeded',
       rounds: [],
       howProceeded: 'skipped',
+    });
+  });
+
+  it('serves the claimant history of the prototype (PLACEHOLDER, G9)', async () => {
+    const claims = service();
+    const all = await claims.getHistory('cl-4821', EMPTY_FILTERS);
+    expect(all.weeks).toHaveLength(24);
+    expect(all.options.benefitYears.map((year) => [year.key, year.current])).toEqual([
+      ['2026', true],
+      ['2025', false],
+      ['2024', false],
+      ['2023', false],
+      ['2022', false],
+    ]);
+    expect(all.options.adjudicators.find((item) => item.isCurrent)?.name).toBe('Sarah Johnson');
+    // The first five weeks as in the design screenshot (29-history-drawer).
+    expect(
+      all.weeks
+        .slice(0, 5)
+        .map((week) => [
+          week.weekEnding,
+          week.adjudicator.name,
+          week.finalDecision,
+          week.conversationQuality,
+          week.documentQuality,
+        ]),
+    ).toEqual([
+      ['2026-08-01', 'Michael Chen', 'same', 5, 5],
+      ['2026-07-25', 'David Ortiz', 'same', 4, 5],
+      ['2026-07-18', 'Priya Raman', 'decision', 2, 2],
+      ['2026-07-11', 'Sarah Johnson', 'same', 5, 5],
+      ['2026-07-04', 'David Ortiz', 'same', 4, 3],
+    ]);
+    expect(all.weeks[2]?.issues).toEqual([
+      { type: 'ABLE', subIssue: null, decision: 'not_applicable' },
+      { type: 'AVAILABLE', subIssue: 'Childcare', decision: 'deny' },
+      { type: 'REFUSAL', subIssue: null, decision: 'not_applicable' },
+    ]);
+  });
+
+  it.each([
+    ['Match All', { issues: ['ABLE', 'REFUSAL'], match: 'all' as const }, ['2026-05-30']],
+    ['a sub-issue', { subIssues: ['Childcare'] }, ['2026-07-18', '2026-05-09', '2024-08-24']],
+    ['Final Decision', { finalDecisions: ['subtype' as const] }, ['2026-06-06', '2026-05-30']],
+    [
+      'the default view and Deny',
+      {
+        benefitYears: ['2026'],
+        weeks: ['2026-08-01', '2026-07-25', '2026-07-18', '2026-07-11', '2026-07-04'],
+        decisions: ['deny' as const],
+      },
+      ['2026-07-18'],
+    ],
+  ])('filters by %s', async (_name, filters, weeks) => {
+    const history = await service().getHistory('cl-4821', { ...EMPTY_FILTERS, ...filters });
+    expect(history.weeks.map((week) => week.weekEnding)).toEqual(weeks);
+  });
+
+  it('filters by Match Any, discrepancy, adjudicator, and sorts', async () => {
+    const claims = service();
+    const get = (filters: Partial<typeof EMPTY_FILTERS>) =>
+      claims.getHistory('cl-4821', { ...EMPTY_FILTERS, ...filters });
+    expect((await get({ issues: ['ABLE', 'REFUSAL'] })).weeks).toHaveLength(7);
+    expect((await get({ discrepancies: ['none'] })).weeks).toHaveLength(17);
+    expect(
+      (await get({ discrepancies: ['missing_document'] })).weeks.every((week) =>
+        week.discrepancies.includes('missing_document'),
+      ),
+    ).toBe(true);
+    const sarah = (await get({ adjudicators: ['adj-sj'] })).weeks;
+    expect(sarah.length).toBeGreaterThan(0);
+    expect(sarah.every((week) => week.adjudicator.name === 'Sarah Johnson')).toBe(true);
+    expect((await get({ sort: 'oldest' })).weeks[0]?.weekEnding).toBe('2022-11-19');
+    const low = (await get({ sort: 'conversation_low' })).weeks.map(
+      (week) => week.conversationQuality ?? 0,
+    );
+    expect(low).toEqual([...low].sort((a, b) => a - b));
+    const high = (await get({ sort: 'documents_high' })).weeks.map(
+      (week) => week.documentQuality ?? 0,
+    );
+    expect(high).toEqual([...high].sort((a, b) => b - a));
+  });
+
+  it('opens a previous week read-only, and fails for an unknown claimant or history-error', async () => {
+    const claims = service();
+    const previous = await claims.get('CLM-H-20260718');
+    expect(previous).toMatchObject({ readOnly: true, claimantName: 'Paul Nader' });
+    expect(previous.weekEnding).toBe('2026-07-18T16:00:00.000Z');
+    expect(await claims.listFlags('CLM-H-20260718')).toHaveLength(4);
+    await expect(claims.getHistory('cl-0000', EMPTY_FILTERS)).rejects.toMatchObject({
+      kind: 'not_found',
+    });
+    setMockScenario('history-error');
+    await expect(claims.getHistory('cl-4821', EMPTY_FILTERS)).rejects.toMatchObject({
+      kind: 'server',
     });
   });
 

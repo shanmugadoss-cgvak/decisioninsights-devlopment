@@ -11,6 +11,7 @@ describe('parseEnv', () => {
       mockResources: [],
       mockScenario: '',
       mockLatencyMs: 400,
+      previousWeekView: true,
     });
   });
 
@@ -134,5 +135,27 @@ describe('parseEnv', () => {
 
   it('returns a frozen object', () => {
     expect(Object.isFrozen(parseEnv({ VITE_APP_ENV: 'development' }))).toBe(true);
+  });
+
+  it('turns the previous-week view on in development only, unless set (Q15)', () => {
+    expect(parseEnv({ VITE_APP_ENV: 'development' }).previousWeekView).toBe(true);
+    expect(
+      parseEnv({ VITE_APP_ENV: 'production', VITE_API_BASE_URL: 'https://api.example.test' })
+        .previousWeekView,
+    ).toBe(false);
+    expect(
+      parseEnv({ VITE_APP_ENV: 'development', VITE_FEATURE_PREVIOUS_WEEK_VIEW: 'false' })
+        .previousWeekView,
+    ).toBe(false);
+    expect(
+      parseEnv({
+        VITE_APP_ENV: 'uat',
+        VITE_API_BASE_URL: 'https://api.example.test',
+        VITE_FEATURE_PREVIOUS_WEEK_VIEW: 'true',
+      }).previousWeekView,
+    ).toBe(true);
+    expect(() =>
+      parseEnv({ VITE_APP_ENV: 'development', VITE_FEATURE_PREVIOUS_WEEK_VIEW: 'yes' }),
+    ).toThrow('VITE_FEATURE_PREVIOUS_WEEK_VIEW must be "true" or "false".');
   });
 });

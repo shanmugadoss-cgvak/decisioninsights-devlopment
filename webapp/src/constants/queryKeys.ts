@@ -1,4 +1,5 @@
 import type { QueueQuery } from '@/api/queue';
+import type { HistoryFilters } from '@/types/models';
 
 /** TanStack Query keys (docs/04 §7.1). Every key for a resource starts with its name. */
 export const queryKeys = {
@@ -12,5 +13,8 @@ export const queryKeys = {
   claimConversation: (claimId: string) => ['claim', claimId, 'conversation'] as const,
   claimDocuments: (claimId: string) => ['claim', claimId, 'documents'] as const,
   claimNotes: (claimId: string) => ['claim', claimId, 'notes'] as const,
+  /** Claimant history for one set of filters (the claimant ID stays in memory, never a URL). */
+  claimantHistory: (claimantId: string, filters: HistoryFilters) =>
+    ['claimant', claimantId, 'history', filters] as const,
   issueAnalysis: (claimId: string, area: string) => ['claim', claimId, 'analysis', area] as const,
 };

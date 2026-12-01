@@ -586,6 +586,94 @@
         },
         "addedBy": "Added by {{name}}"
       }
+    },
+    "history": {
+      "title": "Claimant History",
+      "subtitle": "{{name}} · Search and review previous claims",
+      "close": "Close claimant history",
+      "search": "Search & Filter",
+      "reset": "Reset filters",
+      "field": {
+        "years": "Benefit year",
+        "weeks": "Week Ending",
+        "issues": "Issue type",
+        "subIssues": "Sub-issue",
+        "decisions": "Decision",
+        "discrepancies": "Discrepancy",
+        "finalDecisions": "Final Decision",
+        "adjudicators": "Adjudicator",
+        "sort": "Sort by"
+      },
+      "selected": "{{count}} selected",
+      "plusMore": "{{text}} +{{count}}",
+      "bye": "BYE: {{date}}",
+      "byeCurrent": "BYE: {{date}} (current)",
+      "weeksEmpty": "Choose a benefit year to list its week-ending dates.",
+      "noWeeks": "No filed weeks",
+      "clear": "Clear",
+      "subIssuesEmpty": "Choose an issue type to list its sub-issues.",
+      "match": "Match",
+      "matchLabel": "Match any or all of the selected issue types",
+      "any": "Any",
+      "all": "All",
+      "decision": {
+        "allow": "Allow",
+        "deny": "Deny",
+        "not_applicable": "Not Applicable"
+      },
+      "discrepancy": {
+        "contradictory_statement": "Contradictory statement",
+        "date_discrepancy": "Date discrepancy",
+        "employer_vs_claimant": "Employer vs claimant",
+        "missing_document": "Missing document",
+        "none": "No discrepancy"
+      },
+      "final": {
+        "same": "Same as AI Recommendation",
+        "subtype": "Subtype Changed",
+        "decision": "Decision Changed"
+      },
+      "you": "{{name}} (you)",
+      "sort": {
+        "newest": "Newest first",
+        "oldest": "Oldest first",
+        "conversation_low": "Lowest conversation quality",
+        "conversation_high": "Highest conversation quality",
+        "documents_low": "Lowest document quality",
+        "documents_high": "Highest document quality"
+      },
+      "results": "Previous Claims",
+      "listLabel": "Previous weeks",
+      "allYears": "All benefit years",
+      "filtersOn_one": "{{count}} filter on",
+      "filtersOn_other": "{{count}} filters on",
+      "week": "Week Ending {{date}}",
+      "weekBye": "(BYE: {{date}})",
+      "eligible": "Eligible",
+      "notEligible": "Not eligible",
+      "more": "More",
+      "less": "Less",
+      "moreLabel": "More: all issues for week ending {{date}}",
+      "lessLabel": "Less: fewer issues for week ending {{date}}",
+      "adjudicator": "Adjudicator",
+      "finalDecision": "Final decision",
+      "appeal": "Appeal",
+      "appealTitle": "Previous appeal",
+      "conversation": "Conversation",
+      "documents": "Documents",
+      "rating": "{{label}} quality: {{score}} / 5 ({{word}})",
+      "quality": {
+        "1": "Very poor",
+        "2": "Poor",
+        "3": "Fair",
+        "4": "Good",
+        "5": "Excellent"
+      },
+      "view": "View",
+      "viewLabel": "View week ending {{date}} (opens in a new tab, view only)",
+      "empty": "No weeks match these filters. Reset the filters to see every week.",
+      "banner": "Previous claim · Week ending {{date}} · View only. Close this tab to return to the current adjudication.",
+      "pageTitle": "Previous claim, week ending {{date}} | DecisionInsights"
     }
   },
   "errors": {

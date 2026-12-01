@@ -20,7 +20,8 @@ export function RightRail({
   readonly claim: ClaimFile | undefined;
   readonly reflection: ReflectionSummary | undefined;
   readonly notes: readonly Note[] | undefined;
-  readonly onSaveNote: (text: string) => void;
+  /** Left out on a read-only page. */
+  readonly onSaveNote?: ((text: string) => void) | undefined;
 }) {
   const { t } = useTranslation();
   const [reviewOpen, setReviewOpen] = useState(false);

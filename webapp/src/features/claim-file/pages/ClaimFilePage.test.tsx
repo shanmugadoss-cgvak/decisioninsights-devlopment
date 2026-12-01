@@ -83,12 +83,12 @@ describe('Claim file — top bar and notice centre (DI-FR-SH-02 … 04)', () => 
     expect(screen.getByText('Response Received')).toBeInTheDocument();
   });
 
-  it('History opens the "later step" note and highlights the button', async () => {
+  it('History opens Claimant History (M8b) and highlights the button', async () => {
     const { user } = await openClaim();
     const history = screen.getByRole('button', { name: 'History' });
     await user.click(history);
     const drawer = await screen.findByRole('dialog', { name: 'Claimant History' });
-    expect(drawer).toHaveTextContent('This part is built in a later step (milestone M8).');
+    expect(await within(drawer).findByText('Search & Filter')).toBeInTheDocument();
     expect(history).toHaveAttribute('aria-expanded', 'true');
     await user.keyboard('{Escape}');
     await waitFor(() => {
@@ -1015,5 +1015,200 @@ describe('Right rail — Notes (DI-FR-RL-08, -09)', () => {
     await waitFor(() => {
       expect(notes).toHaveTextContent('No notes available');
     });
+  });
+});
+
+/** Opens Claimant History from the top bar; returns the drawer and its list of weeks. */
+async function openHistory(user: ReturnType<typeof userEvent.setup>) {
+  await user.click(screen.getByRole('button', { name: 'History' }));
+  const drawer = await screen.findByRole('dialog', { name: 'Claimant History' });
+  const list = await within(drawer).findByRole('list', { name: 'Previous weeks' });
+  return { drawer, list };
+}
+const weeksIn = (list: HTMLElement) =>
+  within(list)
+    .getAllByRole('listitem')
+    .map((row) => /Week Ending (\S+)/.exec(row.textContent)?.[1]);
+
+describe('Claimant History (DI-FR-HI-01 … 15)', () => {
+  it('opens on the default view; ✕ and Esc close it and focus returns to History', async () => {
+    const { user } = await openClaim();
+    const history = screen.getByRole('button', { name: 'History' });
+    const { drawer, list } = await openHistory(user);
+    expect(history).toHaveAttribute('aria-expanded', 'true');
+    expect(drawer).toHaveTextContent('Paul Nader · Search and review previous claims');
+    expect(weeksIn(list)).toEqual([
+      '08/01/2026',
+      '07/25/2026',
+      '07/18/2026',
+      '07/11/2026',
+      '07/04/2026',
+    ]);
+    expect(within(drawer).getByRole('status')).toHaveTextContent(
+      'BYE: December 31, 2026 · newest first',
+    );
+    expect(within(drawer).getByRole('button', { name: 'Reset filters' })).toBeDisabled();
+    expect(within(drawer).getByRole('button', { name: /^Week Ending/ })).toHaveAccessibleName(
+      'Week Ending 08/01/2026 +4',
+    );
+    const row = firstOf(within(list).getAllByRole('listitem').slice(2));
+    expect(row).toHaveTextContent('Week Ending 07/18/2026 (BYE: 12/31/2026)');
+    expect(row).toHaveTextContent('Available Childcare Deny');
+    expect(row).toHaveTextContent('Adjudicator: Priya Raman');
+    expect(row).toHaveTextContent('Final decision: Decision Changed');
+    expect(row).toHaveTextContent('Date discrepancy');
+    expect(row).toHaveTextContent('Conversation quality: 2 / 5 (Poor)');
+    expect(
+      within(row).getByRole('link', {
+        name: 'View week ending 07/18/2026 (opens in a new tab, view only)',
+      }),
+    ).toHaveAttribute('href', '/claims/CLM-H-20260718/view');
+    await expectNoAxeViolations(drawer);
+
+    await user.click(within(drawer).getByRole('button', { name: 'Close claimant history' }));
+    await waitFor(() => {
+      expect(screen.queryByRole('dialog', { name: 'Claimant History' })).toBeNull();
+    });
+    expect(history).toHaveFocus();
+    await openHistory(user);
+    await user.keyboard('{Escape}');
+    await waitFor(() => {
+      expect(screen.queryByRole('dialog', { name: 'Claimant History' })).toBeNull();
+    });
+  });
+
+  it('filters by Decision, dims the other issues, and resets', async () => {
+    const { user } = await openClaim();
+    const { drawer, list } = await openHistory(user);
+    await user.click(within(drawer).getByRole('button', { name: /^Decision/ }));
+    await user.click(within(drawer).getByRole('option', { name: 'Deny' }));
+    await waitFor(() => {
+      expect(weeksIn(list)).toEqual(['07/18/2026']);
+    });
+    expect(within(drawer).getByRole('status')).toHaveTextContent(
+      'BYE: December 31, 2026 · 1 filter on · newest first',
+    );
+    expect(list.querySelectorAll('[data-dimmed]')).toHaveLength(2);
+    const reset = within(drawer).getByRole('button', { name: 'Reset filters' });
+    expect(reset).toBeEnabled();
+    await user.click(reset);
+    await waitFor(() => {
+      expect(weeksIn(list)).toHaveLength(5);
+    });
+    expect(reset).toBeDisabled();
+  });
+
+  it('works from the keyboard; Esc closes only the dropdown', async () => {
+    const { user } = await openClaim();
+    const { drawer } = await openHistory(user);
+    const years = within(drawer).getByRole('button', { name: /^Benefit year/ });
+    years.focus();
+    await user.keyboard('{ArrowDown}');
+    const listbox = within(drawer).getByRole('listbox', { name: 'Benefit year' });
+    expect(listbox).toHaveAttribute('aria-multiselectable', 'true');
+    const options = within(listbox).getAllByRole('option');
+    expect(options.map((option) => option.textContent)).toEqual([
+      'BYE: December 31, 2026 (current)',
+      'BYE: December 31, 2025',
+      'BYE: December 31, 2024',
+      'BYE: December 31, 2023',
+      'BYE: December 31, 2022',
+    ]);
+    expect(options[0]).toHaveFocus();
+    await user.keyboard('{ArrowDown}{ }');
+    expect(options[1]).toHaveAttribute('aria-selected', 'true');
+    await user.keyboard('{Escape}');
+    expect(within(drawer).queryByRole('listbox')).toBeNull();
+    expect(screen.getByRole('dialog', { name: 'Claimant History' })).toBeInTheDocument();
+    expect(years).toHaveFocus();
+    expect(years).toHaveAccessibleName('Benefit year BYE: December 31, 2026 +1');
+  });
+
+  it('lists sub-issues only for the picked issue types, grouped, with Match Any / All', async () => {
+    const { user } = await openClaim();
+    const { drawer } = await openHistory(user);
+    await user.click(within(drawer).getByRole('button', { name: /^Sub-issue/ }));
+    expect(drawer).toHaveTextContent('Choose an issue type to list its sub-issues.');
+    await user.click(within(drawer).getByRole('button', { name: /^Issue type/ }));
+    await user.click(within(drawer).getByRole('option', { name: 'Able' }));
+    await user.click(within(drawer).getByRole('option', { name: 'Available' }));
+    const match = within(drawer).getByRole('group', {
+      name: 'Match any or all of the selected issue types',
+    });
+    await user.click(within(match).getByRole('button', { name: 'All' }));
+    expect(within(match).getByRole('button', { name: 'All' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
+    await user.click(within(drawer).getByRole('button', { name: /^Sub-issue/ }));
+    const subs = within(drawer).getByRole('listbox', { name: 'Sub-issue' });
+    expect(
+      within(subs)
+        .getAllByRole('group')
+        .map((group) => group.firstElementChild?.textContent),
+    ).toEqual(['Able', 'Available']);
+    expect(within(drawer).getByRole('button', { name: /^Issue type/ })).toHaveAccessibleName(
+      'Issue type 2 selected',
+    );
+  });
+
+  it('needs a benefit year for the week list, shows the empty state, and sorts', async () => {
+    const { user } = await openClaim();
+    const { drawer, list } = await openHistory(user);
+    await user.click(within(drawer).getByRole('button', { name: /^Sort by/ }));
+    await user.click(within(drawer).getByRole('option', { name: 'Oldest first' }));
+    await waitFor(() => {
+      expect(weeksIn(list)[0]).toBe('07/04/2026');
+    });
+    expect(within(drawer).getByRole('status')).toHaveTextContent('oldest first');
+
+    await user.click(within(drawer).getByRole('button', { name: /^Final Decision/ }));
+    await user.click(within(drawer).getByRole('option', { name: 'Subtype Changed' }));
+    expect(
+      await within(drawer).findByText(
+        'No weeks match these filters. Reset the filters to see every week.',
+      ),
+    ).toBeInTheDocument();
+
+    await user.click(within(drawer).getByRole('button', { name: /^Benefit year/ }));
+    await user.click(
+      within(drawer).getByRole('option', { name: 'BYE: December 31, 2026 (current)' }),
+    );
+    await user.click(within(drawer).getByRole('button', { name: /^Week Ending/ }));
+    expect(drawer).toHaveTextContent('Choose a benefit year to list its week-ending dates.');
+    expect(within(drawer).getByRole('button', { name: /^Week Ending/ })).toHaveAccessibleName(
+      'Week Ending',
+    );
+  });
+
+  it('shows an error with Retry when the history cannot load', async () => {
+    const { user } = await openClaim({ scenario: 'history-error' });
+    await user.click(screen.getByRole('button', { name: 'History' }));
+    const drawer = await screen.findByRole('dialog', { name: 'Claimant History' });
+    const alert = await within(drawer).findByRole('alert', {}, { timeout: 5000 });
+    setMockScenario('');
+    await user.click(within(alert).getByRole('button', { name: 'Retry' }));
+    expect(await within(drawer).findByRole('list', { name: 'Previous weeks' })).toBeInTheDocument();
+  }, 15_000);
+});
+
+describe('Previous week, read-only (DI-FR-HI-14)', () => {
+  it('shows the banner and nothing that saves', async () => {
+    const { router, user } = await openClaim();
+    await router.navigate('/claims/CLM-H-20260718/view');
+    expect(
+      await screen.findByText(
+        'Previous claim · Week ending 07/18/2026 · View only. Close this tab to return to the current adjudication.',
+      ),
+    ).toBeInTheDocument();
+    await screen.findByText('Childcare evidence not collected');
+    expect(document.title).toBe('Previous claim, week ending 07/18/2026 | DecisionInsights');
+    expect(screen.queryByRole('status', { name: 'Notifications' })).toBeNull();
+    expect(screen.queryByRole('button', { name: /^Resolve:/ })).toBeNull();
+    expect(screen.queryByRole('textbox', { name: 'New note' })).toBeNull();
+    const able = await openIssue(user, 'Able To Work');
+    await user.click(within(able).getByRole('tab', { name: 'Notes' }));
+    expect(within(panelOf(able)).queryByRole('textbox')).toBeNull();
+    expect(within(panelOf(able)).queryByRole('button', { name: 'Save Note' })).toBeNull();
   });
 });

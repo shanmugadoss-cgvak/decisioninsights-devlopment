@@ -348,3 +348,68 @@ export const IssueAnalysisSchema = z.object({
   ),
 });
 export type IssueAnalysisDto = z.infer<typeof IssueAnalysisSchema>;
+
+/**
+ * Claimant history — PLACEHOLDER (gap G9, Q14, Q24: the full row shape, the filter
+ * parameters and the sort keys are not agreed). Built from the prototype's Claimant History
+ * sample (js/prototype-new.js 881–990). Dates are calendar dates (YYYY-MM-DD). The filter
+ * lists come with the answer, so the drawer shows what the server can filter on.
+ */
+export const HISTORY_DECISIONS = ['allow', 'deny', 'not_applicable'] as const;
+export const HISTORY_FINAL_DECISIONS = ['same', 'subtype', 'decision'] as const;
+export const HISTORY_DISCREPANCIES = [
+  'contradictory_statement',
+  'date_discrepancy',
+  'employer_vs_claimant',
+  'missing_document',
+] as const;
+export const HISTORY_SORTS = [
+  'newest',
+  'oldest',
+  'conversation_low',
+  'conversation_high',
+  'documents_low',
+  'documents_high',
+] as const;
+const IsoDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
+const Rating = z.number().int().min(1).max(5).nullable();
+
+export const ClaimantHistorySchema = z.object({
+  weeks: z.array(
+    z.object({
+      claim_id: z.string().min(1),
+      week_ending: IsoDate,
+      benefit_year: z.string(),
+      eligible: z.boolean(),
+      issues: z.array(
+        z.object({
+          type: z.string(),
+          sub_issue: z.string().nullable(),
+          decision: z.enum(HISTORY_DECISIONS),
+        }),
+      ),
+      adjudicator: z.object({ id: z.string(), name: z.string() }),
+      final_decision: z.enum(HISTORY_FINAL_DECISIONS),
+      discrepancies: z.array(z.enum(HISTORY_DISCREPANCIES)),
+      appeal: z.boolean(),
+      conversation_quality: Rating,
+      document_quality: Rating,
+    }),
+  ),
+  options: z.object({
+    benefit_years: z.array(
+      z.object({ key: z.string(), starts: IsoDate, ends: IsoDate, current: z.boolean() }),
+    ),
+    weeks: z.array(z.object({ week_ending: IsoDate, benefit_year: z.string() })),
+    issue_types: z.array(
+      z.object({
+        type: z.string(),
+        label: z.string(),
+        short_label: z.string(),
+        sub_issues: z.array(z.string()),
+      }),
+    ),
+    adjudicators: z.array(z.object({ id: z.string(), name: z.string(), is_current: z.boolean() })),
+  }),
+});
+export type ClaimantHistoryDto = z.infer<typeof ClaimantHistorySchema>;

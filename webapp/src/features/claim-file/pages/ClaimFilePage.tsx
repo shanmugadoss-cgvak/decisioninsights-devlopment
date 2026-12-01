@@ -1,3 +1,4 @@
+import { Eye } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useParams } from 'react-router';
@@ -7,7 +8,7 @@ import { Toast, type ToastMessage } from '@/components/feedback/Toast';
 import { AppShell } from '@/components/layout/AppShell';
 import type { Turn } from '@/types/models';
 import { cn } from '@/utils/cn';
-import { initialsOf } from '@/utils/format';
+import { formatDate, initialsOf } from '@/utils/format';
 import {
   useAddNote,
   useClaimDocuments,
@@ -38,8 +39,12 @@ import { RightRail } from '../rail/RightRail';
  * the Overview (summary and tabs); M6 adds Eligibility Recommendation and M7 its Analysis tab
  * with the trace drawer; M8a the right rail. Claimant History (M8b), the document viewer
  * (M8c), Reflection Questions (M9) and Decision (M10) are added in their steps.
+ *
+ * `previousWeek` — `/claims/:claimId/view`, a previous week opened from Claimant History
+ * (DI-FR-HI-14; behind the previous-week-view switch, Q15): a banner, no notices, and nothing
+ * that saves (Resolve, note boxes); Decision is hidden as well once it is built (M10).
  */
-export function ClaimFilePage() {
+export function ClaimFilePage({ previousWeek = false }: { readonly previousWeek?: boolean }) {
   const { t } = useTranslation();
   const { claimId = '' } = useParams();
   const { user } = useAuth();
@@ -75,9 +80,14 @@ export function ClaimFilePage() {
     addNote.mutate({ tag, text });
   };
 
+  const editable = !previousWeek;
+  const weekEnding = claim.data ? formatDate(claim.data.weekEnding) : '';
   useEffect(() => {
-    document.title = t('claimFile.pageTitle');
-  }, [t]);
+    document.title =
+      previousWeek && weekEnding !== ''
+        ? t('claimFile.history.pageTitle', { date: weekEnding })
+        : t('claimFile.pageTitle');
+  }, [t, previousWeek, weekEnding]);
 
   return (
     <AppShell>
@@ -86,7 +96,7 @@ export function ClaimFilePage() {
           <ClaimTopBar
             claim={claim.data}
             sidebarCollapsed={sidebarCollapsed}
-            notices={<NoticeCentre reflection={reflection.data} />}
+            notices={previousWeek ? null : <NoticeCentre reflection={reflection.data} />}
           />
           <main
             className={cn(
@@ -94,6 +104,16 @@ export function ClaimFilePage() {
               !sidebarCollapsed && 'max-w-[1760px]',
             )}
           >
+            {previousWeek && claim.data && (
+              // The prototype's .history-view-banner (app-new.css 9872–9874).
+              <p
+                role="status"
+                className="m-0 mb-2.5 flex items-center gap-2 rounded-sm border border-cf-blue-200 bg-cf-blue-50 px-3.5 py-2 text-[12.5px] leading-[1.5] font-semibold text-cf-blue-900 [&_svg]:size-[15px] [&_svg]:flex-none"
+              >
+                <Eye aria-hidden="true" />
+                <span>{t('claimFile.history.banner', { date: weekEnding })}</span>
+              </p>
+            )}
             {!claim.data && claim.error ? (
               <div className="rounded-lg border border-line-soft bg-card">
                 <ErrorState error={claim.error} onRetry={() => void claim.refetch()} />
@@ -126,23 +146,27 @@ export function ClaimFilePage() {
                           flags={flags.data}
                           error={flags.error}
                           onRetry={() => void flags.refetch()}
-                          onResolve={(flag, choice) => {
-                            resolve.mutate({
-                              flagId: flag.id,
-                              outcome: choice.outcome,
-                              ...(choice.note ? { note: choice.note } : {}),
-                              optimistic: {
-                                ...flag,
-                                state: choice.outcome,
-                                resolution: {
-                                  note: choice.note === '' ? null : choice.note,
-                                  byName: user?.name ?? '',
-                                  byInitials: user?.initials ?? initialsOf(user?.name ?? ''),
-                                  at: new Date().toISOString(),
-                                },
-                              },
-                            });
-                          }}
+                          onResolve={
+                            !editable
+                              ? undefined
+                              : (flag, choice) => {
+                                  resolve.mutate({
+                                    flagId: flag.id,
+                                    outcome: choice.outcome,
+                                    ...(choice.note ? { note: choice.note } : {}),
+                                    optimistic: {
+                                      ...flag,
+                                      state: choice.outcome,
+                                      resolution: {
+                                        note: choice.note === '' ? null : choice.note,
+                                        byName: user?.name ?? '',
+                                        byInitials: user?.initials ?? initialsOf(user?.name ?? ''),
+                                        at: new Date().toISOString(),
+                                      },
+                                    },
+                                  });
+                                }
+                          }
                         />
                       </div>
                     }
@@ -186,9 +210,13 @@ export function ClaimFilePage() {
                             <IssueNotes
                               issue={issue}
                               notes={notes.data}
-                              onSave={(text) => {
-                                saveNote(issue.area, text);
-                              }}
+                              onSave={
+                                editable
+                                  ? (text) => {
+                                      saveNote(issue.area, text);
+                                    }
+                                  : undefined
+                              }
                             />
                           );
                       }
@@ -199,9 +227,13 @@ export function ClaimFilePage() {
                   claim={claim.data}
                   reflection={reflection.data}
                   notes={notes.data}
-                  onSaveNote={(text) => {
-                    saveNote('general', text);
-                  }}
+                  onSaveNote={
+                    editable
+                      ? (text) => {
+                          saveNote('general', text);
+                        }
+                      : undefined
+                  }
                 />
               </div>
             )}

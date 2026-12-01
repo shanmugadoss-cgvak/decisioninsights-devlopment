@@ -6,6 +6,7 @@ import type { AxiosInstance } from 'axios';
 import {
   ClaimDocumentListSchema,
   ClaimFileSchema,
+  ClaimantHistorySchema,
   ConversationSchema,
   CreateNoteRequestSchema,
   NoteListSchema,
@@ -19,7 +20,9 @@ import {
 import type {
   ClaimDocument,
   ClaimFile,
+  ClaimantHistory,
   Flag,
+  HistoryFilters,
   IssueAnalysis,
   Note,
   ReflectionSummary,
@@ -28,6 +31,7 @@ import type {
 import {
   toClaimDocument,
   toClaimFile,
+  toClaimantHistory,
   toFlag,
   toIssueAnalysis,
   toNote,
@@ -55,6 +59,30 @@ export interface ClaimsService {
   addNote(claimId: string, input: { readonly tag: string; readonly text: string }): Promise<Note>;
   /** One issue's analysis — PLACEHOLDER shape (G6, Q11). */
   getAnalysis(claimId: string, area: string): Promise<IssueAnalysis>;
+  /** The claimant's previous weeks, filtered on the server — PLACEHOLDER shape (G9). */
+  getHistory(claimantId: string, filters: HistoryFilters): Promise<ClaimantHistory>;
+}
+
+/**
+ * The history query string (PRD §8.5 parameter names; PLACEHOLDER, G9): lists are
+ * comma-separated, empty filters are left out, Match only with two or more issue types.
+ */
+export function toHistoryParams(filters: HistoryFilters): URLSearchParams {
+  const params = new URLSearchParams();
+  const list = (name: string, values: readonly string[]) => {
+    if (values.length > 0) params.set(name, values.join(','));
+  };
+  list('benefitYears', filters.benefitYears);
+  list('weeks', filters.weeks);
+  list('issues', filters.issues);
+  if (filters.issues.length > 1) params.set('match', filters.match);
+  list('subIssues', filters.subIssues);
+  list('decisions', filters.decisions);
+  list('discrepancies', filters.discrepancies);
+  list('finalDecision', filters.finalDecisions);
+  list('adjudicators', filters.adjudicators);
+  params.set('sort', filters.sort);
+  return params;
 }
 
 /** The request body for a new note (trimmed, 1–500 characters). */
@@ -108,6 +136,12 @@ export function createRealClaimsService(http: AxiosInstance): ClaimsService {
     async addNote(claimId, input) {
       const response = await http.post(`${claim(claimId)}/notes`, toNoteBody(input));
       return toNote(parseResponse(NoteSchema, response.data));
+    },
+    async getHistory(claimantId, filters) {
+      const response = await http.get(`/claimants/${encodeURIComponent(claimantId)}/history`, {
+        params: toHistoryParams(filters),
+      });
+      return toClaimantHistory(parseResponse(ClaimantHistorySchema, response.data));
     },
     async getAnalysis(claimId, area) {
       const response = await http.get(

@@ -2,7 +2,7 @@ import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Locator, type Page } from '@playwright/test';
 
 /**
- * Claim file (M5–M8a): page layout, top bar, notice centre, Overview, Eligibility, Analysis and the right rail —
+ * Claim file (M5–M8b): page layout, top bar, notice centre, Overview, Eligibility, Analysis, the right rail and Claimant History —
  * journey, CSP, accessibility, storage and layout parity with the prototype
  * (docs/09 §4, §6, §12; DI-FR-SH-02 … 08, DI-FR-OV-01 … 10). Runs on the mock layer.
  */
@@ -634,6 +634,154 @@ test.describe('Right rail (M8a)', () => {
       contentType: 'image/png',
     });
     await testInfo.attach('prototype-rail', {
+      body: await poc.screenshot(),
+      contentType: 'image/png',
+    });
+    await poc.close();
+  });
+});
+
+test.describe('Claimant History (M8b)', () => {
+  test('filters, resets, sorts and closes, with no axe violations', async ({ page }) => {
+    await openClaim(page);
+    const history = page.getByRole('button', { name: 'History' });
+    await history.click();
+    const drawer = page.getByRole('dialog', { name: 'Claimant History' });
+    const weeks = drawer.getByRole('list', { name: 'Previous weeks' }).locator('> li');
+    await expect(weeks).toHaveCount(5);
+    expect(await axeIssues(page)).toEqual([]);
+
+    const decision = drawer.getByRole('button', { name: /^Decision/ });
+    await decision.click();
+    expect(await axeIssues(page)).toEqual([]);
+    await drawer.getByRole('option', { name: 'Deny' }).click();
+    await page.keyboard.press('Escape');
+    await expect(drawer.getByRole('listbox')).toBeHidden();
+    await expect(drawer).toBeVisible();
+    await expect(weeks).toHaveCount(1);
+    await expect(drawer.getByRole('status')).toHaveText(
+      'BYE: December 31, 2026 · 1 filter on · newest first',
+    );
+    // The row's issue line is cut off: More opens it.
+    const more = weeks.first().getByRole('button', { name: /^More: all issues/ });
+    await more.click();
+    await expect(weeks.first().getByRole('button', { name: /^Less: fewer issues/ })).toBeVisible();
+
+    await drawer.getByRole('button', { name: 'Reset filters' }).click();
+    await expect(weeks).toHaveCount(5);
+    await drawer.getByRole('button', { name: /^Sort by/ }).click();
+    await drawer.getByRole('option', { name: 'Oldest first' }).click();
+    await expect(weeks.first()).toContainText('Week Ending 07/04/2026');
+    expect(await axeIssues(page)).toEqual([]);
+
+    await page.keyboard.press('Escape');
+    await expect(drawer).toBeHidden();
+    await expect(history).toBeFocused();
+  });
+
+  test('View opens the previous week read-only in a new tab', async ({ page, context }) => {
+    await openClaim(page);
+    await page.getByRole('button', { name: 'History' }).click();
+    const drawer = page.getByRole('dialog', { name: 'Claimant History' });
+    const view = drawer.getByRole('link', {
+      name: 'View week ending 07/18/2026 (opens in a new tab, view only)',
+    });
+    const [tab] = await Promise.all([context.waitForEvent('page'), view.click()]);
+    await tab.waitForLoadState();
+    // Mock mode: a new tab starts signed out, then returns to the requested week.
+    await expect(tab).toHaveURL(/\/login\?returnTo=/);
+    await tab.getByLabel('Email address').fill('sarah.johnson@localhost.com');
+    await tab.getByLabel('Password', { exact: true }).fill('adjudicatordemo');
+    await tab.getByRole('button', { name: 'Sign in', exact: true }).click();
+    await expect(tab).toHaveURL(/\/claims\/CLM-H-20260718\/view$/);
+    await expect(
+      tab.getByText(
+        'Previous claim · Week ending 07/18/2026 · View only. Close this tab to return to the current adjudication.',
+      ),
+    ).toBeVisible();
+    await expect(tab.getByRole('status', { name: 'Notifications' })).toHaveCount(0);
+    await expect(tab.getByRole('button', { name: /^Resolve:/ })).toHaveCount(0);
+    await tab.close();
+  });
+
+  test('the drawer sits where the prototype puts it', async ({ page, browser }, testInfo) => {
+    const poc = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+    await poc.goto(POC_CLAIM);
+    await poc.waitForLoadState('networkidle');
+    await openClaim(page);
+    await page.evaluate(() => document.fonts.ready);
+    await poc.locator('[data-history-open]').dispatchEvent('click');
+    await page.getByRole('button', { name: 'History' }).click();
+    const drawer = page.getByRole('dialog', { name: 'Claimant History' });
+    const weeks = drawer.getByRole('list', { name: 'Previous weeks' }).locator('> li');
+    await expect(weeks).toHaveCount(5);
+    await page.waitForTimeout(400);
+    await poc.waitForTimeout(400);
+    const near = async (name: string, ours: Locator, theirs: Locator) => {
+      const [a, b] = [await ours.first().boundingBox(), await theirs.first().boundingBox()];
+      if (!a || !b) throw new Error(`${name} not visible.`);
+      for (const key of ['x', 'y', 'width', 'height'] as const) {
+        expect(Math.abs(a[key] - b[key]), `${name} ${key}`).toBeLessThanOrEqual(4);
+      }
+    };
+    const pocDrawer = poc.locator('.history-drawer');
+    await near('drawer', drawer, pocDrawer);
+    await near('header', drawer.locator('header').first(), pocDrawer.locator('.history-head'));
+    await near(
+      'Search & Filter',
+      drawer.getByRole('region', { name: 'Search & Filter' }),
+      pocDrawer.locator('.hc-search-section'),
+    );
+    await near(
+      'Reset filters',
+      drawer.getByRole('button', { name: 'Reset filters' }),
+      pocDrawer.locator('.hc-reset'),
+    );
+    await near(
+      'first field',
+      drawer.getByRole('button', { name: /^Benefit year/ }),
+      pocDrawer.locator('.hc-ms-btn').first(),
+    );
+    await near(
+      'last field',
+      drawer.getByRole('button', { name: /^Adjudicator/ }),
+      pocDrawer.locator('.hc-ms-btn').nth(7),
+    );
+    await near(
+      'Previous Claims',
+      drawer.getByRole('region', { name: /^Previous Claims/ }),
+      pocDrawer.locator('.hc-results'),
+    );
+    await near(
+      'Sort by',
+      drawer.getByRole('button', { name: /^Sort by/ }),
+      pocDrawer.locator('.hc-results-sort .hc-ms-btn'),
+    );
+    await near('summary', drawer.getByRole('status'), pocDrawer.locator('.hc-results-bar'));
+    await near('first week', weeks.first(), pocDrawer.locator('.hw-row:not([hidden])').first());
+    await near('third week', weeks.nth(2), pocDrawer.locator('.hw-row:not([hidden])').nth(2));
+    await near(
+      'View',
+      weeks.first().getByRole('link'),
+      pocDrawer.locator('.hw-row:not([hidden]) .history-link').first(),
+    );
+    await poc.locator('[data-hc-ms="weeks"] [data-hc-ms-toggle]').click();
+    await drawer.getByRole('button', { name: /^Week Ending/ }).click();
+    await near(
+      'week panel',
+      drawer.getByRole('listbox').locator('..'),
+      pocDrawer.locator('[data-hc-ms="weeks"] .hc-ms-panel'),
+    );
+    await near(
+      'first week option',
+      drawer.getByRole('option').first(),
+      pocDrawer.locator('[data-hc-ms="weeks"] .hc-ms-opt').first(),
+    );
+    await testInfo.attach('react-history', {
+      body: await page.screenshot(),
+      contentType: 'image/png',
+    });
+    await testInfo.attach('prototype-history', {
       body: await poc.screenshot(),
       contentType: 'image/png',
     });

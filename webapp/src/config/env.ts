@@ -30,6 +30,11 @@ export interface AppConfig {
   readonly mockScenario: string;
   /** Simulated network delay for mock responses, in milliseconds. */
   readonly mockLatencyMs: number;
+  /**
+   * The read-only previous-week view (DI-FR-HI-14, pending Q15). On by default in development,
+   * off elsewhere unless set to true.
+   */
+  readonly previousWeekView: boolean;
 }
 
 export interface RawEnv {
@@ -40,6 +45,7 @@ export interface RawEnv {
   readonly VITE_API_MOCK_RESOURCES?: string;
   readonly VITE_MOCK_SCENARIO?: string;
   readonly VITE_MOCK_LATENCY_MS?: string;
+  readonly VITE_FEATURE_PREVIOUS_WEEK_VIEW?: string;
 }
 
 export class ConfigError extends Error {
@@ -94,6 +100,15 @@ function parseLatency(raw: string | undefined): number {
   return ms;
 }
 
+function parseSwitch(raw: string | undefined, name: string, fallback: boolean): boolean {
+  const value = raw?.trim() ?? '';
+  if (value === '') return fallback;
+  if (value !== 'true' && value !== 'false') {
+    throw new ConfigError(`${name} must be "true" or "false".`);
+  }
+  return value === 'true';
+}
+
 export function parseEnv(raw: RawEnv): AppConfig {
   const appEnv = raw.VITE_APP_ENV?.trim() ?? '';
   if (!isAppEnv(appEnv)) {
@@ -145,6 +160,11 @@ export function parseEnv(raw: RawEnv): AppConfig {
     mockResources: Object.freeze(mockResources),
     mockScenario: usesMocks ? (raw.VITE_MOCK_SCENARIO?.trim() ?? '') : '',
     mockLatencyMs: parseLatency(raw.VITE_MOCK_LATENCY_MS),
+    previousWeekView: parseSwitch(
+      raw.VITE_FEATURE_PREVIOUS_WEEK_VIEW,
+      'VITE_FEATURE_PREVIOUS_WEEK_VIEW',
+      appEnv === 'development',
+    ),
   });
 }
 

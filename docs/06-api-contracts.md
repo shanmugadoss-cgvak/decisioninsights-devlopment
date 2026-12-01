@@ -4,8 +4,8 @@
 |---|---|
 | **Product** | DecisionInsights — adjudicator workspace for flagged weekly claims |
 | **Document** | Frontend ↔ Python adjudicator API (BFF): endpoints, conventions, errors, InsightPackage mapping, mocks and gaps |
-| **Version** | 0.8 — Draft |
-| **Change log** | 0.1 (30 Nov 2026): initial draft · 0.2 (1 Dec 2026): M3 Sign in — the auth shapes the app now uses are listed (§4.1), still PROVISIONAL under G2; mocks are service-level in the browser and MSW in tests (§9) · 0.3 (1 Dec 2026): M4 Dashboard — queue shapes in use, PROVISIONAL (§4.2, G3); queue mocks and scenarios (§9) · 0.4 (1 Dec 2026): M5a — claim file, reflection summary and flag shapes in use, PROVISIONAL / PLACEHOLDER (§4.3, G4); claims mocks (§9) · 0.5 (1 Dec 2026): M5b — conversation (PLACEHOLDER, G5), documents and conclusion (PROVISIONAL, G6) shapes in use (§4.3) · 0.6 (1 Dec 2026): M6 — issue fields (PROVISIONAL; facts and conclusion PLACEHOLDER, G6) and notes shapes in use (§4.3) · 0.7 (1 Dec 2026): M7 — analysis shape in use (§4.4, PLACEHOLDER, G6; policies inside the package) · 0.8 (1 Dec 2026): M8a — timeline, evidence and reflection question shapes in use (§4.3; PLACEHOLDER parts under G10) |
+| **Version** | 0.9 — Draft |
+| **Change log** | 0.1 (30 Nov 2026): initial draft · 0.2 (1 Dec 2026): M3 Sign in — the auth shapes the app now uses are listed (§4.1), still PROVISIONAL under G2; mocks are service-level in the browser and MSW in tests (§9) · 0.3 (1 Dec 2026): M4 Dashboard — queue shapes in use, PROVISIONAL (§4.2, G3); queue mocks and scenarios (§9) · 0.4 (1 Dec 2026): M5a — claim file, reflection summary and flag shapes in use, PROVISIONAL / PLACEHOLDER (§4.3, G4); claims mocks (§9) · 0.5 (1 Dec 2026): M5b — conversation (PLACEHOLDER, G5), documents and conclusion (PROVISIONAL, G6) shapes in use (§4.3) · 0.6 (1 Dec 2026): M6 — issue fields (PROVISIONAL; facts and conclusion PLACEHOLDER, G6) and notes shapes in use (§4.3) · 0.7 (1 Dec 2026): M7 — analysis shape in use (§4.4, PLACEHOLDER, G6; policies inside the package) · 0.8 (1 Dec 2026): M8a — timeline, evidence and reflection question shapes in use (§4.3; PLACEHOLDER parts under G10) · 0.9 (1 Dec 2026): M8b — claimant history shape in use (§4.7, PLACEHOLDER, G9) |
 | **Date** | 1 December 2026 |
 | **Status** | Draft for review — **backend developer review required** |
 | **Based on** | Frontend Technical Specification v0.1 §5; PRD v0.1 §8.5 and §11; Reading Guide (backend design and "Differs from our design" items) |
@@ -197,6 +197,22 @@ The delivery of questions to the claimant and the return of answers go through t
 | Method & path | Request | Response | Notes |
 |---|---|---|---|
 | `GET /claimants/{claimantId}/history` | Spec: none. **PRD: `?benefitYears=&weeks=&issues=&match=&subIssues=&decisions=&discrepancies=&finalDecision=&adjudicators=&sort=`** | Spec: 200 `{ highlights: [{ type, title, note, weekEnding }], claims: [{ weekEnding, outcome, issueTypes, note }], issueTypes }` | The Design v1.3 rows need more fields: per-issue sub-issue and decision, adjudicator, final decision, discrepancies, appeal, ratings (§8 G9, `Q14`, `Q24`) |
+
+**Shape in use since M8b — PLACEHOLDER (G9, `Q14`, `Q24`).** Defined in `webapp/src/types/api/claims.ts` (`ClaimantHistorySchema`); built from the prototype sample:
+
+- **Query:** the PRD's parameter names, with lists comma-separated and empty filters left out; `match` only with two or more issue types; `sort` is one of `newest`, `oldest`, `conversation_low`, `conversation_high`, `documents_low`, `documents_high`.
+- **`weeks [{ … }]`**, newest first unless sorted, each with:
+  - `claim_id`, `week_ending` (YYYY-MM-DD), `benefit_year`, `eligible`
+  - `issues [{ type, sub_issue, decision: allow | deny | not_applicable }]`
+  - `adjudicator { id, name }`, `final_decision: same | subtype | decision`
+  - `discrepancies [contradictory_statement | date_discrepancy | employer_vs_claimant | missing_document]`, `appeal`
+  - `conversation_quality`, `document_quality` (1–5 or null)
+- **`options { … }`**, so the filter lists come from the server:
+  - `benefit_years [{ key, starts, ends, current }]`
+  - `weeks [{ week_ending, benefit_year }]`
+  - `issue_types [{ type, label, short_label, sub_issues }]`
+  - `adjudicators [{ id, name, is_current }]`
+- **Opening a week:** each week's `claim_id` opens with `GET /claims/{claim_id}` (`read_only: true`) for the previous-week view.
 
 ## 5. Differences between Spec §5 and PRD §8.5
 

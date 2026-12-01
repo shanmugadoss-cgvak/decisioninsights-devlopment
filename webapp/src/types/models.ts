@@ -98,6 +98,8 @@ export interface ClaimFile {
   readonly claimId: string;
   readonly status: ClaimStatus;
   readonly readOnly: boolean;
+  /** Opaque claimant ID (for the Claimant History call; never put in a URL). */
+  readonly claimantId: string;
   readonly claimantName: string;
   readonly weekEnding: string;
   readonly filedAt: string;
@@ -352,4 +354,77 @@ export interface IssueAnalysis {
   readonly messages: readonly AnalysisMessage[];
   readonly evidence: readonly AnalysisEvidence[];
   readonly policies: readonly AnalysisPolicy[];
+}
+
+export type HistoryDecision = 'allow' | 'deny' | 'not_applicable';
+export type HistoryFinalDecision = 'same' | 'subtype' | 'decision';
+export type HistoryDiscrepancy =
+  'contradictory_statement' | 'date_discrepancy' | 'employer_vs_claimant' | 'missing_document';
+export type HistorySort =
+  | 'newest'
+  | 'oldest'
+  | 'conversation_low'
+  | 'conversation_high'
+  | 'documents_low'
+  | 'documents_high';
+
+/** One previous week of the claimant (docs/07 §1.1 HistoryWeek; PLACEHOLDER, G9). */
+export interface HistoryWeek {
+  readonly claimId: string;
+  /** Calendar date, YYYY-MM-DD. */
+  readonly weekEnding: string;
+  readonly benefitYear: string;
+  readonly eligible: boolean;
+  readonly issues: readonly {
+    readonly type: string;
+    readonly subIssue: string | null;
+    readonly decision: HistoryDecision;
+  }[];
+  readonly adjudicator: { readonly id: string; readonly name: string };
+  readonly finalDecision: HistoryFinalDecision;
+  readonly discrepancies: readonly HistoryDiscrepancy[];
+  readonly appeal: boolean;
+  readonly conversationQuality: number | null;
+  readonly documentQuality: number | null;
+}
+
+export interface HistoryOptions {
+  readonly benefitYears: readonly {
+    readonly key: string;
+    readonly starts: string;
+    readonly ends: string;
+    readonly current: boolean;
+  }[];
+  readonly weeks: readonly { readonly weekEnding: string; readonly benefitYear: string }[];
+  readonly issueTypes: readonly {
+    readonly type: string;
+    readonly label: string;
+    readonly shortLabel: string;
+    readonly subIssues: readonly string[];
+  }[];
+  readonly adjudicators: readonly {
+    readonly id: string;
+    readonly name: string;
+    readonly isCurrent: boolean;
+  }[];
+}
+
+export interface ClaimantHistory {
+  readonly weeks: readonly HistoryWeek[];
+  readonly options: HistoryOptions;
+}
+
+/** The Claimant History filters (DI-FR-HI-02 … 11); sent as query parameters. */
+export interface HistoryFilters {
+  readonly benefitYears: readonly string[];
+  readonly weeks: readonly string[];
+  readonly issues: readonly string[];
+  readonly match: 'any' | 'all';
+  readonly subIssues: readonly string[];
+  readonly decisions: readonly HistoryDecision[];
+  /** Discrepancy codes, plus "none" for weeks without one. */
+  readonly discrepancies: readonly (HistoryDiscrepancy | 'none')[];
+  readonly finalDecisions: readonly HistoryFinalDecision[];
+  readonly adjudicators: readonly string[];
+  readonly sort: HistorySort;
 }

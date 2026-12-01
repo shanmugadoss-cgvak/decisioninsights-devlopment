@@ -1,5 +1,5 @@
 import { ArrowLeft, ArrowUpRight, CalendarClock } from 'lucide-react';
-import { useState, type ReactNode } from 'react';
+import { lazy, Suspense, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
 import { Skeleton } from '@/components/feedback/Skeleton';
@@ -7,7 +7,11 @@ import { routes } from '@/constants/routes';
 import type { ClaimFile } from '@/types/models';
 import { cn } from '@/utils/cn';
 import { formatDate } from '@/utils/format';
-import { LaterStepSheet } from '../LaterStepNote';
+
+// The drawer's code loads the first time History is used (DI-FR-HI-01).
+const HistoryDrawer = lazy(() =>
+  import('../history/HistoryDrawer').then((module) => ({ default: module.HistoryDrawer })),
+);
 
 function Divider() {
   return <span aria-hidden="true" className="h-7 w-px flex-none bg-cf-slate-300" />;
@@ -29,6 +33,7 @@ export function ClaimTopBar({
 }) {
   const { t } = useTranslation();
   const [historyOpen, setHistoryOpen] = useState(false);
+  const [historyUsed, setHistoryUsed] = useState(false);
 
   return (
     <header className="sticky top-0 z-[4] min-h-[68px] bg-cf-slate-50 p-2.5 shadow-xs backdrop-blur-[14px]">
@@ -73,6 +78,7 @@ export function ClaimTopBar({
               aria-expanded={historyOpen}
               title={t('claimFile.topBar.historyTitle')}
               onClick={() => {
+                setHistoryUsed(true);
                 setHistoryOpen(true);
               }}
               className={cn(
@@ -89,12 +95,16 @@ export function ClaimTopBar({
         </div>
         <div className="flex min-w-0 items-center justify-end gap-2.5">{notices}</div>
       </div>
-      <LaterStepSheet
-        open={historyOpen}
-        onOpenChange={setHistoryOpen}
-        title={t('claimFile.topBar.historyDrawerTitle')}
-        milestone="M8"
-      />
+      {historyUsed && (
+        <Suspense fallback={null}>
+          <HistoryDrawer
+            open={historyOpen}
+            onOpenChange={setHistoryOpen}
+            claimantId={claim?.claimantId}
+            claimantName={claim?.claimantName ?? ''}
+          />
+        </Suspense>
+      )}
     </header>
   );
 }

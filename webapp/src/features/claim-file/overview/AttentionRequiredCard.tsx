@@ -33,7 +33,8 @@ export function AttentionRequiredCard({
   readonly flags: readonly Flag[] | undefined;
   readonly error: AppError | null;
   readonly onRetry: () => void;
-  readonly onResolve: (flag: Flag, choice: ResolveChoice) => void;
+  /** Left out on a read-only page (previous week): no Resolve buttons. */
+  readonly onResolve?: ((flag: Flag, choice: ResolveChoice) => void) | undefined;
 }) {
   const { t } = useTranslation();
   const counts = flags ? flagCounts(flags) : null;
@@ -94,7 +95,8 @@ function FlagList({
   onResolve,
 }: {
   readonly flags: readonly Flag[];
-  readonly onResolve: (flag: Flag, choice: ResolveChoice) => void;
+  /** Left out on a read-only page (previous week): no Resolve buttons. */
+  readonly onResolve?: ((flag: Flag, choice: ResolveChoice) => void) | undefined;
 }) {
   const { t } = useTranslation();
   const [openFlag, setOpenFlag] = useState<string | null>(null);
@@ -191,7 +193,7 @@ function FlagList({
                     {t(cancelled ? 'claimFile.attention.noAction' : 'claimFile.attention.resolved')}
                   </span>
                 </button>
-              ) : (
+              ) : onResolve ? (
                 <ResolveFlagPopover
                   flag={flag}
                   open={resolving}
@@ -231,7 +233,7 @@ function FlagList({
                     </span>
                   </button>
                 </ResolveFlagPopover>
-              )}
+              ) : null}
             </div>
             {isOpen && (
               <div className="pr-3 pb-2 pl-[70px] text-[12.5px] leading-[1.5] text-cf-slate-600">

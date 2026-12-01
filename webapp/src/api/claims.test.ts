@@ -1,12 +1,14 @@
 import { http, HttpResponse } from 'msw';
 import { setupServer } from 'msw/node';
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
+import { EMPTY_FILTERS } from '@/features/claim-file/history/historyRules';
 import { issueAnalysis } from '@/mocks/fixtures/placeholder/analysis';
+import { claimantHistory } from '@/mocks/fixtures/placeholder/history';
 import { conversation } from '@/mocks/fixtures/placeholder/conversation';
 import { claimFile, claimFlags } from '@/mocks/fixtures/provisional/claim-file';
 import { claimDocuments } from '@/mocks/fixtures/provisional/documents';
 import { queueClaims } from '@/mocks/fixtures/provisional/queue';
-import { createRealClaimsService, toNoteBody, toResolveBody } from './claims';
+import { createRealClaimsService, toHistoryParams, toNoteBody, toResolveBody } from './claims';
 import { createHttpClient } from './client';
 
 const ORIGIN = 'https://api.test.example';
@@ -290,6 +292,52 @@ describe('real claims service (PROVISIONAL / PLACEHOLDER contract, docs/06 §4.3
       ),
     );
     await expect(claims().getAnalysis('c1', 'ABLE')).rejects.toMatchObject({ kind: 'contract' });
+  });
+
+  it('reads the claimant history with the filters as query parameters (PLACEHOLDER, G9)', async () => {
+    let url: URL | null = null;
+    server.use(
+      http.get(`${BASE}/claimants/:id/history`, ({ request }) => {
+        url = new URL(request.url);
+        return HttpResponse.json(claimantHistory(EMPTY_FILTERS));
+      }),
+    );
+    const history = await claims().getHistory('cl 48/21', {
+      ...EMPTY_FILTERS,
+      benefitYears: ['2026', '2024'],
+      issues: ['ABLE', 'REFUSAL'],
+      match: 'all',
+      decisions: ['deny'],
+      discrepancies: ['none'],
+      sort: 'oldest',
+    });
+    const requested = url as URL | null;
+    expect(requested?.pathname).toBe('/api/v1/adjudicator/claimants/cl%2048%2F21/history');
+    expect(requested?.search).toBe(
+      '?benefitYears=2026%2C2024&issues=ABLE%2CREFUSAL&match=all&decisions=deny&discrepancies=none&sort=oldest',
+    );
+    // No claimant name or other personal data in the request.
+    expect(requested?.href).not.toMatch(/Paul|Nader/);
+    expect(history.weeks[0]).toMatchObject({ claimId: 'CLM-H-20260801', weekEnding: '2026-08-01' });
+    expect(history.options.issueTypes[0]).toMatchObject({ type: 'ABLE', shortLabel: 'Able' });
+  });
+
+  it('leaves empty filters out of the query, and Match with fewer than two issue types', () => {
+    expect(toHistoryParams(EMPTY_FILTERS).toString()).toBe('sort=newest');
+    expect(toHistoryParams({ ...EMPTY_FILTERS, issues: ['ABLE'], match: 'all' }).toString()).toBe(
+      'issues=ABLE&sort=newest',
+    );
+  });
+
+  it('rejects a history that breaks the contract', async () => {
+    server.use(
+      http.get(`${BASE}/claimants/:id/history`, () =>
+        HttpResponse.json({ weeks: [{ claim_id: 'x', week_ending: '08/01/2026' }], options: {} }),
+      ),
+    );
+    await expect(claims().getHistory('c1', EMPTY_FILTERS)).rejects.toMatchObject({
+      kind: 'contract',
+    });
   });
 
   it('rejects a claim file that breaks the contract', async () => {

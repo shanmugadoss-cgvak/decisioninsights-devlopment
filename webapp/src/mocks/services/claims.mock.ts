@@ -8,6 +8,7 @@ import { toNoteBody, toResolveBody } from '@/api/claims';
 import {
   toClaimDocument,
   toClaimFile,
+  toClaimantHistory,
   toFlag,
   toIssueAnalysis,
   toNote,
@@ -16,7 +17,9 @@ import {
 } from '@/api/mappers/claims';
 import type { FlagDto, NoteDto } from '@/types/api/claims';
 import { demoAccounts } from '../fixtures/provisional/auth';
+import { TZDate } from '@date-fns/tz';
 import { issueAnalysis } from '../fixtures/placeholder/analysis';
+import { claimantHistory, historyWeekOf } from '../fixtures/placeholder/history';
 import { conversation } from '../fixtures/placeholder/conversation';
 import { claimFile, claimFlags } from '../fixtures/provisional/claim-file';
 import { reflectionState } from '../fixtures/provisional/reflection';
@@ -29,6 +32,10 @@ export interface MockClaimsOptions extends MockOptions {
   readonly timeZone: string;
 }
 
+const DAY = 24 * 60 * 60 * 1000;
+/** The sample claimant (claim-file.ts). */
+const PAUL_CLAIMANT_ID = 'cl-4821';
+
 export function createMockClaimsService(options: MockClaimsOptions): ClaimsService {
   // Created at the first call, so "today" matches the Dashboard's mock claims.
   let rows: ReturnType<typeof queueClaims> | null = null;
@@ -38,10 +45,25 @@ export function createMockClaimsService(options: MockClaimsOptions): ClaimsServi
 
   function row(claimId: string) {
     rows ??= queueClaims(options.now(), options.timeZone);
-    if (!rows.some(({ item }) => item.claim_id === claimId)) throw mockHttpError(404);
-    // Every claim opens Paul Nader's sample; its dates come from his Dashboard row.
     const paul = rows[0];
     if (!paul) throw mockHttpError(404);
+    // A previous week from Claimant History: Paul's sample with that week's dates, completed
+    // (so read-only).
+    const previous = historyWeekOf(claimId);
+    if (previous !== null) {
+      const [year = 0, month = 1, day = 1] = previous.split('-').map(Number);
+      // Noon on that date in the agency time zone (never the computer's own zone).
+      const weekEnding = new TZDate(year, month - 1, day, 12, 0, options.timeZone);
+      return {
+        ...paul.item,
+        claim_id: claimId,
+        status: 'completed' as const,
+        benefit_week_ending: new Date(weekEnding.getTime()).toISOString(),
+        filed_at: new Date(weekEnding.getTime() + DAY).toISOString(),
+      };
+    }
+    if (!rows.some(({ item }) => item.claim_id === claimId)) throw mockHttpError(404);
+    // Every claim opens Paul Nader's sample; its dates come from his Dashboard row.
     return { ...paul.item, claim_id: claimId };
   }
 
@@ -108,6 +130,14 @@ export function createMockClaimsService(options: MockClaimsOptions): ClaimsServi
         failIfScenario();
         if (getMockScenario() === 'conversation-error') throw mockHttpError(500);
         return conversation(row(claimId).filed_at, options.timeZone).map(toTurn);
+      }),
+    getHistory: (claimantId, filters) =>
+      simulate(options, () => {
+        failIfScenario();
+        if (getMockScenario() === 'history-error') throw mockHttpError(500);
+        // Every sample claim belongs to Paul Nader.
+        if (claimantId !== PAUL_CLAIMANT_ID) throw mockHttpError(404);
+        return toClaimantHistory(claimantHistory(filters));
       }),
     getAnalysis: (claimId, area) =>
       simulate(options, () => {

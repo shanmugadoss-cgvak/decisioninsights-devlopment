@@ -8,6 +8,7 @@ interface ImportMetaEnv {
   readonly VITE_API_MOCK_RESOURCES?: string;
   readonly VITE_MOCK_SCENARIO?: string;
   readonly VITE_MOCK_LATENCY_MS?: string;
+  readonly VITE_FEATURE_PREVIOUS_WEEK_VIEW?: string;
 }
 
 interface ImportMeta {

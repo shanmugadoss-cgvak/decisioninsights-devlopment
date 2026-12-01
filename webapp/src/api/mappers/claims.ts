@@ -1,6 +1,7 @@
 import type {
   ClaimDocumentDto,
   ClaimFileDto,
+  ClaimantHistoryDto,
   FlagDto,
   IssueAnalysisDto,
   NoteDto,
@@ -11,6 +12,7 @@ import type {
 import type {
   ClaimDocument,
   ClaimFile,
+  ClaimantHistory,
   Flag,
   IssueAnalysis,
   Note,
@@ -28,6 +30,7 @@ export function toClaimFile(dto: ClaimFileDto): ClaimFile {
     claimId: dto.claim_id,
     status: dto.status,
     readOnly: dto.read_only,
+    claimantId: dto.claimant.id,
     claimantName: dto.claimant.name,
     weekEnding: dto.week_ending,
     filedAt: dto.filed_at,
@@ -213,5 +216,46 @@ export function toIssueAnalysis(dto: IssueAnalysisDto): IssueAnalysis {
       highlights: item.highlights,
     })),
     policies: dto.policies,
+  };
+}
+
+/** Claimant history (PLACEHOLDER, G9). */
+export function toClaimantHistory(dto: ClaimantHistoryDto): ClaimantHistory {
+  return {
+    weeks: dto.weeks.map((week) => ({
+      claimId: week.claim_id,
+      weekEnding: week.week_ending,
+      benefitYear: week.benefit_year,
+      eligible: week.eligible,
+      issues: week.issues.map((issue) => ({
+        type: issue.type,
+        subIssue: issue.sub_issue,
+        decision: issue.decision,
+      })),
+      adjudicator: week.adjudicator,
+      finalDecision: week.final_decision,
+      discrepancies: week.discrepancies,
+      appeal: week.appeal,
+      conversationQuality: week.conversation_quality,
+      documentQuality: week.document_quality,
+    })),
+    options: {
+      benefitYears: dto.options.benefit_years,
+      weeks: dto.options.weeks.map((week) => ({
+        weekEnding: week.week_ending,
+        benefitYear: week.benefit_year,
+      })),
+      issueTypes: dto.options.issue_types.map((issue) => ({
+        type: issue.type,
+        label: issue.label,
+        shortLabel: issue.short_label,
+        subIssues: issue.sub_issues,
+      })),
+      adjudicators: dto.options.adjudicators.map((adjudicator) => ({
+        id: adjudicator.id,
+        name: adjudicator.name,
+        isCurrent: adjudicator.is_current,
+      })),
+    },
   };
 }

@@ -4,8 +4,8 @@
 |---|---|
 | **Product** | DecisionInsights — adjudicator workspace for flagged weekly claims |
 | **Document** | Page-by-page workflow, every button and interaction, states, messages, validations and responsive behaviour |
-| **Version** | 1.0 — Draft |
-| **Change log** | 0.1 (30 Nov 2026): initial draft · 0.2 (30 Nov 2026): owner answers recorded — brand "DecisionInsights" (`Q2`), only the confirmed Skip ships (`Q29`), desktop-only with a documented reflow exception (`Q28`); Claim Adjudication target per A10 · 0.3 (1 Dec 2026): Sign in as built at M3 (§3.4) — new texts flagged for wording approval; Demo accounts small text recorded (§17.3) · 0.4 (1 Dec 2026): Demo accounts panel removed (project owner, M3 review) — §3, §3.4, §15, §17.3 · 0.5 (1 Dec 2026): Dashboard as built at M4 (§4.5): differences from the prototype, new texts for wording approval, findings; §17.3 rows · 0.6 (1 Dec 2026): M4 approved and merged (§4.5); Claim file 5a as built (§6.7) — differences, new texts, contrast findings (§17.3) · 0.7 (1 Dec 2026): M5a approved; Overview tabs as built (§6.8); §6.4 prototype note corrected; contrast findings for the green chip and dimmed answers (§17.3) · 0.8 (1 Dec 2026): M6 Eligibility Recommendation as built (§7.3): differences from the prototype, new texts, Verify item; §17.3 Able Deny vs conclusion · 0.9 (1 Dec 2026): M7 Analysis tab and trace drawer as built (§8.3): differences, new texts, sample-data notes; §17.3 dimmed trace steps · 1.0 (1 Dec 2026): M8a right rail as built (§12.1): differences, new texts, sample-data notes; §17.3 faded skipped questions |
+| **Version** | 1.1 — Draft |
+| **Change log** | 0.1 (30 Nov 2026): initial draft · 0.2 (30 Nov 2026): owner answers recorded — brand "DecisionInsights" (`Q2`), only the confirmed Skip ships (`Q29`), desktop-only with a documented reflow exception (`Q28`); Claim Adjudication target per A10 · 0.3 (1 Dec 2026): Sign in as built at M3 (§3.4) — new texts flagged for wording approval; Demo accounts small text recorded (§17.3) · 0.4 (1 Dec 2026): Demo accounts panel removed (project owner, M3 review) — §3, §3.4, §15, §17.3 · 0.5 (1 Dec 2026): Dashboard as built at M4 (§4.5): differences from the prototype, new texts for wording approval, findings; §17.3 rows · 0.6 (1 Dec 2026): M4 approved and merged (§4.5); Claim file 5a as built (§6.7) — differences, new texts, contrast findings (§17.3) · 0.7 (1 Dec 2026): M5a approved; Overview tabs as built (§6.8); §6.4 prototype note corrected; contrast findings for the green chip and dimmed answers (§17.3) · 0.8 (1 Dec 2026): M6 Eligibility Recommendation as built (§7.3): differences from the prototype, new texts, Verify item; §17.3 Able Deny vs conclusion · 0.9 (1 Dec 2026): M7 Analysis tab and trace drawer as built (§8.3): differences, new texts, sample-data notes; §17.3 dimmed trace steps · 1.0 (1 Dec 2026): M8a right rail as built (§12.1): differences, new texts, sample-data notes; §17.3 faded skipped questions · 1.1 (1 Dec 2026): M8b Claimant History as built (§13.1): differences, new texts, sample-data notes; §17.3 dimmed history issues |
 | **Date** | 1 December 2026 |
 | **Status** | Draft for review |
 | **Based on** | Claim File Design Document v1.3 (§4 wireframes, §7 Elements and behavior, §8 States and messages, D1), approved prototype (`poc-reference/`), PRD v0.1 §6 |
@@ -751,6 +751,43 @@ The question states (Sent, Answered and its popover, Called claimant, Skipped qu
 
 Empty: "No weeks match these filters. Reset the filters to see every week." The prototype's "Important History" section is hidden (client request, 2026-10-08) and is not in Design v1.3.
 
+### 13.1 As built (M8b, 1 Dec 2026)
+
+Checked against `claim-file-process-new.html` at 1440, 1280 and 1024 px. These all match within 4 px:
+
+- the drawer, its header, both cards, Reset filters and the chevron
+- all eight fields, Sort by and the summary
+- the rows and View
+- the open Week Ending panel and its options
+- the Decision "Deny" result
+
+The default view lists the same five weeks with the same adjudicators, final decisions and ratings as the design screenshot `29`. The previous-week view's banner and page title match the prototype's `?previousClaim=` view exactly.
+
+Data: a PLACEHOLDER (G9) built from the prototype sample, with its sample rules for decisions, ratings and adjudicators reproduced exactly. Filtering and sorting happen on the server (the mock for now).
+
+| Prototype | Built | Why |
+|---|---|---|
+| Filters run in the page over every week | Sent to the API as query parameters; the claimant ID is never in the browser URL | `DI-FR-HI-16` |
+| Dropdown options are buttons; Esc closes the dropdown **and** the drawer | A multi-select list (APG listbox: arrows, Home / End, Space or Enter to tick, Esc closes only the list and returns focus to the field) | APG, WCAG 2.1.1 |
+| Row details (benefit-year range, issues, ratings) in mouse-only tooltips | The same facts are in the page for screen readers ("Adjudicator:", "Final decision:", "Conversation quality: 2 / 5 (Poor)", eligibility); the cut-off issue line opens with **More** | WCAG 1.4.13, 1.3.1 |
+| More / Less named only by their text | "More: all issues for week ending 07/18/2026" / "Less: …" (the name starts with the visible word) | WCAG 2.5.3 |
+| View adds `?previousClaim=07/18/2026` to the same page | `/claims/<that week's claim ID>/view` in a new tab, behind the switch (`Q15`); in mock mode the new tab asks to sign in first, then opens the week | `DI-FR-HI-14`, no dates or names in URLs |
+| The previous-week view hides only the Decision area and notices | It also hides everything that saves: Resolve and every note box | Read-only |
+| The hidden "Important History" section | Not built (client request, 8 Oct 2026; not in Design v1.3) | — |
+
+**New texts (wording to approve):**
+
+- the screen-reader names: "View week ending <date> (opens in a new tab, view only)", "More: all issues for week ending <date>", "Less: fewer issues for week ending <date>"
+- the screen-reader labels "Previous weeks", "Eligible" / "Not eligible", "Adjudicator:", "Final decision:", "Previous appeal:" and "<Conversation / Documents> quality: n / 5 (<word>)"
+
+All visible text is the prototype's.
+
+**Sample-data notes:**
+
+- The weeks keep the prototype's 2022–2026 dates.
+- Benefit years are calendar years (prototype comment of 16 Oct 2026).
+- The final decision vs the AI (`Q14`) and the star ratings (`Q24`) are sample values.
+
 ## 14. Document viewer and previous-claim view
 
 ### 14.1 Document viewer (new)
@@ -863,5 +900,6 @@ These would change the approved design and need approval first:
 | Eligibility: the Able row recommends Deny while its Conclusion says "No disqualifying condition identified" (prototype sample data) | Kept word for word. **Needs confirmation** that the real InsightPackage keeps the row and the conclusion consistent | [§7.3](#73-as-built-m6-1-dec-2026), `DI-FR-EL-11` |
 | Trace drawer: when a step is selected, the other steps are dimmed to 45 % opacity and fall below the contrast minimum | Kept for parity, as the Overview dimming. The axe tests skip dimmed steps and fail on any other problem. **Needs a decision** with the Overview dimming finding above | [§8.3](#83-as-built-m7-1-dec-2026), `CMP-A11Y-*` |
 | Right rail: after "Skip Questions" the questions stay listed at 55 % opacity, and the note times use #94a3b8; both fall below the contrast minimum | Kept for parity; axe skips the faded questions, and #94a3b8 is already a known colour. **Needs a decision** with the dimming findings above | [§12.1](#121-as-built-m8a-1-dec-2026), `CMP-A11Y-*` |
+| Claimant History: with a Decision filter on, the row's other issues are dimmed to 35 % opacity, below the contrast minimum; the greyed-out Reset filters and the group headings use #94a3b8 | Kept for parity; axe skips the dimmed issues, and #94a3b8 is a known colour. **Needs a decision** with the dimming findings above | [§13.1](#131-as-built-m8b-1-dec-2026), `CMP-A11Y-*` |
 | At 1024 px with the sidebar open, the search row and the Action column are cut off at the right (the same in the prototype) | Kept for parity; the table scrolls sideways. Fits with the sidebar collapsed | [§4.5](#45-as-built-m4-1-dec-2026), `DI-UI-08` |
 | With the longer "DecisionInsights" name, the DI mark narrows, and at 1100 px and below shrinks to a sliver (the same on the prototype claim file page) | Kept for parity; a smaller name or no shrink would change the design | [§4.5](#45-as-built-m4-1-dec-2026), `Q2` |

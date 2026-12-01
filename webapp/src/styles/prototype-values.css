@@ -195,6 +195,16 @@
   --pv-rail-pop-foot-bg: #fbfcfe; /* 11573 */
   --pv-rail-doc-bg: #e8efff; /* 11714 */
 
+  /* Claimant History (app-new.css .history-*, .hc-*, .hw-*). */
+  --pv-hist-search-bg: linear-gradient(#f8fbff, #fff 70%);
+  --pv-hist-search-head-bg: linear-gradient(145deg, #eff6ff, #f8fbff);
+  --pv-hist-panel-shadow: 0 16px 36px rgba(15, 23, 42, 0.18); /* 10612 */
+  --pv-hist-disc-bg: #fff7ed;
+  --pv-hist-disc-line: #fed7aa;
+  --pv-hist-disc-text: #c2410c;
+  --pv-hist-star: #f59e0b; /* 10860–10861 */
+  --pv-hist-star-low: #ef4444; /* 10859 */
+
   /*
    * Claim file palette (docs/05 §1, ported at M5). app-new.css styles the claim file with
    * raw colour values (the Tailwind slate / blue / green / amber / red shades, e.g. lines

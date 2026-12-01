@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api, type AppError, type ResolveFlagInput } from '@/api';
 import { queryKeys } from '@/constants/queryKeys';
-import type { Flag, Note } from '@/types/models';
+import type { Flag, HistoryFilters, Note } from '@/types/models';
 
 /** The claim file. Refetched on window focus (docs/04 §7.1). */
 export function useClaimFile(claimId: string) {
@@ -85,6 +85,23 @@ export function useIssueAnalysis(claimId: string, area: string) {
   return useQuery({
     queryKey: queryKeys.issueAnalysis(claimId, area),
     queryFn: () => api.claims.getAnalysis(claimId, area),
+  });
+}
+
+/**
+ * The claimant's previous weeks for the current filters (DI-FR-HI-16), loaded while the drawer
+ * is open; the last list stays on screen while the next one loads.
+ */
+export function useClaimantHistory(
+  claimantId: string | undefined,
+  filters: HistoryFilters,
+  enabled: boolean,
+) {
+  return useQuery({
+    queryKey: queryKeys.claimantHistory(claimantId ?? '', filters),
+    queryFn: () => api.claims.getHistory(claimantId ?? '', filters),
+    enabled: enabled && claimantId !== undefined,
+    placeholderData: (previous) => previous,
   });
 }
 

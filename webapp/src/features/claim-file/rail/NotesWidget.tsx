@@ -33,7 +33,8 @@ export function NotesWidget({
 }: {
   readonly notes: readonly Note[] | undefined;
   readonly issues: readonly Pick<Issue, 'area' | 'label'>[];
-  readonly onSave: (text: string) => void;
+  /** Left out on a read-only page: the note box is not shown. */
+  readonly onSave?: ((text: string) => void) | undefined;
 }) {
   const { t } = useTranslation();
   const [text, setText] = useState('');
@@ -55,7 +56,7 @@ export function NotesWidget({
       input.current?.focus();
       return;
     }
-    onSave(value);
+    onSave?.(value);
     setText('');
   };
 
@@ -68,44 +69,46 @@ export function NotesWidget({
       name={t('claimFile.rail.notes.name')}
     >
       <div className="flex flex-col gap-2.5 px-3.5 pt-2.5 pb-3.5">
-        <div className="flex items-end gap-1.5">
-          <span id={hintId} className="sr-only">
-            {t('claimFile.rail.notes.hint')}
-          </span>
-          <textarea
-            ref={input}
-            rows={1}
-            maxLength={NOTE_MAX}
-            value={text}
-            aria-label={t('claimFile.rail.notes.inputLabel')}
-            aria-describedby={hintId}
-            title={t('claimFile.rail.notes.hint')}
-            placeholder={t('claimFile.rail.notes.placeholder')}
-            onChange={(event) => {
-              setText(event.target.value);
-            }}
-            onKeyDown={(event) => {
-              if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing) {
-                event.preventDefault();
-                save();
-              }
-            }}
-            className="h-8 max-h-24 min-h-8 min-w-0 flex-1 resize-none overflow-y-auto rounded-lg border border-cf-slate-200 bg-card px-[9px] py-1.5 text-sm leading-[1.45] whitespace-pre-wrap text-cf-slate-700 outline-none focus:border-cf-blue-600 focus:shadow-[var(--focus-ring)]"
-          />
-          <button
-            type="button"
-            disabled={empty}
-            onClick={save}
-            className={cn(
-              buttonClasses.base,
-              buttonClasses.primary,
-              'h-8 min-h-0 flex-none gap-1 px-3 text-xs [&_svg]:size-[13px]',
-            )}
-          >
-            <Save aria-hidden="true" />
-            {t('claimFile.rail.notes.save')}
-          </button>
-        </div>
+        {onSave && (
+          <div className="flex items-end gap-1.5">
+            <span id={hintId} className="sr-only">
+              {t('claimFile.rail.notes.hint')}
+            </span>
+            <textarea
+              ref={input}
+              rows={1}
+              maxLength={NOTE_MAX}
+              value={text}
+              aria-label={t('claimFile.rail.notes.inputLabel')}
+              aria-describedby={hintId}
+              title={t('claimFile.rail.notes.hint')}
+              placeholder={t('claimFile.rail.notes.placeholder')}
+              onChange={(event) => {
+                setText(event.target.value);
+              }}
+              onKeyDown={(event) => {
+                if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing) {
+                  event.preventDefault();
+                  save();
+                }
+              }}
+              className="h-8 max-h-24 min-h-8 min-w-0 flex-1 resize-none overflow-y-auto rounded-lg border border-cf-slate-200 bg-card px-[9px] py-1.5 text-sm leading-[1.45] whitespace-pre-wrap text-cf-slate-700 outline-none focus:border-cf-blue-600 focus:shadow-[var(--focus-ring)]"
+            />
+            <button
+              type="button"
+              disabled={empty}
+              onClick={save}
+              className={cn(
+                buttonClasses.base,
+                buttonClasses.primary,
+                'h-8 min-h-0 flex-none gap-1 px-3 text-xs [&_svg]:size-[13px]',
+              )}
+            >
+              <Save aria-hidden="true" />
+              {t('claimFile.rail.notes.save')}
+            </button>
+          </div>
+        )}
         {!notes ? (
           <RailSkeleton rows={2} />
         ) : notes.length === 0 ? (
