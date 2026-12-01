@@ -129,6 +129,30 @@
   --pv-cf-conclusion-bg: linear-gradient(135deg, #eff6ff 0%, #fff 55%, #f0fdf4 100%);
   --pv-cf-conclusion-shadow: 0 1px 3px rgba(15, 23, 42, 0.06);
 
+  /* Eligibility Recommendation (app-new.css 4772–4838, 7483–7599, 7853–8017, 10180–10249,
+     11329–11354; claim-file-process-new.html 259–262) */
+  --pv-el-header-bg: linear-gradient(135deg, #f8fafc 0%, #ffffff 55%, #f0fdf4 100%);
+  --pv-el-icon: linear-gradient(145deg, #065f46, #10b981);
+  --pv-el-icon-shadow: 0 4px 12px rgba(16, 185, 129, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.18);
+  --pv-el-card-shadow: 0 1px 3px rgba(15, 23, 42, 0.06);
+  --pv-el-able-bg: linear-gradient(90deg, #eff6ff 0%, #fff 65%);
+  --pv-el-able-line: #3b82f6;
+  --pv-el-available-bg: linear-gradient(90deg, #f0fdf4 0%, #fff 65%);
+  --pv-el-available-line: #10b981;
+  --pv-el-refusal-bg: linear-gradient(90deg, #fefce8 0%, #fff 65%);
+  --pv-el-refusal-line: #f59e0b;
+  --pv-el-yes-text: #065f46;
+  --pv-el-combo-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+  --pv-el-toggle-shadow: 0 1px 2px rgba(15, 23, 42, 0.06);
+  --pv-el-tabbar-bg: #eef2f7;
+  --pv-el-tab-shadow: 0 1px 3px rgba(15, 23, 42, 0.06);
+  --pv-el-tab-hover-shadow: 0 2px 6px rgba(15, 23, 42, 0.08);
+  --pv-el-tab-active-shadow: 0 2px 8px rgba(37, 99, 235, 0.12), 0 1px 3px rgba(15, 23, 42, 0.08);
+  --pv-el-notes-tab-shadow: 0 2px 8px rgba(37, 99, 235, 0.15);
+  --pv-el-notes-tab-active-shadow: 0 3px 10px rgba(37, 99, 235, 0.35);
+  --pv-el-close-shadow: 0 1px 3px rgba(15, 23, 42, 0.12);
+  --pv-el-pill-dot-ring: 0 0 0 3px rgba(255, 255, 255, 0.6);
+
   /*
    * Claim file palette (docs/05 §1, ported at M5). app-new.css styles the claim file with
    * raw colour values (the Tailwind slate / blue / green / amber / red shades, e.g. lines

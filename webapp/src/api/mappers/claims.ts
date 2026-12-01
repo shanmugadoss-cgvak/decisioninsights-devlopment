@@ -2,6 +2,7 @@ import type {
   ClaimDocumentDto,
   ClaimFileDto,
   FlagDto,
+  NoteDto,
   ReflectionSummaryDto,
   TurnDto,
 } from '@/types/api/claims';
@@ -9,6 +10,7 @@ import type {
   ClaimDocument,
   ClaimFile,
   Flag,
+  Note,
   QualityRating,
   ReflectionSummary,
   Turn,
@@ -47,6 +49,26 @@ export function toClaimFile(dto: ClaimFileDto): ClaimFile {
     },
     issueCount: dto.issues.length,
     decidedCount: dto.issues.filter((issue) => issue.decision !== 'pending').length,
+    issues: dto.issues.map((issue) => ({
+      area: issue.area,
+      label: issue.label,
+      shortLabel: issue.short_label,
+      decision: issue.decision,
+      claimantAnswer: issue.claimant_answer,
+      aiFinding: issue.ai_finding,
+      subtype: issue.subtype,
+      recommendation: issue.recommendation,
+      confidence: issue.confidence,
+      facts: issue.facts,
+      conclusion: {
+        headline: issue.conclusion.headline,
+        text: issue.conclusion.text,
+        reason: issue.conclusion.reason,
+        keyFindings: issue.conclusion.key_findings,
+      },
+      conversationTurnIds: issue.conversation_turn_ids,
+      documentIds: issue.document_ids,
+    })),
     conclusion: { headline: dto.conclusion.headline, paragraphs: dto.conclusion.paragraphs },
   };
 }
@@ -92,5 +114,16 @@ export function toClaimDocument(dto: ClaimDocumentDto): ClaimDocument {
     sizeBytes: dto.size_bytes,
     receivedAt: dto.received_at,
     kind: dto.kind,
+  };
+}
+
+export function toNote(dto: NoteDto): Note {
+  return {
+    id: dto.id,
+    tag: dto.tag,
+    text: dto.text,
+    authorName: dto.author.name,
+    authorInitials: dto.author.initials,
+    createdAt: dto.created_at,
   };
 }

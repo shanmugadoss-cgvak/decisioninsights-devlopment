@@ -56,15 +56,22 @@ export function ConversationTab({
   error,
   onRetry,
   claimantName,
+  variant = 'overview',
 }: {
   readonly turns: readonly Turn[] | undefined;
   readonly error: AppError | null;
   readonly onRetry: () => void;
   readonly claimantName: string;
+  /**
+   * overview: issue chips and a sticky toolbar. issue: one issue's answers inside an
+   * Eligibility issue (DI-FR-EL-09) — no chips, a plain toolbar and no issue tag on the facts,
+   * as in the prototype (`.ev-toolbar.is-issue`, app-new.css 10219–10242).
+   */
+  readonly variant?: 'overview' | 'issue';
 }) {
   if (!turns && error) return <ErrorState error={error} onRetry={onRetry} className="py-10" />;
   if (!turns) return <ConversationSkeleton />;
-  return <Conversation turns={turns} claimantName={claimantName} />;
+  return <Conversation turns={turns} claimantName={claimantName} variant={variant} />;
 }
 
 function ConversationSkeleton() {
@@ -85,10 +92,13 @@ function ConversationSkeleton() {
 function Conversation({
   turns,
   claimantName,
+  variant,
 }: {
   readonly turns: readonly Turn[];
   readonly claimantName: string;
+  readonly variant: 'overview' | 'issue';
 }) {
+  const issueView = variant === 'issue';
   const { t } = useTranslation();
   const answers = answersWithFacts(turns);
   const counts = factCounts(turns);
@@ -127,52 +137,64 @@ function Conversation({
 
   return (
     <>
-      <div className="sticky -top-2 z-[2] -mx-3 -mt-2 mb-2 flex flex-wrap items-center gap-x-3 gap-y-1.5 border-b border-[var(--pv-cf-row-line)] bg-card px-3 py-2">
-        <span className="flex flex-[1_0_100%] items-center gap-1.5 pr-[150px] text-[12.5px] leading-[1.5] font-extrabold text-cf-slate-800 [&_svg]:size-[15px] [&_svg]:text-cf-blue-600">
+      <div
+        className={cn(
+          'z-[2] mb-2 flex flex-wrap items-center gap-x-3 gap-y-1.5 border-b border-[var(--pv-cf-row-line)] bg-card',
+          issueView ? 'justify-between pb-2' : 'sticky -top-2 -mx-3 -mt-2 px-3 py-2',
+        )}
+      >
+        <span
+          className={cn(
+            'flex items-center gap-1.5 text-[12.5px] leading-[1.5] font-extrabold text-cf-slate-800 [&_svg]:size-[15px] [&_svg]:text-cf-blue-600',
+            !issueView && 'flex-[1_0_100%] pr-[150px]',
+          )}
+        >
           <TextSearch aria-hidden="true" />
           {t('claimFile.conversation.title')}
           <small className="text-[11px] font-semibold text-cf-slate-500">
             {t('claimFile.conversation.summary', { facts: counts.all, answers: answers.length })}
           </small>
         </span>
-        <div
-          role="group"
-          aria-label={t('claimFile.conversation.filterLabel')}
-          className="flex flex-wrap gap-1.5"
-        >
-          {chips.map((chip) => {
-            const active = filter === chip;
-            const issue = chip === 'all' ? null : style(chip);
-            return (
-              <button
-                key={chip}
-                type="button"
-                aria-pressed={active}
-                onClick={() => {
-                  // Choosing the active issue chip again shows all facts.
-                  setFilter(active && chip !== 'all' ? 'all' : chip);
-                }}
-                className={cn(
-                  'inline-flex cursor-pointer items-center gap-1.5 rounded-pill border border-cf-slate-200 bg-card px-2.5 py-[3px] text-[11.5px] leading-[1.4] font-semibold text-cf-slate-600 hover:border-cf-slate-300 hover:bg-cf-slate-50 focus-visible:shadow-[var(--focus-ring)] focus-visible:outline-none',
-                  issue?.text,
-                  active && 'font-bold',
-                  active &&
-                    chip === 'all' &&
-                    'border-cf-blue-600 bg-cf-blue-50 text-cf-blue-800 hover:border-cf-blue-600 hover:bg-cf-blue-50',
-                  active && issue?.chipOn,
-                )}
-              >
-                {issue && (
-                  <i aria-hidden="true" className={cn('size-[7px] rounded-full', issue.dot)} />
-                )}
-                {chip === 'all' ? t('claimFile.conversation.all') : t(`claimFile.issues.${chip}`)}{' '}
-                <span className="rounded-pill bg-cf-slate-200 px-1.5 text-[10.5px] leading-4 font-bold text-cf-slate-600">
-                  {counts[chip]}
-                </span>
-              </button>
-            );
-          })}
-        </div>
+        {!issueView && (
+          <div
+            role="group"
+            aria-label={t('claimFile.conversation.filterLabel')}
+            className="flex flex-wrap gap-1.5"
+          >
+            {chips.map((chip) => {
+              const active = filter === chip;
+              const issue = chip === 'all' ? null : style(chip);
+              return (
+                <button
+                  key={chip}
+                  type="button"
+                  aria-pressed={active}
+                  onClick={() => {
+                    // Choosing the active issue chip again shows all facts.
+                    setFilter(active && chip !== 'all' ? 'all' : chip);
+                  }}
+                  className={cn(
+                    'inline-flex cursor-pointer items-center gap-1.5 rounded-pill border border-cf-slate-200 bg-card px-2.5 py-[3px] text-[11.5px] leading-[1.4] font-semibold text-cf-slate-600 hover:border-cf-slate-300 hover:bg-cf-slate-50 focus-visible:shadow-[var(--focus-ring)] focus-visible:outline-none',
+                    issue?.text,
+                    active && 'font-bold',
+                    active &&
+                      chip === 'all' &&
+                      'border-cf-blue-600 bg-cf-blue-50 text-cf-blue-800 hover:border-cf-blue-600 hover:bg-cf-blue-50',
+                    active && issue?.chipOn,
+                  )}
+                >
+                  {issue && (
+                    <i aria-hidden="true" className={cn('size-[7px] rounded-full', issue.dot)} />
+                  )}
+                  {chip === 'all' ? t('claimFile.conversation.all') : t(`claimFile.issues.${chip}`)}{' '}
+                  <span className="rounded-pill bg-cf-slate-200 px-1.5 text-[10.5px] leading-4 font-bold text-cf-slate-600">
+                    {counts[chip]}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+        )}
         <button
           type="button"
           aria-pressed={allOpen}
@@ -191,6 +213,7 @@ function Conversation({
             turn={turn}
             claimantName={claimantName}
             filter={filter}
+            showIssueTag={!issueView}
             open={open.has(turn.id)}
             onToggle={() => {
               toggle(turn.id);
@@ -206,12 +229,14 @@ function TurnLine({
   turn,
   claimantName,
   filter,
+  showIssueTag,
   open,
   onToggle,
 }: {
   readonly turn: Turn;
   readonly claimantName: string;
   readonly filter: FactFilter;
+  readonly showIssueTag: boolean;
   readonly open: boolean;
   readonly onToggle: () => void;
 }) {
@@ -303,7 +328,7 @@ function TurnLine({
               className="m-0 w-fit max-w-[min(100%,820px)] list-none rounded-xs border border-cf-slate-200 bg-cf-slate-50 px-2.5 py-0.5 text-left"
             >
               {facts.map((fact, index) => (
-                <FactLine key={index} fact={fact} />
+                <FactLine key={index} fact={fact} showIssueTag={showIssueTag} />
               ))}
             </ul>
           </div>
@@ -321,17 +346,25 @@ function TurnLine({
   );
 }
 
-function FactLine({ fact }: { readonly fact: TurnFact }) {
+function FactLine({
+  fact,
+  showIssueTag,
+}: {
+  readonly fact: TurnFact;
+  readonly showIssueTag: boolean;
+}) {
   const { t } = useTranslation();
   const issue = style(fact.issue);
   // The "Conversation" source is not shown under an answer: it is implied (user, 2026-10-16).
   const sources = fact.sources.filter((source) => source.kind !== 'conversation');
   return (
     <li className="flex flex-wrap items-center gap-x-2 gap-y-1 border-b border-dashed border-cf-slate-200 py-1 text-xs leading-[1.35] text-cf-slate-700 last:border-b-0">
-      <span className="inline-flex items-center gap-[5px] text-[11px] leading-[1.6] font-bold whitespace-nowrap text-cf-slate-600">
-        <i aria-hidden="true" className={cn('size-[7px] rounded-full', issue.dot)} />
-        {isIssueArea(fact.issue) ? t(`claimFile.issues.${fact.issue}`) : fact.issue}
-      </span>
+      {showIssueTag && (
+        <span className="inline-flex items-center gap-[5px] text-[11px] leading-[1.6] font-bold whitespace-nowrap text-cf-slate-600">
+          <i aria-hidden="true" className={cn('size-[7px] rounded-full', issue.dot)} />
+          {isIssueArea(fact.issue) ? t(`claimFile.issues.${fact.issue}`) : fact.issue}
+        </span>
+      )}
       <b className="font-bold text-cf-slate-900 after:content-[':']">{fact.label}</b>
       <span
         className={cn('font-medium text-cf-slate-600', fact.gap && 'font-semibold text-cf-red-700')}

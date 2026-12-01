@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api, type AppError, type ResolveFlagInput } from '@/api';
 import { queryKeys } from '@/constants/queryKeys';
-import type { Flag } from '@/types/models';
+import type { Flag, Note } from '@/types/models';
 
 /** The claim file. Refetched on window focus (docs/04 §7.1). */
 export function useClaimFile(claimId: string) {
@@ -85,5 +85,44 @@ export function useClaimDocuments(claimId: string) {
   return useQuery({
     queryKey: queryKeys.claimDocuments(claimId),
     queryFn: () => api.claims.listDocuments(claimId),
+  });
+}
+
+/** The claim's notes, newest first. */
+export function useClaimNotes(claimId: string) {
+  return useQuery({
+    queryKey: queryKeys.claimNotes(claimId),
+    queryFn: () => api.claims.listNotes(claimId),
+  });
+}
+
+/**
+ * Save a note (DI-FR-EL-12): shown at once at the top, undone if the server refuses, then
+ * the list is refreshed (docs/04 §7.1 — optimistic with rollback).
+ */
+export function useAddNote(
+  claimId: string,
+  { onFailed }: { readonly onFailed: (error: AppError) => void },
+) {
+  const queryClient = useQueryClient();
+  const key = queryKeys.claimNotes(claimId);
+  return useMutation<
+    Note,
+    AppError,
+    { readonly tag: string; readonly text: string; readonly optimistic: Note },
+    { previous: Note[] | undefined }
+  >({
+    mutationFn: ({ tag, text }) => api.claims.addNote(claimId, { tag, text }),
+    onMutate: async ({ optimistic }) => {
+      await queryClient.cancelQueries({ queryKey: key });
+      const previous = queryClient.getQueryData<Note[]>(key);
+      queryClient.setQueryData<Note[]>(key, (notes) => [optimistic, ...(notes ?? [])]);
+      return { previous };
+    },
+    onError: (error, _variables, context) => {
+      queryClient.setQueryData(key, context?.previous);
+      onFailed(error);
+    },
+    onSettled: () => queryClient.invalidateQueries({ queryKey: key }),
   });
 }

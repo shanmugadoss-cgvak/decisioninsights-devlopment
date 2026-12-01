@@ -24,6 +24,23 @@ export const RQ_STATUSES = [
 export type RqStatusDto = (typeof RQ_STATUSES)[number];
 
 export const ISSUE_DECISIONS = ['pending', 'allowed', 'denied', 'cleared'] as const;
+export const RECOMMENDATIONS = ['allow', 'deny', 'no_issue', 'insufficient_basis'] as const;
+
+/** Notes (docs/07 §1 Note) — PROVISIONAL. Issue and general notes are at most 500 characters. */
+export const NOTE_MAX = 500;
+export const NoteSchema = z.object({
+  id: z.string(),
+  tag: z.string(),
+  text: z.string(),
+  author: z.object({ name: z.string(), initials: z.string() }),
+  created_at: z.string(),
+});
+export const NoteListSchema = z.array(NoteSchema);
+export type NoteDto = z.infer<typeof NoteSchema>;
+export const CreateNoteRequestSchema = z.strictObject({
+  tag: z.string().min(1),
+  text: z.string().trim().min(1).max(NOTE_MAX),
+});
 
 const Quality = z.object({ score: z.number().int().min(1).max(5), label: z.string() });
 const Count = z.object({ got: z.number().int().nonnegative(), of: z.number().int().nonnegative() });
@@ -59,8 +76,37 @@ export const ClaimFileSchema = z.object({
       }),
     ),
   }),
+  // PROVISIONAL (docs/07 §1 Issue). The facts table and the per-issue conclusion are
+  // PLACEHOLDER where docs/07 has no field yet (G6).
   issues: z.array(
-    z.object({ area: z.string(), label: z.string(), decision: z.enum(ISSUE_DECISIONS) }),
+    z.object({
+      area: z.string(),
+      label: z.string(),
+      short_label: z.string(),
+      decision: z.enum(ISSUE_DECISIONS),
+      claimant_answer: z.boolean().nullable(),
+      ai_finding: z.boolean().nullable(),
+      subtype: z.object({ code: z.number().int(), label: z.string() }).nullable(),
+      recommendation: z.enum(RECOMMENDATIONS),
+      confidence: z.number().min(0).max(100).nullable(),
+      facts: z.array(
+        z.object({
+          question: z.string(),
+          answer: z.string().nullable(),
+          status: z.string(),
+          evidence: z.string().nullable(),
+          confidence: z.number().min(0).max(100).nullable(),
+        }),
+      ),
+      conclusion: z.object({
+        headline: z.string(),
+        text: z.string(),
+        reason: z.string(),
+        key_findings: z.array(z.object({ title: z.string(), detail: z.string() })),
+      }),
+      conversation_turn_ids: z.array(z.string()),
+      document_ids: z.array(z.string()),
+    }),
   ),
   // PROVISIONAL (docs/07 §1 ClaimFile.conclusion; G6): headline = "Overall Conclusion",
   // paragraphs = "Review Claim Summary".

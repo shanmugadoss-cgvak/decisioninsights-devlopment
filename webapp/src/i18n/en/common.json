@@ -348,6 +348,65 @@
     "conclusion": {
       "overall": "Overall Conclusion",
       "summary": "Review Claim Summary"
+    },
+    "eligibility": {
+      "title": "Eligibility Recommendation",
+      "subtitle": "Review per-issue evidence before determination",
+      "claimantAnswer": "Claimant Answer",
+      "yes": "Yes",
+      "no": "No",
+      "claimantTitle": "Claimant answer: {{answer}}",
+      "aiRecommendation": "AI Recommendation",
+      "aiShort": "AI",
+      "allow": "Allow",
+      "deny": "Deny",
+      "noIssue": "No issue",
+      "insufficient": "No recommendation — insufficient basis",
+      "detailsSubtype": "AI recommendation: {{decision}} · Sub type: {{subtype}} · AI confidence: {{confidence}}",
+      "detailsNoIssue": "AI recommendation: No issue found · AI confidence: {{confidence}}",
+      "detailsInsufficient": "AI recommendation: No recommendation — insufficient basis · AI confidence: {{confidence}}",
+      "showMore": "Show More",
+      "showLess": "Show Less",
+      "tabsLabel": "{{issue}} details",
+      "tabs": {
+        "facts": "Facts",
+        "conversation": "Conversation",
+        "documents": "Documents",
+        "analysis": "Analysis",
+        "conclusion": "Conclusion",
+        "notes": "Notes"
+      },
+      "closeNotes": "Close notes and return to Facts",
+      "closeNotesTitle": "Close notes",
+      "facts": {
+        "label": "{{issue}} facts",
+        "question": "ClaimInsights question",
+        "answer": "Claimant Answer",
+        "remark": "Remark",
+        "evidence": "Evidence",
+        "confidence": "Confidence",
+        "missing": "-"
+      },
+      "conclusion": {
+        "subtype": "Subtype",
+        "summary": "Summary",
+        "reason": "Reason",
+        "keyFindings": "Key Findings"
+      },
+      "notes": {
+        "label": "Note for {{issue}}",
+        "placeholder": "Add a note for {{issue}}...",
+        "save": "Save Note",
+        "listLabel": "Notes for {{issue}}",
+        "emptyTitle": "No notes for this issue",
+        "empty": {
+          "ABLE": "Notes added per issue will appear here. Use Adjudicator Decision to add global notes.",
+          "AVAILABLE": "Availability notes will appear here.",
+          "REFUSAL": "Refusal-related notes will appear here.",
+          "other": "Notes added per issue will appear here."
+        },
+        "failed": "We couldn't save this note. Please try again."
+      }
     }
   },
   "errors": {

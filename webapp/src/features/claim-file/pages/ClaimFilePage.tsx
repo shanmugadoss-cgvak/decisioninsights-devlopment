@@ -5,16 +5,23 @@ import { useAuth } from '@/app/auth/AuthContext';
 import { ErrorState } from '@/components/feedback/ErrorState';
 import { Toast, type ToastMessage } from '@/components/feedback/Toast';
 import { AppShell } from '@/components/layout/AppShell';
+import type { Turn } from '@/types/models';
 import { cn } from '@/utils/cn';
 import { initialsOf } from '@/utils/format';
 import {
+  useAddNote,
   useClaimDocuments,
   useClaimFile,
   useClaimFlags,
+  useClaimNotes,
   useConversation,
   useReflectionSummary,
   useResolveFlag,
 } from '../hooks/useClaim';
+import { EligibilitySection } from '../eligibility/EligibilitySection';
+import { issueDocuments, issueTurns } from '../eligibility/issueRules';
+import { FactsTable, IssueConclusion, IssueNotes } from '../eligibility/IssuePanels';
+import { LaterStepText } from '../LaterStepNote';
 import { ClaimTopBar } from '../layout/ClaimTopBar';
 import { NoticeCentre } from '../layout/NoticeCentre';
 import { AttentionRequiredCard } from '../overview/AttentionRequiredCard';
@@ -27,8 +34,8 @@ import { OverviewSection } from '../overview/OverviewSection';
 /**
  * Claim file — `/claims/:claimId` (docs/03 §5–§6; prototype claim-file-process-new.html).
  * Built section by section: M5 has the page layout, the top bar with the notice centre and
- * the Overview (summary and tabs). The right rail (M8), Eligibility Recommendation (M6) and Decision
- * (M10) are added in their steps.
+ * the Overview (summary and tabs); M6 adds Eligibility Recommendation. The Analysis tab (M7),
+ * the right rail (M8) and Decision (M10) are added in their steps.
  */
 export function ClaimFilePage() {
   const { t } = useTranslation();
@@ -38,11 +45,22 @@ export function ClaimFilePage() {
   const reflection = useReflectionSummary(claimId);
   const flags = useClaimFlags(claimId);
   const documents = useClaimDocuments(claimId);
+  const notes = useClaimNotes(claimId);
   const [toast, setToast] = useState<ToastMessage | null>(null);
   const resolve = useResolveFlag(claimId, {
     onFailed: () => {
       setToast((previous) => ({
         text: t('claimFile.attention.failed'),
+        tone: 'error',
+        id: (previous?.id ?? 0) + 1,
+      }));
+    },
+  });
+
+  const addNote = useAddNote(claimId, {
+    onFailed: () => {
+      setToast((previous) => ({
+        text: t('claimFile.eligibility.notes.failed'),
         tone: 'error',
         id: (previous?.id ?? 0) + 1,
       }));
@@ -121,6 +139,58 @@ export function ClaimFilePage() {
                       </div>
                     }
                   />
+                  <EligibilitySection
+                    issues={claim.data?.issues}
+                    renderPanel={(issue, tab) => {
+                      switch (tab) {
+                        case 'facts':
+                          return <FactsTable issue={issue} />;
+                        case 'conversation':
+                          return (
+                            <ConversationPanel
+                              claimId={claimId}
+                              claimantName={claim.data?.claimantName ?? ''}
+                              filter={(turns) => issueTurns(turns, issue)}
+                            />
+                          );
+                        case 'documents':
+                          return (
+                            <DocumentsTab
+                              documents={
+                                documents.data ? issueDocuments(documents.data, issue) : undefined
+                              }
+                              error={documents.error}
+                              onRetry={() => void documents.refetch()}
+                            />
+                          );
+                        case 'analysis':
+                          return <LaterStepText milestone="M7" />;
+                        case 'conclusion':
+                          return <IssueConclusion issue={issue} />;
+                        case 'notes':
+                          return (
+                            <IssueNotes
+                              issue={issue}
+                              notes={notes.data}
+                              onSave={(text) => {
+                                addNote.mutate({
+                                  tag: issue.area,
+                                  text,
+                                  optimistic: {
+                                    id: `pending-${String(Date.now())}`,
+                                    tag: issue.area,
+                                    text,
+                                    authorName: user?.name ?? '',
+                                    authorInitials: user?.initials ?? '',
+                                    createdAt: new Date().toISOString(),
+                                  },
+                                });
+                              }}
+                            />
+                          );
+                      }
+                    }}
+                  />
                 </div>
                 {/* Right rail: Relevant Timeline, Document List, Reflection Questions, Notes (M8). */}
                 <div aria-hidden="true" />
@@ -138,17 +208,21 @@ export function ClaimFilePage() {
 function ConversationPanel({
   claimId,
   claimantName,
+  filter,
 }: {
   readonly claimId: string;
   readonly claimantName: string;
+  /** One issue's answers inside Eligibility Recommendation (DI-FR-EL-09). */
+  readonly filter?: (turns: Turn[]) => Turn[];
 }) {
   const conversation = useConversation(claimId, true);
   return (
     <ConversationTab
-      turns={conversation.data}
+      turns={conversation.data && filter ? filter(conversation.data) : conversation.data}
       error={conversation.error}
       onRetry={() => void conversation.refetch()}
       claimantName={claimantName}
+      variant={filter ? 'issue' : 'overview'}
     />
   );
 }

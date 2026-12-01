@@ -388,3 +388,241 @@ describe('Overview tabs (DI-FR-OV-11 … 14)', () => {
     expect(summary.parentElement?.querySelectorAll('p')).toHaveLength(2);
   });
 });
+
+const issueCard = (name: string) => screen.getByRole('article', { name });
+/** Opens one issue with Show More and returns its card. */
+async function openIssue(user: ReturnType<typeof userEvent.setup>, name: string) {
+  const card = issueCard(name);
+  await user.click(within(card).getByRole('button', { name: /Show More$/ }));
+  return card;
+}
+const panelOf = (card: HTMLElement) => within(card).getByRole('tabpanel');
+
+describe('Eligibility Recommendation — rows (DI-FR-EL-01 … 06)', () => {
+  it('lists the three issues closed, with the claimant answer and the AI recommendation', async () => {
+    await openClaim();
+    const section = screen.getByRole('region', { name: 'Eligibility Recommendation' });
+    expect(section).toHaveTextContent('Review per-issue evidence before determination');
+    const cards = within(section).getAllByRole('article');
+    expect(cards.map((card) => card.getAttribute('aria-label'))).toEqual([
+      'Able To Work',
+      'Available For Work',
+      'Work Refusal',
+    ]);
+    const rows = cards.map((card) => within(card).getAllByRole('button')[0]);
+    expect(rows.map((row) => row?.textContent)).toEqual([
+      'AbleClaimant AnswerYesAI RecommendationAIDenyIllness or Injury98%Show More',
+      'AvailableClaimant AnswerYesAI RecommendationAINo issue94%Show More',
+      'Work RefusalClaimant AnswerNoAI RecommendationAINo issue88%Show More',
+    ]);
+    expect(rows.every((row) => row?.getAttribute('aria-expanded') === 'false')).toBe(true);
+    expect(rows[0]).toHaveAccessibleDescription(
+      'Able To Work. Claimant answer: Yes. AI recommendation: Deny · Sub type: Illness or Injury · AI confidence: 98%',
+    );
+    expect(rows[2]).toHaveAccessibleDescription(
+      'Work Refusal. Claimant answer: No. AI recommendation: No issue found · AI confidence: 88%',
+    );
+    // Work Refusal "No" is red (the prototype's green is a sample-data defect).
+    const refusal = cards[2];
+    if (!refusal) throw new Error('Work Refusal missing.');
+    expect(within(refusal).getByText('No')).toHaveClass('text-cf-red-800');
+    expect(within(section).queryByRole('tablist')).not.toBeInTheDocument();
+    await expectNoAxeViolations(section);
+  });
+
+  it('shows the AI details on hover and hides them with Esc', async () => {
+    const { user } = await openClaim();
+    const details = 'AI recommendation: Deny · Sub type: Illness or Injury · AI confidence: 98%';
+    await user.hover(within(issueCard('Able To Work')).getByText('Illness or Injury'));
+    expect(await screen.findByText(details)).toBeInTheDocument();
+    await user.keyboard('{Escape}');
+    await waitFor(() => {
+      expect(screen.queryByText(details)).not.toBeInTheDocument();
+    });
+    await user.hover(within(issueCard('Able To Work')).getByText('Able'));
+    expect(
+      await screen.findByText('Able To Work', {
+        selector: '[data-radix-popper-content-wrapper] *',
+      }),
+    ).toBeInTheDocument();
+  });
+
+  it('opens and closes an issue with Show More / Show Less', async () => {
+    const { user } = await openClaim();
+    const card = await openIssue(user, 'Able To Work');
+    const row = within(card).getByRole('button', { name: /Show Less$/ });
+    expect(row).toHaveAttribute('aria-expanded', 'true');
+    expect(within(card).getByRole('tablist', { name: 'Able To Work details' })).toBeInTheDocument();
+    expect(within(card).getByRole('tab', { name: 'Facts' })).toHaveAttribute(
+      'aria-selected',
+      'true',
+    );
+    await user.click(row);
+    expect(row).toHaveAttribute('aria-expanded', 'false');
+    expect(within(card).queryByRole('tablist')).not.toBeInTheDocument();
+  });
+});
+
+describe('Eligibility Recommendation — issue tabs (DI-FR-EL-07 … 12)', () => {
+  it('moves between tabs with the arrow keys and remembers the tab per issue', async () => {
+    const { user } = await openClaim();
+    const card = await openIssue(user, 'Able To Work');
+    const facts = within(card).getByRole('tab', { name: 'Facts' });
+    facts.focus();
+    await user.keyboard('{ArrowRight}');
+    const conversation = within(card).getByRole('tab', { name: 'Conversation' });
+    expect(conversation).toHaveAttribute('aria-selected', 'true');
+    expect(conversation).toHaveFocus();
+    await user.keyboard('{End}');
+    expect(within(card).getByRole('tab', { name: 'Notes' })).toHaveFocus();
+    await user.keyboard('{ArrowRight}');
+    expect(within(card).getByRole('tab', { name: 'Facts' })).toHaveFocus();
+    await user.keyboard('{ArrowLeft}{ArrowLeft}');
+    expect(within(card).getByRole('tab', { name: 'Conclusion' })).toHaveAttribute(
+      'aria-selected',
+      'true',
+    );
+    expect(panelOf(card)).toHaveAccessibleName('Conclusion');
+    // The panel can take focus, so the keyboard can scroll it.
+    expect(panelOf(card)).toHaveAttribute('tabindex', '0');
+    // Closing and opening the issue keeps its tab; another issue starts on Facts.
+    await user.click(within(card).getByRole('button', { name: /Show Less$/ }));
+    await user.click(within(card).getByRole('button', { name: /Show More$/ }));
+    expect(within(card).getByRole('tab', { name: 'Conclusion' })).toHaveAttribute(
+      'aria-selected',
+      'true',
+    );
+    const available = await openIssue(user, 'Available For Work');
+    expect(within(available).getByRole('tab', { name: 'Facts' })).toHaveAttribute(
+      'aria-selected',
+      'true',
+    );
+  });
+
+  it('shows the facts table with "-" for a missing value', async () => {
+    const { user } = await openClaim();
+    const card = await openIssue(user, 'Able To Work');
+    const table = within(card).getByRole('table', { name: 'Able To Work facts' });
+    expect(
+      within(table)
+        .getAllByRole('columnheader')
+        .map((cell) => cell.textContent),
+    ).toEqual(['ClaimInsights question', 'Claimant Answer', 'Remark', 'Evidence', 'Confidence']);
+    const rows = within(table).getAllByRole('row').slice(1);
+    expect(rows).toHaveLength(6);
+    const missing = rows.find((row) => row.textContent.includes('NOT_PROVIDED'));
+    if (!missing) throw new Error('No missing fact.');
+    expect(missing.querySelectorAll('td')[1]).toHaveTextContent(/^-$/);
+    expect(within(missing).getByText('50%')).toHaveClass('text-cf-red-800');
+    await expectNoAxeViolations(card);
+  });
+
+  it("shows only the issue's answers in Conversation", async () => {
+    const { user } = await openClaim();
+    const able = await openIssue(user, 'Able To Work');
+    await user.click(within(able).getByRole('tab', { name: 'Conversation' }));
+    expect(await within(able).findByText('6 facts from 4 answers')).toBeInTheDocument();
+    // No issue chips inside an issue.
+    expect(within(able).queryByRole('button', { name: /^All \d+$/ })).not.toBeInTheDocument();
+    const available = await openIssue(user, 'Available For Work');
+    await user.click(within(available).getByRole('tab', { name: 'Conversation' }));
+    expect(await within(available).findByText('3 facts from 3 answers')).toBeInTheDocument();
+  });
+
+  it("lists the issue's documents once", async () => {
+    const { user } = await openClaim();
+    const card = await openIssue(user, 'Able To Work');
+    await user.click(within(card).getByRole('tab', { name: 'Documents' }));
+    const list = await within(card).findByRole('list', { name: 'Documents' });
+    const names = within(list)
+      .getAllByRole('listitem')
+      .map((item) => item.textContent);
+    expect(names).toHaveLength(2);
+    expect(names[0]).toMatch(/^Hospital Discharge Summary\.pdf/);
+    expect(names[1]).toMatch(/^Doctor's Note\.pdf/);
+  });
+
+  it('shows the later-step note in Analysis', async () => {
+    const { user } = await openClaim();
+    const card = await openIssue(user, 'Able To Work');
+    await user.click(within(card).getByRole('tab', { name: 'Analysis' }));
+    expect(panelOf(card)).toHaveTextContent('This part is built in a later step (milestone M7).');
+  });
+
+  it('shows the conclusion, with the sub type only when there is one', async () => {
+    const { user } = await openClaim();
+    const able = await openIssue(user, 'Able To Work');
+    await user.click(within(able).getByRole('tab', { name: 'Conclusion' }));
+    const panel = panelOf(able);
+    expect(panel).toHaveTextContent(/^SubtypeIllness or InjurySummaryNo disqualifying condition/);
+    expect(within(panel).getByRole('heading', { name: 'Reason' })).toBeInTheDocument();
+    const findings = within(panel).getAllByRole('listitem');
+    expect(findings).toHaveLength(4);
+    expect(findings[0]).toHaveTextContent(
+      'Hospitalized for 2 days (08/03–08/04) — confirmed via Hospital Discharge Summary',
+    );
+    const available = await openIssue(user, 'Available For Work');
+    await user.click(within(available).getByRole('tab', { name: 'Conclusion' }));
+    expect(panelOf(available)).toHaveTextContent(/^SummaryAvailability requirement met/);
+  });
+
+  it('saves a note for the issue, newest first; ✕ returns to Facts', async () => {
+    const { user } = await openClaim();
+    const card = await openIssue(user, 'Able To Work');
+    await user.click(within(card).getByRole('tab', { name: 'Notes' }));
+    const panel = panelOf(card);
+    expect(panel).toHaveTextContent(
+      'No notes for this issueNotes added per issue will appear here. Use Adjudicator Decision to add global notes.',
+    );
+    const input = within(panel).getByRole('textbox', { name: 'Note for Able To Work' });
+    expect(input).toHaveAttribute('placeholder', 'Add a note for Able To Work...');
+    expect(input).toHaveAttribute('maxlength', '500');
+    // An empty note isn't sent.
+    await user.type(input, '   ');
+    await user.click(within(panel).getByRole('button', { name: 'Save Note' }));
+    expect(input).toHaveFocus();
+    expect(within(panel).queryByRole('list')).not.toBeInTheDocument();
+
+    await user.clear(input);
+    await user.type(input, 'Checked the discharge date');
+    await user.click(within(panel).getByRole('button', { name: 'Save Note' }));
+    await user.type(input, 'Asked for the clearance letter');
+    await user.click(within(panel).getByRole('button', { name: 'Save Note' }));
+    const list = await within(panel).findByRole('list', { name: 'Notes for Able To Work' });
+    await waitFor(() => {
+      expect(
+        within(list)
+          .getAllByRole('listitem')
+          .map((item) => item.lastChild?.textContent),
+      ).toEqual(['Asked for the clearance letter', 'Checked the discharge date']);
+    });
+    expect(input).toHaveValue('');
+    expect(list).toHaveTextContent(adjudicator.user.name);
+    await expectNoAxeViolations(card);
+
+    // Notes belong to their issue.
+    const available = await openIssue(user, 'Available For Work');
+    await user.click(within(available).getByRole('tab', { name: 'Notes' }));
+    expect(panelOf(available)).toHaveTextContent('Availability notes will appear here.');
+
+    await user.click(within(card).getByRole('button', { name: 'Close notes and return to Facts' }));
+    const facts = within(card).getByRole('tab', { name: 'Facts' });
+    expect(facts).toHaveAttribute('aria-selected', 'true');
+    expect(facts).toHaveFocus();
+  });
+
+  it('takes the note back and says so when it cannot be saved', async () => {
+    const { user } = await openClaim({ scenario: 'note-save-fails' });
+    const card = await openIssue(user, 'Work Refusal');
+    await user.click(within(card).getByRole('tab', { name: 'Notes' }));
+    const panel = panelOf(card);
+    await user.type(within(panel).getByRole('textbox'), 'Employer called back');
+    await user.click(within(panel).getByRole('button', { name: 'Save Note' }));
+    expect(
+      await screen.findByText("We couldn't save this note. Please try again."),
+    ).toBeInTheDocument();
+    await waitFor(() => {
+      expect(panel).toHaveTextContent('Refusal-related notes will appear here.');
+    });
+  });
+});

@@ -7,16 +7,20 @@ import {
   ClaimDocumentListSchema,
   ClaimFileSchema,
   ConversationSchema,
+  CreateNoteRequestSchema,
+  NoteListSchema,
+  NoteSchema,
   FlagListSchema,
   FlagSchema,
   ReflectionSummarySchema,
   ResolveFlagRequestSchema,
 } from '@/types/api/claims';
-import type { ClaimDocument, ClaimFile, Flag, ReflectionSummary, Turn } from '@/types/models';
+import type { ClaimDocument, ClaimFile, Flag, Note, ReflectionSummary, Turn } from '@/types/models';
 import {
   toClaimDocument,
   toClaimFile,
   toFlag,
+  toNote,
   toReflectionSummary,
   toTurn,
 } from './mappers/claims';
@@ -36,6 +40,14 @@ export interface ClaimsService {
   /** PLACEHOLDER shape (G5). */
   getConversation(claimId: string): Promise<Turn[]>;
   listDocuments(claimId: string): Promise<ClaimDocument[]>;
+  /** Newest first. */
+  listNotes(claimId: string): Promise<Note[]>;
+  addNote(claimId: string, input: { readonly tag: string; readonly text: string }): Promise<Note>;
+}
+
+/** The request body for a new note (trimmed, 1–500 characters). */
+export function toNoteBody(input: { readonly tag: string; readonly text: string }) {
+  return buildRequest(CreateNoteRequestSchema, { tag: input.tag, text: input.text.trim() });
 }
 
 /** The request body for a resolve: the note only when resolving and not blank. */
@@ -76,6 +88,14 @@ export function createRealClaimsService(http: AxiosInstance): ClaimsService {
     async listDocuments(claimId) {
       const response = await http.get(`${claim(claimId)}/documents`);
       return parseResponse(ClaimDocumentListSchema, response.data).map(toClaimDocument);
+    },
+    async listNotes(claimId) {
+      const response = await http.get(`${claim(claimId)}/notes`);
+      return parseResponse(NoteListSchema, response.data).map(toNote);
+    },
+    async addNote(claimId, input) {
+      const response = await http.post(`${claim(claimId)}/notes`, toNoteBody(input));
+      return toNote(parseResponse(NoteSchema, response.data));
     },
   };
 }

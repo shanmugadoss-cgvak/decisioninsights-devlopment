@@ -2,7 +2,7 @@ import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Locator, type Page } from '@playwright/test';
 
 /**
- * Claim file, step 5a (M5): page layout, top bar, notice centre and Overview summary —
+ * Claim file (M5, M6): page layout, top bar, notice centre, Overview and Eligibility —
  * journey, CSP, accessibility, storage and layout parity with the prototype
  * (docs/09 §4, §6, §12; DI-FR-SH-02 … 08, DI-FR-OV-01 … 10). Runs on the mock layer.
  */
@@ -160,29 +160,29 @@ test.describe('layout parity with the prototype claim file (DI-UI-01)', () => {
   });
 });
 
-test.describe('Overview tabs (M5b)', () => {
-  // Known prototype colours, reported to the project owner (docs/03 §17.3); #059669 is the
-  // Available For Work chip text.
-  const known = ['#748197', '#94a3b8', '#d97706', '#059669'];
-  async function axeIssues(page: Page) {
-    const results = await new AxeBuilder({ page })
-      .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
-      // Answers dimmed by an issue chip are faded on purpose (DI-FR-OV-12; finding, docs/03 §17.3).
-      .exclude('[data-dimmed]')
-      .analyze();
-    return results.violations.flatMap((violation) =>
-      violation.nodes
-        .filter(
-          (node) =>
-            violation.id !== 'color-contrast' ||
-            !node.any.some((item) =>
-              known.some((colour) => item.message.includes(`foreground color: ${colour}`)),
-            ),
-        )
-        .map((node) => `${violation.id}: ${node.target.join(' ')}`),
-    );
-  }
+// Known prototype colours, reported to the project owner (docs/03 §17.3); #059669 is the
+// Available For Work chip text.
+const knownColours = ['#748197', '#94a3b8', '#d97706', '#059669'];
+async function axeIssues(page: Page) {
+  const results = await new AxeBuilder({ page })
+    .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
+    // Answers dimmed by an issue chip are faded on purpose (DI-FR-OV-12; finding, docs/03 §17.3).
+    .exclude('[data-dimmed]')
+    .analyze();
+  return results.violations.flatMap((violation) =>
+    violation.nodes
+      .filter(
+        (node) =>
+          violation.id !== 'color-contrast' ||
+          !node.any.some((item) =>
+            knownColours.some((colour) => item.message.includes(`foreground color: ${colour}`)),
+          ),
+      )
+      .map((node) => `${violation.id}: ${node.target.join(' ')}`),
+  );
+}
 
+test.describe('Overview tabs (M5b)', () => {
   test('each tab opens, filters and closes, with no axe violations', async ({ page }) => {
     await openClaim(page);
     await page.getByRole('tab', { name: 'Conversation' }).click();
@@ -253,6 +253,132 @@ test.describe('Overview tabs (M5b)', () => {
       'conclusion',
       panel.locator('> div').first(),
       poc.locator('[data-ov-panel="conclusion"] .decision-summary'),
+    );
+    await poc.close();
+  });
+});
+
+test.describe('Eligibility Recommendation (M6)', () => {
+  test('opens an issue, switches tabs and saves a note, with no axe violations', async ({
+    page,
+  }) => {
+    await openClaim(page);
+    const able = page.getByRole('article', { name: 'Able To Work' });
+    const row = able.getByRole('button', { name: /^Able/ });
+
+    // Keyboard focus shows the AI details; Esc hides them (WCAG 1.4.13).
+    const details = page.getByText(
+      'AI recommendation: Deny · Sub type: Illness or Injury · AI confidence: 98%',
+      { exact: true },
+    );
+    await row.focus();
+    await page.keyboard.press('Shift+Tab');
+    await page.keyboard.press('Tab');
+    await expect(row).toBeFocused();
+    await expect(details).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(details).toBeHidden();
+    expect(await axeIssues(page)).toEqual([]);
+
+    await row.click();
+    await expect(row).toHaveAttribute('aria-expanded', 'true');
+    await expect(able.getByRole('table', { name: 'Able To Work facts' })).toBeVisible();
+    expect(await axeIssues(page)).toEqual([]);
+
+    await able.getByRole('tab', { name: 'Conversation' }).click();
+    await expect(able.getByText('6 facts from 4 answers')).toBeVisible();
+    await able.getByRole('tab', { name: 'Documents' }).click();
+    await expect(able.getByRole('list', { name: 'Documents' }).getByRole('listitem')).toHaveCount(
+      2,
+    );
+    await able.getByRole('tab', { name: 'Conclusion' }).click();
+    await expect(able.getByText('No disqualifying condition identified')).toBeVisible();
+    expect(await axeIssues(page)).toEqual([]);
+
+    await able.getByRole('tab', { name: 'Notes' }).click();
+    await able.getByRole('textbox', { name: 'Note for Able To Work' }).fill('Clearance confirmed.');
+    await able.getByRole('button', { name: 'Save Note' }).click();
+    await expect(
+      able.getByRole('list', { name: 'Notes for Able To Work' }).getByRole('listitem'),
+    ).toHaveText([/Clearance confirmed\.$/]);
+    expect(await axeIssues(page)).toEqual([]);
+    await able.getByRole('button', { name: 'Close notes and return to Facts' }).click();
+    await expect(able.getByRole('tab', { name: 'Facts' })).toBeFocused();
+  });
+
+  test('the rows, tab bar, facts, conclusion and notes sit where the prototype puts them', async ({
+    page,
+    browser,
+  }, testInfo) => {
+    const poc = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+    await poc.goto(POC_CLAIM);
+    await poc.waitForLoadState('networkidle');
+    await openClaim(page);
+    await page.evaluate(() => document.fonts.ready);
+    const near = async (name: string, ours: Locator, theirs: Locator) => {
+      const [a, b] = [await ours.first().boundingBox(), await theirs.first().boundingBox()];
+      if (!a || !b) throw new Error(`${name} not visible.`);
+      for (const key of ['x', 'y', 'width', 'height'] as const) {
+        expect(Math.abs(a[key] - b[key]), `${name} ${key}`).toBeLessThanOrEqual(4);
+      }
+    };
+    const section = page.getByRole('region', { name: 'Eligibility Recommendation' });
+    const able = page.getByRole('article', { name: 'Able To Work' });
+    const pocAble = poc.locator('[data-issue="able"]');
+    await near('section', section, poc.locator('.eligibility-card'));
+    await near('able row', able, pocAble);
+    await near(
+      'available row',
+      page.getByRole('article', { name: 'Available For Work' }),
+      poc.locator('[data-issue="available"]'),
+    );
+    await near(
+      'refusal row',
+      page.getByRole('article', { name: 'Work Refusal' }),
+      poc.locator('[data-issue="refusal"]'),
+    );
+    const pills = able.locator('> button > span > span');
+    await near('claimant pill', pills.nth(0), pocAble.locator('.issue-claimant-combo'));
+    await near('AI pill', pills.nth(1), pocAble.locator('.issue-rec-combo'));
+
+    await poc.click('[data-issue="able"] .issue-heading');
+    await able.getByRole('button', { name: /^Able/ }).click();
+    await page.mouse.move(0, 0);
+    await poc.mouse.move(0, 0);
+    await near('tab bar', able.getByRole('tablist').locator('..'), pocAble.locator('.issue-tabs'));
+    await near(
+      'Notes tab',
+      able.getByRole('tab', { name: 'Notes' }),
+      pocAble.locator('[data-issue-tab="notes"]'),
+    );
+    const panel = able.getByRole('tabpanel');
+    await near('facts panel', panel, pocAble.locator('[data-issue-panel="facts"]'));
+    await near('facts row', able.getByRole('row').nth(1), pocAble.locator('.facts-table tbody tr'));
+    await testInfo.attach('react-facts', {
+      body: await page.screenshot(),
+      contentType: 'image/png',
+    });
+    await testInfo.attach('prototype-facts', {
+      body: await poc.screenshot(),
+      contentType: 'image/png',
+    });
+
+    await poc.click('[data-issue="able"] [data-issue-tab="overview"]');
+    await able.getByRole('tab', { name: 'Conclusion' }).click();
+    await near('conclusion panel', panel, pocAble.locator('[data-issue-panel="overview"]'));
+    await near(
+      'conclusion headline',
+      panel.getByText('No disqualifying condition identified'),
+      pocAble.locator('.issue-summary > strong'),
+    );
+
+    await poc.click('[data-issue="able"] [data-issue-tab="notes"]');
+    await able.getByRole('tab', { name: 'Notes' }).click();
+    await near('notes panel', panel, pocAble.locator('[data-issue-panel="notes"]'));
+    await near(
+      'note input',
+      able.getByRole('textbox'),
+      pocAble.locator('[data-issue-panel="notes"] textarea'),
     );
     await poc.close();
   });

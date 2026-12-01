@@ -10,6 +10,7 @@
 // (week ending and filed date relative to today, R9).
 import type { ClaimFileDto, FlagDto } from '@/types/api/claims';
 import type { QueueItemDto } from '@/types/api/queue';
+import { ISSUES } from './issues';
 
 export interface ReadinessSeed {
   readonly area: string;
@@ -82,11 +83,7 @@ export function claimFile(row: QueueItemDto): ClaimFileDto {
       documents_received: 6,
     },
     readiness: { overall_percent: Math.round(overall), issues },
-    issues: [
-      { area: 'ABLE', label: 'Able To Work', decision: 'pending' },
-      { area: 'AVAILABLE', label: 'Available For Work', decision: 'pending' },
-      { area: 'REFUSAL', label: 'Work Refusal', decision: 'pending' },
-    ],
+    issues: ISSUES.map((issue) => ({ ...issue })),
     // Prototype claim-file-process-new.html 236–255, word for word (its own August dates).
     conclusion: {
       headline:

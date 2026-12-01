@@ -45,6 +45,47 @@ describe('mock claims server', () => {
     await expect(claims.getConversation(PAUL)).rejects.toMatchObject({ kind: 'server' });
   });
 
+  it('serves the three issues of the prototype', async () => {
+    const claim = await service().get(PAUL);
+    expect(claim.issues.map((issue) => [issue.area, issue.shortLabel, issue.facts.length])).toEqual(
+      [
+        ['ABLE', 'Able', 6],
+        ['AVAILABLE', 'Available', 2],
+        ['REFUSAL', 'Work Refusal', 2],
+      ],
+    );
+    expect(claim.issues[0]?.facts.find((fact) => fact.answer === null)).toMatchObject({
+      status: 'NOT_PROVIDED',
+      evidence: 'N/A',
+      confidence: 50,
+    });
+    expect(claim.issues[0]?.conclusion.keyFindings).toHaveLength(4);
+  });
+
+  it('saves notes per claim, newest first, trimmed and up to 500 characters', async () => {
+    const claims = service();
+    expect(await claims.listNotes(PAUL)).toEqual([]);
+    await claims.addNote(PAUL, { tag: 'ABLE', text: '  First  ' });
+    const second = await claims.addNote(PAUL, { tag: 'AVAILABLE', text: 'Second' });
+    expect(second).toEqual({
+      id: 'note-2',
+      tag: 'AVAILABLE',
+      text: 'Second',
+      authorName: 'Sarah Johnson',
+      authorInitials: 'SJ',
+      createdAt: NOW.toISOString(),
+    });
+    expect((await claims.listNotes(PAUL)).map((note) => note.text)).toEqual(['Second', 'First']);
+    expect(await claims.listNotes(MARIA)).toEqual([]);
+    await claims.addNote(PAUL, { tag: 'ABLE', text: 'a'.repeat(500) });
+    await expect(claims.addNote(PAUL, { tag: 'ABLE', text: 'a'.repeat(501) })).rejects.toThrow();
+    await expect(claims.addNote(PAUL, { tag: 'ABLE', text: '   ' })).rejects.toThrow();
+    setMockScenario('note-save-fails');
+    await expect(claims.addNote(PAUL, { tag: 'ABLE', text: 'x' })).rejects.toMatchObject({
+      kind: 'server',
+    });
+  });
+
   it('answers 404 for an unknown claim', async () => {
     await expect(service().get('CLM-unknown')).rejects.toMatchObject({ kind: 'not_found' });
   });

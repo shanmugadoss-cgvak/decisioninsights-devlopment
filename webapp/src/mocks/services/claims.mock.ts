@@ -4,15 +4,16 @@
  * Flag resolutions are kept in memory for the session; a second resolve answers 409.
  */
 import type { ClaimsService } from '@/api/claims';
-import { toResolveBody } from '@/api/claims';
+import { toNoteBody, toResolveBody } from '@/api/claims';
 import {
   toClaimDocument,
   toClaimFile,
   toFlag,
+  toNote,
   toReflectionSummary,
   toTurn,
 } from '@/api/mappers/claims';
-import type { FlagDto, ReflectionSummaryDto } from '@/types/api/claims';
+import type { FlagDto, NoteDto, ReflectionSummaryDto } from '@/types/api/claims';
 import { demoAccounts } from '../fixtures/provisional/auth';
 import { conversation } from '../fixtures/placeholder/conversation';
 import { claimFile, claimFlags } from '../fixtures/provisional/claim-file';
@@ -31,6 +32,8 @@ export function createMockClaimsService(options: MockClaimsOptions): ClaimsServi
   // Created at the first call, so "today" matches the Dashboard's mock claims.
   let rows: ReturnType<typeof queueClaims> | null = null;
   const flagsByClaim = new Map<string, FlagDto[]>();
+  const notesByClaim = new Map<string, NoteDto[]>();
+  let noteCount = 0;
 
   function row(claimId: string) {
     rows ??= queueClaims(options.now(), options.timeZone);
@@ -125,6 +128,33 @@ export function createMockClaimsService(options: MockClaimsOptions): ClaimsServi
         failIfScenario();
         if (getMockScenario() === 'conversation-error') throw mockHttpError(500);
         return conversation(row(claimId).filed_at, options.timeZone).map(toTurn);
+      }),
+    listNotes: (claimId) =>
+      simulate(options, () => {
+        failIfScenario();
+        row(claimId);
+        return (notesByClaim.get(claimId) ?? []).map(toNote);
+      }),
+    addNote: (claimId, input) =>
+      simulate(options, () => {
+        if (getMockScenario() === 'note-save-fails') throw mockHttpError(500);
+        row(claimId);
+        const body = toNoteBody(input);
+        const adjudicator = demoAccounts.find((account) => account.kind === 'adjudicator');
+        noteCount += 1;
+        const note: NoteDto = {
+          id: `note-${String(noteCount)}`,
+          tag: body.tag,
+          text: body.text,
+          author: {
+            name: adjudicator?.user.name ?? 'Adjudicator',
+            initials: adjudicator?.user.initials ?? 'AD',
+          },
+          created_at: options.now().toISOString(),
+        };
+        // Newest first, as the API returns them.
+        notesByClaim.set(claimId, [note, ...(notesByClaim.get(claimId) ?? [])]);
+        return toNote(note);
       }),
     listDocuments: (claimId) =>
       simulate(options, () => {

@@ -17,6 +17,7 @@ export const MOCK_SCENARIOS = {
     'Claim file: the claim, reflection and flags fail with 500 (error panels with Retry).',
   'flag-resolve-fails': 'Claim file: resolving a flag fails with 500; it is undone with a message.',
   'conversation-error': 'Claim file: the Conversation tab fails with 500 (error panel with Retry).',
+  'note-save-fails': 'Claim file: saving a note fails with 500; it is undone with a message.',
   'reflection-sent': 'Claim file: questions sent, awaiting the claimant (locked).',
   'reflection-received':
     'Claim file: the claimant replied (unlocked; the notice shows the reply time).',

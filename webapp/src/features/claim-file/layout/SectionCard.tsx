@@ -9,6 +9,8 @@ export interface SectionCardProps {
   readonly icon: LucideIcon;
   /** Gradient of the icon box (each section has its own in the prototype). */
   readonly iconBackground: string;
+  /** Overrides the icon box shadow (each section has its own glow). */
+  readonly iconClassName?: string;
   readonly title: string;
   readonly subtitle: string;
   /** Buttons between the title and Collapse (e.g. the Overview tabs). */
@@ -29,6 +31,7 @@ export function SectionCard({
   id,
   icon: Icon,
   iconBackground,
+  iconClassName,
   title,
   subtitle,
   actions,
@@ -59,7 +62,10 @@ export function SectionCard({
         <div className="flex min-w-0 flex-[1_1_190px] items-center gap-2.5">
           <span
             aria-hidden="true"
-            className="grid size-[34px] flex-none place-items-center rounded-sm border border-[var(--pv-cf-icon-border)] text-text-inverse shadow-[var(--pv-cf-icon-shadow)] [&_svg]:size-4"
+            className={cn(
+              'grid size-[34px] flex-none place-items-center rounded-sm border border-[var(--pv-cf-icon-border)] text-text-inverse shadow-[var(--pv-cf-icon-shadow)] [&_svg]:size-4',
+              iconClassName,
+            )}
             style={{ backgroundImage: iconBackground }}
           >
             <Icon />

@@ -1,0 +1,88 @@
+import * as RadixPopover from '@radix-ui/react-popover';
+import { useEffect, useRef, useState, type ReactElement } from 'react';
+
+/** How long the tip stays after the pointer leaves, so it can move onto the tip. */
+const CLOSE_DELAY_MS = 150;
+
+/**
+ * A short visual tooltip anchored to its child: shown on hover (and while the pointer is on
+ * the tip itself) or while `forceOpen` (e.g. the row has keyboard focus); Esc closes it
+ * (WCAG 1.4.13). The same text must be available to screen readers in the page itself
+ * (e.g. aria-describedby), so the tip is hidden from assistive technology.
+ */
+export function HoverTip({
+  text,
+  forceOpen = false,
+  children,
+}: {
+  readonly text: string;
+  readonly forceOpen?: boolean;
+  readonly children: ReactElement;
+}) {
+  const [hovered, setHovered] = useState(false);
+  const [dismissed, setDismissed] = useState(false);
+  const timer = useRef<number | null>(null);
+  const open = (hovered || forceOpen) && !dismissed;
+
+  const cancel = () => {
+    if (timer.current !== null) window.clearTimeout(timer.current);
+    timer.current = null;
+  };
+  const show = () => {
+    cancel();
+    setDismissed(false);
+    setHovered(true);
+  };
+  const hideSoon = () => {
+    cancel();
+    timer.current = window.setTimeout(() => {
+      setHovered(false);
+    }, CLOSE_DELAY_MS);
+  };
+
+  useEffect(() => cancel, []);
+  useEffect(() => {
+    if (!open) return undefined;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setDismissed(true);
+    };
+    document.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.removeEventListener('keydown', onKeyDown);
+    };
+  }, [open]);
+  // A new focus after Esc shows the tip again (adjusting state while rendering).
+  const [previousForce, setPreviousForce] = useState(forceOpen);
+  if (previousForce !== forceOpen) {
+    setPreviousForce(forceOpen);
+    if (!forceOpen) setDismissed(false);
+  }
+
+  return (
+    <RadixPopover.Root open={open}>
+      <RadixPopover.Anchor asChild onMouseEnter={show} onMouseLeave={hideSoon}>
+        {children}
+      </RadixPopover.Anchor>
+      <RadixPopover.Portal>
+        <RadixPopover.Content
+          aria-hidden="true"
+          side="top"
+          align="start"
+          sideOffset={6}
+          collisionPadding={8}
+          onMouseEnter={show}
+          onMouseLeave={hideSoon}
+          onOpenAutoFocus={(event) => {
+            event.preventDefault();
+          }}
+          onCloseAutoFocus={(event) => {
+            event.preventDefault();
+          }}
+          className="z-[1200] max-w-[min(420px,calc(100vw-16px))] animate-pop-in rounded-sm bg-navy-900 px-3 py-2 text-xs leading-[1.45] font-medium text-text-inverse shadow-lg"
+        >
+          {text}
+        </RadixPopover.Content>
+      </RadixPopover.Portal>
+    </RadixPopover.Root>
+  );
+}

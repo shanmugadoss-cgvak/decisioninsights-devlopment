@@ -5,7 +5,7 @@ import { conversation } from '@/mocks/fixtures/placeholder/conversation';
 import { claimFile, claimFlags } from '@/mocks/fixtures/provisional/claim-file';
 import { claimDocuments } from '@/mocks/fixtures/provisional/documents';
 import { queueClaims } from '@/mocks/fixtures/provisional/queue';
-import { createRealClaimsService, toResolveBody } from './claims';
+import { createRealClaimsService, toNoteBody, toResolveBody } from './claims';
 import { createHttpClient } from './client';
 
 const ORIGIN = 'https://api.test.example';
@@ -45,6 +45,20 @@ describe('real claims service (PROVISIONAL / PLACEHOLDER contract, docs/06 §4.3
       readiness: { overallPercent: 76 },
     });
     expect(claim.readiness.issues.map((issue) => issue.percent)).toEqual([79, 67, 81]);
+    expect(claim.issues[0]).toMatchObject({
+      area: 'ABLE',
+      label: 'Able To Work',
+      shortLabel: 'Able',
+      claimantAnswer: true,
+      aiFinding: false,
+      subtype: { label: 'Illness or Injury' },
+      recommendation: 'deny',
+      confidence: 98,
+      conclusion: { headline: 'No disqualifying condition identified' },
+    });
+    expect(claim.issues[0]?.conclusion.keyFindings[0]?.title).toBe(
+      'Hospitalized for 2 days (08/03–08/04)',
+    );
   });
 
   it('reads the reflection summary and the flags', async () => {
@@ -107,6 +121,46 @@ describe('real claims service (PROVISIONAL / PLACEHOLDER contract, docs/06 §4.3
     const documents = await claims().listDocuments('c1');
     expect(documents.map((document) => document.fileName)).toContain('Employer Response.pdf');
     expect(documents.find((document) => document.kind === 'transcript')?.sizeBytes).toBeNull();
+  });
+
+  it('reads the notes and posts a new note with only tag and text', async () => {
+    let body: unknown = null;
+    const dto = {
+      id: 'n1',
+      tag: 'ABLE',
+      text: 'Checked the discharge date',
+      author: { name: 'Sarah Johnson', initials: 'SJ' },
+      created_at: '2026-09-04T15:00:00Z',
+    };
+    server.use(
+      http.get(`${BASE}/claims/:id/notes`, () => HttpResponse.json([dto])),
+      http.post(`${BASE}/claims/:id/notes`, async ({ request }) => {
+        body = await request.json();
+        return HttpResponse.json(dto, { status: 201 });
+      }),
+    );
+    expect(await claims().listNotes('c1')).toEqual([
+      {
+        id: 'n1',
+        tag: 'ABLE',
+        text: 'Checked the discharge date',
+        authorName: 'Sarah Johnson',
+        authorInitials: 'SJ',
+        createdAt: '2026-09-04T15:00:00Z',
+      },
+    ]);
+    const note = await claims().addNote('c1', {
+      tag: 'ABLE',
+      text: '  Checked the discharge date ',
+    });
+    expect(body).toEqual({ tag: 'ABLE', text: 'Checked the discharge date' });
+    expect(note.id).toBe('n1');
+  });
+
+  it('refuses an empty note or one over 500 characters', () => {
+    expect(() => toNoteBody({ tag: 'ABLE', text: '  ' })).toThrow();
+    expect(() => toNoteBody({ tag: 'ABLE', text: 'a'.repeat(501) })).toThrow();
+    expect(toNoteBody({ tag: 'ABLE', text: 'a'.repeat(500) }).text).toHaveLength(500);
   });
 
   it('rejects a claim file that breaks the contract', async () => {

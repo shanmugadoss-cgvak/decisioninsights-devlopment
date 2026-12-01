@@ -11,4 +11,5 @@ export const queryKeys = {
   claimFlags: (claimId: string) => ['claim', claimId, 'flags'] as const,
   claimConversation: (claimId: string) => ['claim', claimId, 'conversation'] as const,
   claimDocuments: (claimId: string) => ['claim', claimId, 'documents'] as const,
+  claimNotes: (claimId: string) => ['claim', claimId, 'notes'] as const,
 };

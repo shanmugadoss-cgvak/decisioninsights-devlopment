@@ -116,6 +116,7 @@ export interface ClaimFile {
   };
   readonly issueCount: number;
   readonly decidedCount: number;
+  readonly issues: readonly Issue[];
   readonly conclusion: { readonly headline: string; readonly paragraphs: readonly string[] };
 }
 
@@ -176,4 +177,48 @@ export interface Flag {
   readonly text: string;
   readonly state: FlagState;
   readonly resolution: FlagResolution | null;
+}
+
+export type Recommendation = 'allow' | 'deny' | 'no_issue' | 'insufficient_basis';
+
+/** One row of an issue's Facts table (DI-FR-EL-08). */
+export interface IssueFact {
+  readonly question: string;
+  readonly answer: string | null;
+  /** Shown as the raw remark, e.g. ESTABLISHED, NOT_PROVIDED. */
+  readonly status: string;
+  readonly evidence: string | null;
+  readonly confidence: number | null;
+}
+
+/** An eligibility issue (docs/07 §1 Issue, §3 IssueView). */
+export interface Issue {
+  readonly area: string;
+  readonly label: string;
+  readonly shortLabel: string;
+  readonly decision: 'pending' | 'allowed' | 'denied' | 'cleared';
+  readonly claimantAnswer: boolean | null;
+  readonly aiFinding: boolean | null;
+  readonly subtype: { readonly code: number; readonly label: string } | null;
+  readonly recommendation: Recommendation;
+  readonly confidence: number | null;
+  readonly facts: readonly IssueFact[];
+  readonly conclusion: {
+    readonly headline: string;
+    readonly text: string;
+    readonly reason: string;
+    readonly keyFindings: readonly { readonly title: string; readonly detail: string }[];
+  };
+  readonly conversationTurnIds: readonly string[];
+  readonly documentIds: readonly string[];
+}
+
+/** A claim note (docs/07 §1 Note): tag is "general", "decision" or an issue area. */
+export interface Note {
+  readonly id: string;
+  readonly tag: string;
+  readonly text: string;
+  readonly authorName: string;
+  readonly authorInitials: string;
+  readonly createdAt: string;
 }

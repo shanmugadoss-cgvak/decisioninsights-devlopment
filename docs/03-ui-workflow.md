@@ -4,8 +4,8 @@
 |---|---|
 | **Product** | DecisionInsights — adjudicator workspace for flagged weekly claims |
 | **Document** | Page-by-page workflow, every button and interaction, states, messages, validations and responsive behaviour |
-| **Version** | 0.7 — Draft |
-| **Change log** | 0.1 (30 Nov 2026): initial draft · 0.2 (30 Nov 2026): owner answers recorded — brand "DecisionInsights" (`Q2`), only the confirmed Skip ships (`Q29`), desktop-only with a documented reflow exception (`Q28`); Claim Adjudication target per A10 · 0.3 (1 Dec 2026): Sign in as built at M3 (§3.4) — new texts flagged for wording approval; Demo accounts small text recorded (§17.3) · 0.4 (1 Dec 2026): Demo accounts panel removed (project owner, M3 review) — §3, §3.4, §15, §17.3 · 0.5 (1 Dec 2026): Dashboard as built at M4 (§4.5): differences from the prototype, new texts for wording approval, findings; §17.3 rows · 0.6 (1 Dec 2026): M4 approved and merged (§4.5); Claim file 5a as built (§6.7) — differences, new texts, contrast findings (§17.3) · 0.7 (1 Dec 2026): M5a approved; Overview tabs as built (§6.8); §6.4 prototype note corrected; contrast findings for the green chip and dimmed answers (§17.3) |
+| **Version** | 0.8 — Draft |
+| **Change log** | 0.1 (30 Nov 2026): initial draft · 0.2 (30 Nov 2026): owner answers recorded — brand "DecisionInsights" (`Q2`), only the confirmed Skip ships (`Q29`), desktop-only with a documented reflow exception (`Q28`); Claim Adjudication target per A10 · 0.3 (1 Dec 2026): Sign in as built at M3 (§3.4) — new texts flagged for wording approval; Demo accounts small text recorded (§17.3) · 0.4 (1 Dec 2026): Demo accounts panel removed (project owner, M3 review) — §3, §3.4, §15, §17.3 · 0.5 (1 Dec 2026): Dashboard as built at M4 (§4.5): differences from the prototype, new texts for wording approval, findings; §17.3 rows · 0.6 (1 Dec 2026): M4 approved and merged (§4.5); Claim file 5a as built (§6.7) — differences, new texts, contrast findings (§17.3) · 0.7 (1 Dec 2026): M5a approved; Overview tabs as built (§6.8); §6.4 prototype note corrected; contrast findings for the green chip and dimmed answers (§17.3) · 0.8 (1 Dec 2026): M6 Eligibility Recommendation as built (§7.3): differences from the prototype, new texts, Verify item; §17.3 Able Deny vs conclusion |
 | **Date** | 1 December 2026 |
 | **Status** | Draft for review |
 | **Based on** | Claim File Design Document v1.3 (§4 wireframes, §7 Elements and behavior, §8 States and messages, D1), approved prototype (`poc-reference/`), PRD v0.1 §6 |
@@ -467,6 +467,29 @@ The sub-issue and recommendation rule is in [02 §4.5](02-prd.md#45-claim-file--
 
 The active tab is remembered per issue while the page is open. A saved issue note also appears in the rail Notes feed, tagged with the issue name.
 
+### 7.3 As built (M6, 1 Dec 2026)
+
+Checked against `claim-file-process-new.html` at 1440, 1280 and 1024 px with the rows closed, Able open, and each tab: the section, header, Collapse, the three rows, both pills, Show More, the tab bar, the Notes tab, the Facts table and its rows, and the Conclusion, Notes and Conversation panels match within 4 px. At 1280 px the card is narrow and the label shortens to "AI:", as in the prototype. The Documents panel is shorter on purpose (below). The section opens with every issue closed; nothing in it is locked (the lock applies to the Decision controls, M10).
+
+| Prototype | Built | Why |
+|---|---|---|
+| Rows, pills and sub types typed into the page; no code applies the sub-issue rule | Rows come from the API; **the sub-issue and recommendation rule is code** (`issueRules.ts`), unit-tested on the four answer combinations and "insufficient basis" | `DI-FR-EL-03`, [02 §4.5](02-prd.md#45-claim-file--eligibility-recommendation) |
+| Pill details only through the mouse `title` | Details show on hover and while the row has keyboard focus; Esc hides them; screen readers get them as the row's description | `DI-FR-EL-04`, WCAG 1.4.13 |
+| "Work Refusal" has no full-name hover | All three rows have it | Consistency |
+| Work Refusal "No" pill coloured green (wrong class) | Red "No" pill | Sample-data defect |
+| A 50% fact confidence shown amber | Red below 60 % | `DI-FR-EL-06` |
+| On a narrow card the sub type is cut off in the middle ("ess or Inj") | Ends with "…" ("Illn…") | §7.1 |
+| Tabs without a tab-panel link or arrow keys; the panel can't take focus | `tablist` / `tab` / `tabpanel`, arrow keys, Home / End; the panel takes focus so a long panel can be scrolled from the keyboard | APG, WCAG 2.1.1 |
+| Able lists its two documents twice | Each document once | §7.2 |
+| Notes unlimited and lost on reload | Up to 500 characters (`docs/06` §4.3); an empty note isn't sent (focus goes back to the box); saved through the API and shown at once, taken back with a message if saving fails | `DI-FR-EL-12` |
+| Analysis tab | A "built in a later step (milestone M7)" note | Owner decision (later steps) |
+
+The issue Conversation tab counts the answers that produced facts for that issue, as the prototype does: Able "6 facts from 4 answers", Available "3 facts from 3 answers", Work Refusal "5 facts from 4 answers". Saved issue notes will also appear in the rail Notes widget when it is built (M8).
+
+**New texts (wording to approve):** "No recommendation — insufficient basis" (pill, when the AI package reports an insufficient basis; `DI-FR-EL-03`), "We couldn't save this note. Please try again.", and the screen-reader names "Note for <Issue>", "Notes for <Issue>", "<Issue> facts" and "<Issue> details". All other texts, including the hover details, are the prototype's.
+
+**Verify (sample data):** the Able row recommends **Deny** (claimant Yes, AI No → "Illness or Injury"), while its Conclusion says "No disqualifying condition identified". Both are kept word for word from the prototype; the real API will send consistent data.
+
 ## 8. Analysis tab and trace drawer
 
 *(Design §4d; `DI-FR-AN-*`; prototype `js/ai-analysis-brief.js` (ported from `ai-analysis-lab.html`, layout "Briefing"). Wireframe `03b-eligibility-analysis.svg`; screenshots `10`, `10a`, `10b`.)*
@@ -766,5 +789,6 @@ These would change the approved design and need approval first:
 | Grey text contrast: the `--muted` token (#748197) on white or the light surfaces is 3.6–3.9:1, under the 4.5:1 WCAG 1.4.3 minimum for small text (Dashboard card details, inactive tabs, table headings, masked SSN, results count, drawer labels) | Kept for parity; the Dashboard axe test fails on any other contrast problem. **Needs a decision:** darken `--muted` (affects every screen) or accept | [§4.5](#45-as-built-m4-1-dec-2026), `CMP-A11Y-*` |
 | More prototype colours under the 4.5:1 contrast minimum on the claim file: the Week Ending / Filed On labels (#94a3b8 on white, about 2.6:1) and the MEDIUM severity tag (#d97706 on white, about 3.2:1) | Kept for parity; the claim-file axe test fails on any other contrast problem. **Needs a decision** with the grey-text finding above | [§6.7](#67-as-built-m5a-1-dec-2026), `CMP-A11Y-*` |
 | Overview Conversation: the "Available For Work" chip text (#059669 on white, about 3.8:1); and answers dimmed by an issue chip (40 % opacity) fall below the contrast minimum | Kept for parity — dimming is the requirement (`DI-FR-OV-12`). The axe tests skip dimmed answers and fail on any other problem. **Needs a decision:** a darker green, and dimming that keeps 4.5:1 (for example a lighter background instead of opacity) | [§6.8](#68-as-built-m5b-1-dec-2026), `CMP-A11Y-*` |
+| Eligibility: the Able row recommends Deny while its Conclusion says "No disqualifying condition identified" (prototype sample data) | Kept word for word. **Needs confirmation** that the real InsightPackage keeps the row and the conclusion consistent | [§7.3](#73-as-built-m6-1-dec-2026), `DI-FR-EL-11` |
 | At 1024 px with the sidebar open, the search row and the Action column are cut off at the right (the same in the prototype) | Kept for parity; the table scrolls sideways. Fits with the sidebar collapsed | [§4.5](#45-as-built-m4-1-dec-2026), `DI-UI-08` |
 | With the longer "DecisionInsights" name, the DI mark narrows, and at 1100 px and below shrinks to a sliver (the same on the prototype claim file page) | Kept for parity; a smaller name or no shrink would change the design | [§4.5](#45-as-built-m4-1-dec-2026), `Q2` |
