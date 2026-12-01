@@ -2,6 +2,7 @@ import type {
   ClaimDocumentDto,
   ClaimFileDto,
   FlagDto,
+  IssueAnalysisDto,
   NoteDto,
   ReflectionSummaryDto,
   TurnDto,
@@ -10,6 +11,7 @@ import type {
   ClaimDocument,
   ClaimFile,
   Flag,
+  IssueAnalysis,
   Note,
   QualityRating,
   ReflectionSummary,
@@ -125,5 +127,50 @@ export function toNote(dto: NoteDto): Note {
     authorName: dto.author.name,
     authorInitials: dto.author.initials,
     createdAt: dto.created_at,
+  };
+}
+
+/** One issue's analysis (PLACEHOLDER, G6). */
+export function toIssueAnalysis(dto: IssueAnalysisDto): IssueAnalysis {
+  return {
+    area: dto.area,
+    confidence: dto.confidence,
+    facts: dto.facts.map((fact) => ({
+      ref: fact.ref,
+      question: fact.question,
+      value: fact.value,
+      status: fact.status,
+      note: fact.note,
+      confidence: fact.confidence,
+      sources: fact.sources,
+      messageIds: fact.message_ids,
+      evidenceIds: fact.evidence_ids,
+      stances: fact.stances.map((item) => ({ evidenceId: item.evidence_id, stance: item.stance })),
+      policyIds: fact.policy_ids,
+    })),
+    findings: dto.findings.map((finding) => ({
+      id: finding.id,
+      number: finding.number,
+      title: finding.title,
+      factRefs: finding.fact_refs,
+      leadFactRef: finding.lead_fact_ref,
+      policyId: finding.policy_id,
+      evidenceIds: finding.evidence_ids,
+      confidence: finding.confidence,
+      reasoning: finding.reasoning,
+    })),
+    messages: dto.messages,
+    evidence: dto.evidence.map((item) => ({
+      id: item.id,
+      source: item.source,
+      fileName: item.file_name,
+      location: item.location,
+      missing: item.missing,
+      datedAt: item.dated_at,
+      dateFlag: item.date_flag,
+      text: item.text,
+      highlights: item.highlights,
+    })),
+    policies: dto.policies,
   };
 }

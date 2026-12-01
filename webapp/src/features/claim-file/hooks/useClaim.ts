@@ -80,6 +80,14 @@ export function useConversation(claimId: string, enabled: boolean) {
   });
 }
 
+/** One issue's analysis (PLACEHOLDER, G6); loaded when its Analysis tab first opens. */
+export function useIssueAnalysis(claimId: string, area: string) {
+  return useQuery({
+    queryKey: queryKeys.issueAnalysis(claimId, area),
+    queryFn: () => api.claims.getAnalysis(claimId, area),
+  });
+}
+
 /** The claim's documents; loaded with the page for the Documents tab count. */
 export function useClaimDocuments(claimId: string) {
   return useQuery({

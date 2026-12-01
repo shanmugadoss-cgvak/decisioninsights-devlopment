@@ -191,3 +191,94 @@ export const ResolveFlagRequestSchema = z.strictObject({
   note: z.string().trim().min(1).max(FLAG_NOTE_MAX).optional(),
 });
 export type ResolveFlagRequestDto = z.infer<typeof ResolveFlagRequestSchema>;
+
+/**
+ * One issue's analysis — PLACEHOLDER (gap G6, Q11: the analysis endpoint and the policy
+ * clause lookup have no agreed shape). Built from the prototype's Analysis sample
+ * (js/ai-analysis-brief.js). Self-contained: the quotes, document extracts and policy
+ * clauses a fact or finding refers to come in the same response, so no policy-lookup path
+ * is invented. Highlights are character ranges into `text` (start inclusive, end exclusive).
+ */
+export const FACT_STATUSES = ['established', 'partial', 'disputed', 'missing'] as const;
+export const EVIDENCE_STANCES = ['supports', 'contradicts', 'partial'] as const;
+export const SOURCE_TYPES = [
+  'hospital',
+  'doctor',
+  'work_search',
+  'employer',
+  'schedule',
+  'other',
+] as const;
+const Range = z.object({ start: z.number().int().nonnegative(), end: z.number().int().positive() });
+const Percent = z.number().min(0).max(100);
+
+export const IssueAnalysisSchema = z.object({
+  area: z.string(),
+  confidence: Percent.nullable(),
+  facts: z.array(
+    z.object({
+      ref: z.string().min(1),
+      question: z.string(),
+      value: z.string(),
+      status: z.enum(FACT_STATUSES),
+      note: z.string().nullable(),
+      confidence: Percent.nullable(),
+      // The evidence chips, in order: the claimant's words (a message) or a document.
+      sources: z.array(
+        z.object({ kind: z.enum(['conversation', 'document']), ref: z.string().min(1) }),
+      ),
+      message_ids: z.array(z.string()),
+      evidence_ids: z.array(z.string()),
+      // How each document bears on the fact (also documents not listed in evidence_ids).
+      stances: z.array(z.object({ evidence_id: z.string(), stance: z.enum(EVIDENCE_STANCES) })),
+      policy_ids: z.array(z.string()),
+    }),
+  ),
+  findings: z.array(
+    z.object({
+      id: z.string().min(1),
+      number: z.string(),
+      title: z.string(),
+      fact_refs: z.array(z.string()).min(1),
+      lead_fact_ref: z.string(),
+      policy_id: z.string(),
+      evidence_ids: z.array(z.string()),
+      confidence: Percent.nullable(),
+      reasoning: z.string(),
+    }),
+  ),
+  messages: z.array(
+    z.object({
+      id: z.string().min(1),
+      asked: z.string().nullable(),
+      text: z.string(),
+      at: z.string(),
+      highlights: z.array(Range),
+    }),
+  ),
+  evidence: z.array(
+    z.object({
+      id: z.string().min(1),
+      source: z.object({ type: z.enum(SOURCE_TYPES), name: z.string(), short: z.string() }),
+      file_name: z.string(),
+      location: z.string(),
+      missing: z.boolean(),
+      dated_at: z.string().nullable(),
+      // Why the document's date is outside the claim period, e.g. "earlier than the 08/03 injury".
+      date_flag: z.string().nullable(),
+      text: z.string(),
+      highlights: z.array(Range),
+    }),
+  ),
+  policies: z.array(
+    z.object({
+      id: z.string().min(1),
+      title: z.string(),
+      chunk: z.string(),
+      section: z.string(),
+      text: z.string(),
+      highlights: z.array(Range),
+    }),
+  ),
+});
+export type IssueAnalysisDto = z.infer<typeof IssueAnalysisSchema>;

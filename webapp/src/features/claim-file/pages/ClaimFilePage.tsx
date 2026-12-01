@@ -18,10 +18,10 @@ import {
   useReflectionSummary,
   useResolveFlag,
 } from '../hooks/useClaim';
+import { AnalysisPanel } from '../analysis/AnalysisPanel';
 import { EligibilitySection } from '../eligibility/EligibilitySection';
 import { issueDocuments, issueTurns } from '../eligibility/issueRules';
 import { FactsTable, IssueConclusion, IssueNotes } from '../eligibility/IssuePanels';
-import { LaterStepText } from '../LaterStepNote';
 import { ClaimTopBar } from '../layout/ClaimTopBar';
 import { NoticeCentre } from '../layout/NoticeCentre';
 import { AttentionRequiredCard } from '../overview/AttentionRequiredCard';
@@ -34,8 +34,8 @@ import { OverviewSection } from '../overview/OverviewSection';
 /**
  * Claim file — `/claims/:claimId` (docs/03 §5–§6; prototype claim-file-process-new.html).
  * Built section by section: M5 has the page layout, the top bar with the notice centre and
- * the Overview (summary and tabs); M6 adds Eligibility Recommendation. The Analysis tab (M7),
- * the right rail (M8) and Decision (M10) are added in their steps.
+ * the Overview (summary and tabs); M6 adds Eligibility Recommendation and M7 its Analysis tab
+ * with the trace drawer. The right rail (M8) and Decision (M10) are added in their steps.
  */
 export function ClaimFilePage() {
   const { t } = useTranslation();
@@ -164,7 +164,13 @@ export function ClaimFilePage() {
                             />
                           );
                         case 'analysis':
-                          return <LaterStepText milestone="M7" />;
+                          return (
+                            <AnalysisPanel
+                              claimId={claimId}
+                              issue={issue}
+                              claimantName={claim.data?.claimantName ?? ''}
+                            />
+                          );
                         case 'conclusion':
                           return <IssueConclusion issue={issue} />;
                         case 'notes':

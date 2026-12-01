@@ -36,7 +36,7 @@ export function isDimmed(turn: Turn, filter: FactFilter): boolean {
 
 export interface TextPart {
   readonly text: string;
-  /** The issue of a highlighted part; null for plain text. */
+  /** The issue of a highlighted part ('' when the highlight names none); null for plain text. */
   readonly issue: string | null;
 }
 
@@ -45,7 +45,10 @@ export interface TextPart {
  * clamped to the text; overlapping or reversed ranges are skipped. The result is plain
  * text only — it is rendered as React text, never as HTML.
  */
-export function splitHighlights(text: string, highlights: Turn['highlights']): TextPart[] {
+export function splitHighlights(
+  text: string,
+  highlights: readonly { readonly start: number; readonly end: number; readonly issue?: string }[],
+): TextPart[] {
   const parts: TextPart[] = [];
   let cursor = 0;
   const sorted = [...highlights].sort((a, b) => a.start - b.start);
@@ -54,7 +57,7 @@ export function splitHighlights(text: string, highlights: Turn['highlights']): T
     const to = Math.max(0, Math.min(end, text.length));
     if (from < cursor || to <= from) continue;
     if (from > cursor) parts.push({ text: text.slice(cursor, from), issue: null });
-    parts.push({ text: text.slice(from, to), issue });
+    parts.push({ text: text.slice(from, to), issue: issue ?? '' });
     cursor = to;
   }
   if (cursor < text.length) parts.push({ text: text.slice(cursor), issue: null });

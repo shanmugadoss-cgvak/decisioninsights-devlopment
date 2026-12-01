@@ -20,6 +20,21 @@ if (!('ResizeObserver' in globalThis)) {
 Element.prototype.scrollIntoView = function scrollIntoView() {
   // no scrolling in jsdom
 };
+// No media queries in jsdom: nothing matches (e.g. prefers-reduced-motion).
+Object.defineProperty(window, 'matchMedia', {
+  configurable: true,
+  writable: true,
+  value: (query: string) => ({
+    matches: false,
+    media: query,
+    onchange: null,
+    addEventListener: () => undefined,
+    removeEventListener: () => undefined,
+    addListener: () => undefined,
+    removeListener: () => undefined,
+    dispatchEvent: () => false,
+  }),
+});
 Element.prototype.hasPointerCapture = () => false;
 Element.prototype.releasePointerCapture = () => undefined;
 

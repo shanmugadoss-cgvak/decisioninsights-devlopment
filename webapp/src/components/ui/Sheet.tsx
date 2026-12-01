@@ -6,6 +6,8 @@ export interface SheetProps {
   readonly open: boolean;
   readonly onOpenChange: (open: boolean) => void;
   readonly className?: string;
+  /** Called on Esc before the sheet closes; call event.preventDefault() to keep it open. */
+  readonly onEscapeKeyDown?: (event: KeyboardEvent) => void;
   readonly children: ReactNode;
 }
 
@@ -15,7 +17,7 @@ export interface SheetProps {
  * trapped; ✕, Esc or a click outside closes it; the page behind does not scroll; focus
  * returns to what opened it. Label it with SheetTitle.
  */
-export function Sheet({ open, onOpenChange, className, children }: SheetProps) {
+export function Sheet({ open, onOpenChange, className, onEscapeKeyDown, children }: SheetProps) {
   // Radix returns focus only to a Dialog.Trigger; drawers open from app state (a table row),
   // so remember what had focus and return there on close (WCAG 2.4.3). Same as Dialog.
   const returnFocus = useRef<HTMLElement | null>(null);
@@ -34,6 +36,7 @@ export function Sheet({ open, onOpenChange, className, children }: SheetProps) {
         >
           <RadixDialog.Content
             aria-describedby={undefined}
+            {...(onEscapeKeyDown ? { onEscapeKeyDown } : {})}
             className={cn(
               'fixed top-0 right-0 bottom-0 z-20 flex w-[min(390px,92vw)] animate-sheet-in flex-col border-l border-line bg-card shadow-[var(--pv-drawer-shadow)] focus:outline-none',
               className,

@@ -12,14 +12,24 @@ import {
   NoteSchema,
   FlagListSchema,
   FlagSchema,
+  IssueAnalysisSchema,
   ReflectionSummarySchema,
   ResolveFlagRequestSchema,
 } from '@/types/api/claims';
-import type { ClaimDocument, ClaimFile, Flag, Note, ReflectionSummary, Turn } from '@/types/models';
+import type {
+  ClaimDocument,
+  ClaimFile,
+  Flag,
+  IssueAnalysis,
+  Note,
+  ReflectionSummary,
+  Turn,
+} from '@/types/models';
 import {
   toClaimDocument,
   toClaimFile,
   toFlag,
+  toIssueAnalysis,
   toNote,
   toReflectionSummary,
   toTurn,
@@ -43,6 +53,8 @@ export interface ClaimsService {
   /** Newest first. */
   listNotes(claimId: string): Promise<Note[]>;
   addNote(claimId: string, input: { readonly tag: string; readonly text: string }): Promise<Note>;
+  /** One issue's analysis — PLACEHOLDER shape (G6, Q11). */
+  getAnalysis(claimId: string, area: string): Promise<IssueAnalysis>;
 }
 
 /** The request body for a new note (trimmed, 1–500 characters). */
@@ -96,6 +108,12 @@ export function createRealClaimsService(http: AxiosInstance): ClaimsService {
     async addNote(claimId, input) {
       const response = await http.post(`${claim(claimId)}/notes`, toNoteBody(input));
       return toNote(parseResponse(NoteSchema, response.data));
+    },
+    async getAnalysis(claimId, area) {
+      const response = await http.get(
+        `${claim(claimId)}/issues/${encodeURIComponent(area)}/analysis`,
+      );
+      return toIssueAnalysis(parseResponse(IssueAnalysisSchema, response.data));
     },
   };
 }

@@ -86,6 +86,39 @@ describe('mock claims server', () => {
     });
   });
 
+  it('serves each issue analysis of the prototype (PLACEHOLDER, G6)', async () => {
+    const claims = service();
+    const able = await claims.getAnalysis(PAUL, 'ABLE');
+    expect(able.confidence).toBe(97.75);
+    expect(able.facts.map((fact) => fact.ref)).toEqual(['A1', 'A2', 'A3', 'A4', 'A5', 'A6', 'A7']);
+    expect(able.findings.map((finding) => finding.id)).toEqual(['AB-1', 'AB-2', 'AB-3', 'AB-4']);
+    expect(able.policies.map((policy) => policy.id)).toEqual([
+      'POL-AB-001',
+      'POL-AB-002',
+      'POL-AB-003',
+      'POL-AB-004',
+    ]);
+    // Only documents a fact names or is weighed against; "missing" stances add none.
+    expect(able.evidence.map((item) => item.id)).toEqual(['E-001', 'E-002', 'E-003']);
+    // Every highlight points at its phrase.
+    const message = able.messages.find((item) => item.id === 'M-0048');
+    expect(message?.highlights.map(({ start, end }) => message.text.slice(start, end))).toEqual([
+      'no lifting over 10 pounds and no typing',
+      'cleared me for light duty on 08/05',
+    ]);
+    // Message times on the claim's filed date; document dates as the prototype gives them.
+    expect(message?.at).toBe('2026-09-03T14:17:00.000Z');
+    expect(able.evidence[0]).toMatchObject({
+      datedAt: '2026-05-20T16:00:00.000Z',
+      dateFlag: 'earlier than the 08/03 injury',
+    });
+    expect((await claims.getAnalysis(PAUL, 'AVAILABLE')).facts).toHaveLength(5);
+    expect((await claims.getAnalysis(PAUL, 'REFUSAL')).findings).toHaveLength(3);
+    await expect(claims.getAnalysis(PAUL, 'OTHER')).rejects.toMatchObject({ kind: 'not_found' });
+    setMockScenario('analysis-error');
+    await expect(claims.getAnalysis(PAUL, 'ABLE')).rejects.toMatchObject({ kind: 'server' });
+  });
+
   it('answers 404 for an unknown claim', async () => {
     await expect(service().get('CLM-unknown')).rejects.toMatchObject({ kind: 'not_found' });
   });

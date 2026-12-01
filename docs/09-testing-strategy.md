@@ -4,8 +4,8 @@
 |---|---|
 | **Product** | DecisionInsights — adjudicator workspace for flagged weekly claims (frontend) |
 | **Document** | How the frontend is tested: levels, tools, scenarios, accessibility, security, visual parity, traceability, UAT |
-| **Version** | 0.9 — Draft |
-| **Change log** | 0.1 (30 Nov 2026): initial draft · 0.2 (30 Nov 2026): test data per A11 and new edge path N24 (`date-anomaly`); reflow tested as a documented exception (`Q28`, answered) · 0.3 (30 Nov 2026): M0 project setup — actual commands; Chromium only until M11 · 0.4 (1 Dec 2026): M3 Sign in — tests as built (§9.1), mocks in tests (§2), layout parity check (§6) · 0.5 (1 Dec 2026): no Demo accounts panel — sign-in tests type the demo accounts; parity compared with the prototype panel hidden (§6, §9.1) · 0.6 (1 Dec 2026): M4 Dashboard — tests as built (§9.1), Dashboard layout parity (§6); N4 covered · 0.7 (1 Dec 2026): M5a — claim file tests as built (§9.1) and layout parity (§6) · 0.8 (1 Dec 2026): M5b — Overview tab tests (§9.1) and parity (§6) · 0.9 (1 Dec 2026): M6 Eligibility tests (§9.1) and parity (§6) |
+| **Version** | 1.0 — Draft |
+| **Change log** | 0.1 (30 Nov 2026): initial draft · 0.2 (30 Nov 2026): test data per A11 and new edge path N24 (`date-anomaly`); reflow tested as a documented exception (`Q28`, answered) · 0.3 (30 Nov 2026): M0 project setup — actual commands; Chromium only until M11 · 0.4 (1 Dec 2026): M3 Sign in — tests as built (§9.1), mocks in tests (§2), layout parity check (§6) · 0.5 (1 Dec 2026): no Demo accounts panel — sign-in tests type the demo accounts; parity compared with the prototype panel hidden (§6, §9.1) · 0.6 (1 Dec 2026): M4 Dashboard — tests as built (§9.1), Dashboard layout parity (§6); N4 covered · 0.7 (1 Dec 2026): M5a — claim file tests as built (§9.1) and layout parity (§6) · 0.8 (1 Dec 2026): M5b — Overview tab tests (§9.1) and parity (§6) · 0.9 (1 Dec 2026): M6 Eligibility tests (§9.1) and parity (§6) · 1.0 (1 Dec 2026): M7 Analysis tests (§9.1) and parity (§6) |
 | **Date** | 1 December 2026 |
 | **Status** | Draft for review |
 | **Based on** | Frontend Technical Specification v0.1 §6.4; PRD v0.1 §9, §14 |
@@ -154,6 +154,7 @@ The mock server owns the reflection status, deadlines, attempt limit, auto-close
 - **Claim file (M5a):** `e2e/claim-file.spec.ts` opens `claim-file-process-new.html` and the React claim file at 1440 px: the top bar and its card, Back, the name, the Overview card and header, the first tab, Collapse, Claim Insights, the readiness bar, Attention Required, the first flag and its Resolve button must be within 4 px. In the page review they matched at 1440, 1280 and 1024 px; the readiness and Resolve popovers and the resolved / no-action-needed rows were compared by screenshot.
 - **Overview tabs (M5b):** the same spec opens each tab in both pages and compares the Conversation panel, toolbar, first message, first fact lines, first document card and the Conclusion box within 4 px; in the page review every part matched at 1440, 1280 and 1024 px.
 - **Eligibility Recommendation (M6):** the same spec compares the section, the three rows, both pills, the tab bar, the Notes tab, the Facts panel and first row, the Conclusion panel and headline, and the Notes panel and box within 4 px; in the page review every part matched at 1440, 1280 and 1024 px, apart from the Documents panel (each document once, docs/03 §7.3).
+- **Analysis (M7):** the same spec compares the summary chips, the Facts card and a row with a note, the Findings card, then the drawer frame, header, Summary, AI Reasoning, Trace path and first step within 4 px. In the page review every part matched at 1440, 1280 and 1024 px for all three issues, and the first card of each drawer page.
 
 ## 7. Security testing
 
@@ -247,6 +248,15 @@ A full traceability table (requirement → test file) is generated from the test
 | Unit (MSW) and mock | `src/api/claims.test.ts`, `src/mocks/services/claims.mock.test.ts` | Issue fields mapped; notes read and posted with only `tag` and `text`, trimmed; empty and over-500 notes refused; mock notes per claim, newest first; `note-save-fails` |
 | Component (+ axe) | `src/features/claim-file/pages/ClaimFilePage.test.tsx` | Rows, pills and descriptions; red "No"; hover details and Esc; Show More / Less; arrow keys, Home / End, focusable panel; tab kept per issue; facts table and "-"; issue conversation counts; documents once; Analysis note; conclusion with and without sub type; notes save, newest first, empty note, per issue, ✕ back to Facts; rollback with message |
 | E2E (+ axe) | `e2e/claim-file.spec.ts` | Keyboard focus shows the AI details and Esc hides them; open Able, every tab, save a note, ✕; axe after each step (known prototype colours excepted); layout parity of rows, tab bar, facts, conclusion and notes |
+
+**M7 Analysis tab and trace drawer (1 Dec 2026):**
+
+| Level | File | Covers |
+|---|---|---|
+| Unit | `src/features/claim-file/analysis/analysisRules.test.ts` | Summary counts for the three issues and an empty package; trace paths (A3, A4, A5 with "contradicts", A6 without documents); lead fact and fallback; facts a quote supports; facts a document touches, with how |
+| Unit (MSW) and mock | `src/api/claims.test.ts`, `src/mocks/services/claims.mock.test.ts` | Path with the area escaped; mapping; contract error; the three packages; highlight ranges point at their phrases; times and document dates; unknown issue 404; `analysis-error` |
+| Component (+ axe) | `src/features/claim-file/pages/ClaimFilePage.test.tsx`, `src/features/claim-file/analysis/AnalysisParts.test.tsx` | Chips; both tables, statuses as text, notes, "None"; each link opens its drawer page; focus returns; Finding 1: lead fact, arrow keys, a jump that switches fact, selects, dims, announces and moves focus; the chip again clears; Esc clears then closes; error and Retry; skeleton; "--"; "not on file" |
+| E2E (+ axe) | `e2e/claim-file.spec.ts` | Keyboard journey: open Full trace with Enter, jump, Esc twice, focus back, a Fact page; axe on the tab and each drawer page (dimmed steps and known prototype colours excepted); no CSP errors; layout parity of the briefing and the drawer |
 
 ## 10. User acceptance testing (UAT) and sign-off
 

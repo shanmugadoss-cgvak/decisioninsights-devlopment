@@ -2,7 +2,7 @@ import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Locator, type Page } from '@playwright/test';
 
 /**
- * Claim file (M5, M6): page layout, top bar, notice centre, Overview and Eligibility —
+ * Claim file (M5–M7): page layout, top bar, notice centre, Overview, Eligibility and Analysis —
  * journey, CSP, accessibility, storage and layout parity with the prototype
  * (docs/09 §4, §6, §12; DI-FR-SH-02 … 08, DI-FR-OV-01 … 10). Runs on the mock layer.
  */
@@ -380,6 +380,151 @@ test.describe('Eligibility Recommendation (M6)', () => {
       able.getByRole('textbox'),
       pocAble.locator('[data-issue-panel="notes"] textarea'),
     );
+    await poc.close();
+  });
+});
+
+test.describe('Analysis tab and trace drawer (M7)', () => {
+  async function openAnalysis(page: Page) {
+    await openClaim(page);
+    const able = page.getByRole('article', { name: 'Able To Work' });
+    await able.getByRole('button', { name: /^Able/ }).click();
+    await able.getByRole('tab', { name: 'Analysis' }).click();
+    await expect(
+      able.getByRole('table', { name: 'Able To Work facts with evidence' }),
+    ).toBeVisible();
+    return able;
+  }
+
+  test('traces a finding from the keyboard, with no axe violations', async ({ page }) => {
+    const cspErrors: string[] = [];
+    page.on('console', (message) => {
+      if (message.type() === 'error' && /Content Security Policy/i.test(message.text()))
+        cspErrors.push(message.text());
+    });
+    const able = await openAnalysis(page);
+    await expect(able.getByText('4/7 facts established')).toBeVisible();
+    expect(await axeIssues(page)).toEqual([]);
+
+    const fullTrace = able.getByRole('button', { name: 'Full trace: finding 1' });
+    await fullTrace.focus();
+    await page.keyboard.press('Enter');
+    const drawer = page.getByRole('dialog', { name: 'Finding 1' });
+    await expect(drawer).toBeVisible();
+    await expect(drawer.getByRole('tab', { name: 'A4' })).toHaveAttribute('aria-selected', 'true');
+    expect(await axeIssues(page)).toEqual([]);
+
+    const policy = drawer.getByRole('button', { name: 'POL-AB-001: Show in the trace path' });
+    await policy.click();
+    await expect(policy).toHaveAttribute('aria-pressed', 'true');
+    await expect(drawer.getByRole('status')).toHaveText(
+      'Selected in the trace path: Policy POL-AB-001',
+    );
+    const clear = drawer.getByRole('button', { name: 'Selected: Clear highlight' });
+    await expect(clear).toBeInViewport();
+    // Dimmed steps are faded on purpose; axe skips them (docs/03 §17.3).
+    expect(await axeIssues(page)).toEqual([]);
+
+    await page.keyboard.press('Escape');
+    await expect(clear).toBeHidden();
+    await expect(drawer).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(drawer).toBeHidden();
+    await expect(fullTrace).toBeFocused();
+
+    await able.getByRole('button', { name: 'A3: open the fact' }).first().click();
+    const fact = page.getByRole('dialog', { name: 'Fact A3' });
+    // Let the drawer finish sliding in before axe measures the colours.
+    await page.waitForTimeout(400);
+    await expect(fact.getByText('· earlier than the 08/03 injury').first()).toBeVisible();
+    expect(await axeIssues(page)).toEqual([]);
+    await fact.getByRole('button', { name: 'Close' }).click();
+    await expect(fact).toBeHidden();
+    expect(cspErrors).toEqual([]);
+  });
+
+  test('the briefing and the drawer sit where the prototype puts them', async ({
+    page,
+    browser,
+  }, testInfo) => {
+    const poc = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+    await poc.goto(POC_CLAIM);
+    await poc.waitForLoadState('networkidle');
+    const able = await openAnalysis(page);
+    await page.evaluate(() => document.fonts.ready);
+    const pocAble = poc.locator('[data-issue="able"]').first();
+    await pocAble.locator('.issue-heading').first().click();
+    await pocAble.locator('[data-issue-tab="ai"]').click();
+    await page.mouse.move(0, 0);
+    await poc.mouse.move(0, 0);
+    const near = async (name: string, ours: Locator, theirs: Locator) => {
+      const [a, b] = [await ours.first().boundingBox(), await theirs.first().boundingBox()];
+      if (!a || !b) throw new Error(`${name} not visible.`);
+      for (const key of ['x', 'y', 'width', 'height'] as const) {
+        expect(Math.abs(a[key] - b[key]), `${name} ${key}`).toBeLessThanOrEqual(4);
+      }
+    };
+    const panel = able.getByRole('tabpanel');
+    const pocPanel = pocAble.locator('[data-issue-panel="ai"]');
+    await near(
+      'summary chips',
+      panel.locator('> div > div').first(),
+      pocPanel.locator('.brief-kpis'),
+    );
+    await near(
+      'facts card',
+      panel.getByRole('region', { name: 'Facts' }),
+      pocPanel.locator('.sec').nth(0),
+    );
+    await near(
+      'facts row 3',
+      panel.getByRole('table').nth(0).locator('tbody tr').nth(2),
+      pocPanel.locator('.tbl').nth(0).locator('tbody tr').nth(2),
+    );
+    await near(
+      'findings card',
+      panel.getByRole('region', { name: 'Findings and Evidence' }),
+      pocPanel.locator('.sec').nth(1),
+    );
+
+    await pocPanel.locator('[data-aib-trace="able|finding:AB-1"]').click();
+    await panel.getByRole('button', { name: 'Full trace: finding 1' }).click();
+    const drawer = page.getByRole('dialog', { name: 'Finding 1' });
+    await expect(drawer).toBeVisible();
+    // Let both drawers finish sliding in.
+    await page.waitForTimeout(400);
+    await poc.waitForTimeout(400);
+    const pocDrawer = poc.locator('.aib-drawer');
+    await near('drawer', drawer, pocDrawer);
+    await near('drawer header', drawer.locator('header').first(), pocDrawer.locator('.aib-head'));
+    await near(
+      'summary',
+      drawer.getByRole('region', { name: 'Summary' }),
+      pocDrawer.locator('.aib-sec').nth(0),
+    );
+    await near(
+      'AI Reasoning',
+      drawer.getByText('AI Reasoning').locator('..'),
+      pocDrawer.locator('.reason'),
+    );
+    await near(
+      'trace path',
+      drawer.getByRole('region', { name: 'Trace path' }),
+      pocDrawer.locator('.aib-sec').nth(1),
+    );
+    await near(
+      'first step',
+      drawer.getByRole('tabpanel').locator('> div').first(),
+      pocDrawer.locator('.fact-panel:not([hidden]) .step').first(),
+    );
+    await testInfo.attach('react-finding', {
+      body: await page.screenshot(),
+      contentType: 'image/png',
+    });
+    await testInfo.attach('prototype-finding', {
+      body: await poc.screenshot(),
+      contentType: 'image/png',
+    });
     await poc.close();
   });
 });

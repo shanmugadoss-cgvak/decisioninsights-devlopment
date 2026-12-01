@@ -407,6 +407,96 @@
         },
         "failed": "We couldn't save this note. Please try again."
       }
+    },
+    "analysis": {
+      "label": "{{issue}} analysis",
+      "confidence": "AI confidence",
+      "established": "<0>{{established}}/{{total}}</0> facts established",
+      "findingsCited": "<0>{{findings}}</0> findings · <1>{{policies}}</1> policies cited",
+      "facts": "Facts",
+      "findings": "Findings and Evidence",
+      "factsTable": "{{issue}} facts with evidence",
+      "findingsTable": "{{issue}} findings",
+      "col": {
+        "id": "ID",
+        "fact": "Fact",
+        "finding": "Finding",
+        "status": "Status",
+        "evidence": "Evidence",
+        "policy": "Policy",
+        "confidence": "Confidence",
+        "number": "#",
+        "conclusion": "Finding / conclusion",
+        "relatedFacts": "Related facts",
+        "applicablePolicy": "Applicable policy",
+        "trace": "Trace"
+      },
+      "status": {
+        "established": "Established",
+        "partial": "Partial",
+        "disputed": "Disputed",
+        "missing": "Missing"
+      },
+      "none": "None",
+      "conversation": "Conversation",
+      "fullTrace": "Full trace",
+      "open": {
+        "fact": "{{ref}}: open the fact",
+        "policy": "{{id}}: open the policy clause",
+        "source": "{{label}}: open the source text",
+        "finding": "Full trace: finding {{number}}"
+      },
+      "drawer": {
+        "label": "Trace and grounding",
+        "close": "Close",
+        "finding": "Finding {{number}}",
+        "fact": "Fact {{ref}}",
+        "message": "Conversation {{id}}",
+        "messageSub": "Verbatim claimant statement",
+        "evidence": "Evidence {{id}}",
+        "summary": "Summary",
+        "confidence": "Confidence",
+        "policy": "Policy",
+        "evidenceLabel": "Evidence",
+        "noneOnFile": "None on file",
+        "reasoning": "AI Reasoning",
+        "viewPolicy": "View policy in context",
+        "jumpTitle": "Show in the trace path",
+        "tracePath": "Trace path",
+        "relatedFacts": "Related facts",
+        "factCard": "Fact",
+        "messageCard": "Conversation",
+        "evidenceCard": "Evidence",
+        "asked": "Q:",
+        "verbatim": "— {{name}}, verbatim",
+        "dated": "Document dated {{date}}",
+        "datedFlag": "· {{flag}}",
+        "contradicts": "contradicts",
+        "notOnFile": "{{name}} — not on file",
+        "notOnFileCard": "<0>{{name}}</0> is not on file. {{text}}",
+        "claimantSaid": "Claimant said",
+        "documents": "Documents",
+        "notDiscussed": "Not discussed in the conversation.",
+        "noDocument": "No document supports this fact.",
+        "supportsFacts": "Supports facts",
+        "touches": "Facts this evidence touches",
+        "stance": {
+          "supports": "supports",
+          "contradicts": "contradicts",
+          "partial": "partly supports"
+        },
+        "groundNote": "Highlighted text is the clause the AI relied on.",
+        "selected": "Selected",
+        "clearSelected": "Clear highlight",
+        "clearSelectedTitle": "Clear highlight (Esc)",
+        "announce": "Selected in the trace path: {{step}}",
+        "step": {
+          "fact": "Fact {{id}}",
+          "message": "Conversation {{id}}",
+          "evidence": "Evidence {{id}}",
+          "policy": "Policy {{id}}"
+        }
+      }
     }
   },
   "errors": {

@@ -4,8 +4,8 @@
 |---|---|
 | **Product** | DecisionInsights — adjudicator workspace for flagged weekly claims |
 | **Document** | Frontend architecture, frontend / backend responsibilities, state and polling, mock strategy, authentication, security, accessibility and configuration |
-| **Version** | 0.9 — Draft |
-| **Change log** | 0.1 (30 Nov 2026): initial draft · 0.2 (30 Nov 2026): repository decided — the app is in `webapp/` in this repository (`Q27`); mock data rule per A11 · 0.3 (30 Nov 2026): M0 project setup — pinned versions (§4.4), environment variables (§13) · 0.4 (1 Dec 2026): M3 Sign in built — service-level mocks in the browser and MSW in tests (§8), mock switches in use (§8.3, §13), sign-in behaviour as built (§9), packages added (§4.4) · 0.5 (1 Dec 2026): no Demo accounts panel — `mocks/dev/` and its build marker removed (§8.2, §13) · 0.6 (1 Dec 2026): M4 Dashboard built — packages (§4.4: TanStack Query, date-fns, no sonner), Dashboard URL state (§6), query setup (§7.1), expired-session sign-out (§9) · 0.7 (1 Dec 2026): M5a — Radix Popover (§4.4), bundle size over budget by about 11 kB (§4.4), claim queries (§7.1) · 0.8 (1 Dec 2026): M5b — conversation / documents queries (§7.1); bundle size about 15 kB over (§4.4) · 0.9 (1 Dec 2026): M6 — notes query and optimistic save (§7.1); bundle size re-measured |
+| **Version** | 1.0 — Draft |
+| **Change log** | 0.1 (30 Nov 2026): initial draft · 0.2 (30 Nov 2026): repository decided — the app is in `webapp/` in this repository (`Q27`); mock data rule per A11 · 0.3 (30 Nov 2026): M0 project setup — pinned versions (§4.4), environment variables (§13) · 0.4 (1 Dec 2026): M3 Sign in built — service-level mocks in the browser and MSW in tests (§8), mock switches in use (§8.3, §13), sign-in behaviour as built (§9), packages added (§4.4) · 0.5 (1 Dec 2026): no Demo accounts panel — `mocks/dev/` and its build marker removed (§8.2, §13) · 0.6 (1 Dec 2026): M4 Dashboard built — packages (§4.4: TanStack Query, date-fns, no sonner), Dashboard URL state (§6), query setup (§7.1), expired-session sign-out (§9) · 0.7 (1 Dec 2026): M5a — Radix Popover (§4.4), bundle size over budget by about 11 kB (§4.4), claim queries (§7.1) · 0.8 (1 Dec 2026): M5b — conversation / documents queries (§7.1); bundle size about 15 kB over (§4.4) · 0.9 (1 Dec 2026): M6 — notes query and optimistic save (§7.1); bundle size re-measured · 1.0 (1 Dec 2026): M7 — analysis query and lazy drawer (§7.1); bundle size re-measured |
 | **Date** | 30 November 2026 |
 | **Status** | Draft for review — **technical lead review required** |
 | **Based on** | PRD v0.1 §8–§9; Frontend Technical Specification v0.1 §2–§6 (where the PRD does not supersede it); Reading Guide (system and data sources) |
@@ -156,6 +156,7 @@ Agency identity provider ── OIDC SSO with MFA at MVP (JWT login against the 
 - **Bundle size (M5a):** the claim file loads about 261 kB compressed (main chunk 207 kB, claim chunk 28 kB, shared chunk 12 kB, styles 14.5 kB), **about 11 kB over** the 250 KB budget; the Dashboard is at 244 kB. Proposed for M11 (when the budget is enforced): keep each API module's zod schemas in its route chunk, load the idle-timeout dialog lazily, or use `zod/mini`.
 - **Bundle size (M5b):** the claim file loads about 265 kB compressed (claim chunk 31 kB with the Overview tabs), **about 15 kB over** the budget; the same proposals apply at M11.
 - **Bundle size (M6):** the claim file loads about 273 kB compressed (claim chunk 36 kB with Eligibility Recommendation), **about 23 kB over** the budget; the same proposals apply at M11.
+- **Bundle size (M7):** the claim file loads about 280 kB compressed (claim chunk 42 kB with the Analysis tab), **about 30 kB over** the budget. The trace drawer is a separate 4 kB chunk loaded on first use. The same proposals apply at M11.
 
 The CSP compatibility of each runtime package (for example sonner and react-pdf) is checked when it is added.
 
@@ -234,6 +235,8 @@ The CSP compatibility of each runtime package (for example sonner and react-pdf)
 *As built at M5b:* `['claim', id, 'conversation']` loads when the Conversation tab first opens and stays cached; `['claim', id, 'documents']` loads with the page for the tab count.
 
 *As built at M6:* `['claim', id, 'notes']` loads with the page. Saving a note is optimistic: the note shows at the top at once, is taken back with a message if the server refuses, and the list is then refetched. The issues (rows, facts and conclusions) come with `['claim', id]`; each issue's Conversation and Documents tabs filter the cached conversation and document list instead of calling the API again.
+
+*As built at M7:* `['claim', id, 'analysis', area]` loads when an issue's Analysis tab first opens and stays cached; the trace drawer reads the same cached package (no further calls). The drawer is lazy-loaded (`React.lazy`) the first time a trace link is used.
 
 **Mutations:**
 - Each mutation invalidates its related keys: pin, resolve flag, add note, add / remove question, send, log attempt, save responses, skip, add / accept reasoning, save draft, submit issue, complete.

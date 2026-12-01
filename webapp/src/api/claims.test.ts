@@ -1,6 +1,7 @@
 import { http, HttpResponse } from 'msw';
 import { setupServer } from 'msw/node';
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
+import { issueAnalysis } from '@/mocks/fixtures/placeholder/analysis';
 import { conversation } from '@/mocks/fixtures/placeholder/conversation';
 import { claimFile, claimFlags } from '@/mocks/fixtures/provisional/claim-file';
 import { claimDocuments } from '@/mocks/fixtures/provisional/documents';
@@ -161,6 +162,47 @@ describe('real claims service (PROVISIONAL / PLACEHOLDER contract, docs/06 §4.3
     expect(() => toNoteBody({ tag: 'ABLE', text: '  ' })).toThrow();
     expect(() => toNoteBody({ tag: 'ABLE', text: 'a'.repeat(501) })).toThrow();
     expect(toNoteBody({ tag: 'ABLE', text: 'a'.repeat(500) }).text).toHaveLength(500);
+  });
+
+  it('reads one issue analysis (PLACEHOLDER, G6), escaping the area in the path', async () => {
+    let path = '';
+    server.use(
+      http.get(`${BASE}/claims/:id/issues/:area/analysis`, ({ request }) => {
+        path = new URL(request.url).pathname;
+        return HttpResponse.json(issueAnalysis('ABLE', row.item.filed_at, 'America/New_York'));
+      }),
+    );
+    const analysis = await claims().getAnalysis('c1', 'ABLE/X');
+    expect(path).toBe('/api/v1/adjudicator/claims/c1/issues/ABLE%2FX/analysis');
+    expect(analysis.facts[2]).toMatchObject({
+      ref: 'A3',
+      status: 'disputed',
+      note: 'Claimant also said "entire week"',
+      messageIds: ['M-0042', 'M-0050'],
+      evidenceIds: ['E-001', 'E-002'],
+      sources: [
+        { kind: 'document', ref: 'E-001' },
+        { kind: 'conversation', ref: 'M-0042' },
+      ],
+    });
+    expect(analysis.findings[0]).toMatchObject({
+      number: '1',
+      leadFactRef: 'A4',
+      factRefs: ['A3', 'A4', 'A7'],
+    });
+    expect(analysis.evidence[0]).toMatchObject({
+      fileName: 'Hospital Discharge Summary.pdf',
+      source: { type: 'hospital', short: 'Discharge' },
+    });
+  });
+
+  it('rejects an analysis that breaks the contract', async () => {
+    server.use(
+      http.get(`${BASE}/claims/:id/issues/:area/analysis`, () =>
+        HttpResponse.json({ area: 'ABLE', facts: [{ ref: 'A1', status: 'unknown' }] }),
+      ),
+    );
+    await expect(claims().getAnalysis('c1', 'ABLE')).rejects.toMatchObject({ kind: 'contract' });
   });
 
   it('rejects a claim file that breaks the contract', async () => {

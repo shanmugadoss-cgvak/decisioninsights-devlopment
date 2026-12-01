@@ -542,11 +542,12 @@ describe('Eligibility Recommendation — issue tabs (DI-FR-EL-07 … 12)', () =>
     expect(names[1]).toMatch(/^Doctor's Note\.pdf/);
   });
 
-  it('shows the later-step note in Analysis', async () => {
+  it('shows the issue analysis in Analysis (M7)', async () => {
     const { user } = await openClaim();
-    const card = await openIssue(user, 'Able To Work');
+    const card = await openIssue(user, 'Available For Work');
     await user.click(within(card).getByRole('tab', { name: 'Analysis' }));
-    expect(panelOf(card)).toHaveTextContent('This part is built in a later step (milestone M7).');
+    expect(await within(panelOf(card)).findByText('2/5')).toBeInTheDocument();
+    expect(panelOf(card)).not.toHaveTextContent('built in a later step');
   });
 
   it('shows the conclusion, with the sub type only when there is one', async () => {
@@ -625,4 +626,178 @@ describe('Eligibility Recommendation — issue tabs (DI-FR-EL-07 … 12)', () =>
       expect(panel).toHaveTextContent('Refusal-related notes will appear here.');
     });
   });
+});
+
+/** The first match (a link can appear in both Analysis tables). */
+function firstOf(items: HTMLElement[]): HTMLElement {
+  const item = items[0];
+  if (!item) throw new Error('No match.');
+  return item;
+}
+
+/** Opens Able and its Analysis tab; returns the card and the briefing panel. */
+async function openAnalysis(user: ReturnType<typeof userEvent.setup>, name = 'Able To Work') {
+  const card = await openIssue(user, name);
+  await user.click(within(card).getByRole('tab', { name: 'Analysis' }));
+  const panel = panelOf(card);
+  await within(panel).findByRole('table', { name: `${name} facts with evidence` });
+  return { card, panel };
+}
+
+describe('Analysis tab (DI-FR-AN-01 … 07)', () => {
+  it('shows the summary chips, the facts and the findings', async () => {
+    const { user } = await openClaim();
+    const { card, panel } = await openAnalysis(user);
+    expect(panel).toHaveTextContent('AI confidence 98%');
+    expect(panel).toHaveTextContent('4/7 facts established');
+    expect(panel).toHaveTextContent('4 findings · 3 policies cited');
+    const facts = within(panel).getByRole('table', { name: 'Able To Work facts with evidence' });
+    expect(
+      within(facts)
+        .getAllByRole('columnheader')
+        .map((cell) => cell.textContent),
+    ).toEqual(['ID', 'Fact', 'Finding', 'Status', 'Evidence', 'Policy', 'Confidence']);
+    const rows = within(facts).getAllByRole('row').slice(1);
+    expect(rows).toHaveLength(7);
+    // Status by text, with the note for a disputed fact.
+    expect(rows[2]).toHaveTextContent(
+      'A3Dates unable to workHospitalized 08/03–08/04 (2 days) Claimant also said "entire week"DisputedDischargeConversationPOL-AB-00272%',
+    );
+    expect(rows[5]).toHaveTextContent('MissingNone');
+    const findings = within(panel).getByRole('table', { name: 'Able To Work findings' });
+    expect(within(findings).getAllByRole('row').slice(1)).toHaveLength(4);
+    expect(
+      within(findings).getByRole('button', { name: 'Full trace: finding 4' }),
+    ).toBeInTheDocument();
+    expect(within(panel).getByRole('region', { name: 'Facts' })).toHaveTextContent(/^Facts7/);
+    await expectNoAxeViolations(card);
+  });
+
+  it('opens the fact, the policy, a document and a quote in the drawer', async () => {
+    const { user } = await openClaim();
+    const { panel } = await openAnalysis(user);
+
+    // A3 is linked from both tables; the Facts table comes first.
+    const factLink = firstOf(within(panel).getAllByRole('button', { name: 'A3: open the fact' }));
+    await user.click(factLink);
+    let drawer = await screen.findByRole('dialog', { name: 'Fact A3' });
+    expect(drawer).toHaveTextContent('Dates unable to work');
+    expect(within(drawer).getByRole('heading', { name: 'Claimant said' })).toBeInTheDocument();
+    expect(within(drawer).getAllByText('Paul Nader', { exact: false })).toHaveLength(2);
+    expect(within(drawer).getAllByText('· earlier than the 08/03 injury')).toHaveLength(2);
+    expect(within(drawer).getByText('hospitalized Monday and Tuesday').tagName).toBe('MARK');
+    await expectNoAxeViolations(drawer);
+    await user.click(within(drawer).getByRole('button', { name: 'Close' }));
+    await waitFor(() => {
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    });
+    expect(factLink).toHaveFocus();
+
+    await user.click(
+      firstOf(within(panel).getAllByRole('button', { name: 'POL-AB-002: open the policy clause' })),
+    );
+    drawer = await screen.findByRole('dialog', { name: 'POL-AB-002' });
+    expect(drawer).toHaveTextContent('Illness or Injury — Partial Week');
+    expect(drawer).toHaveTextContent('Highlighted text is the clause the AI relied on.');
+    expect(within(drawer).getByText('including release to light or restricted duty').tagName).toBe(
+      'MARK',
+    );
+    await user.keyboard('{Escape}');
+    await waitFor(() => {
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    });
+
+    await user.click(
+      firstOf(within(panel).getAllByRole('button', { name: 'Discharge: open the source text' })),
+    );
+    drawer = await screen.findByRole('dialog', { name: 'Evidence E-001' });
+    expect(drawer).toHaveTextContent('Facts this evidence touches');
+    expect(drawer).toHaveTextContent('A5 Medical work restrictions partly supports');
+    await user.keyboard('{Escape}');
+    await waitFor(() => {
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    });
+
+    await user.click(
+      firstOf(within(panel).getAllByRole('button', { name: 'Conversation: open the source text' })),
+    );
+    drawer = await screen.findByRole('dialog', { name: 'Conversation M-0044' });
+    expect(drawer).toHaveTextContent('Verbatim claimant statement');
+    expect(drawer).toHaveTextContent(
+      'Supports factsA1 What made claimant unable to workA2 Date incapacity began',
+    );
+  });
+
+  it('traces a finding: related facts, a jump that selects a step, and Esc', async () => {
+    const { user } = await openClaim();
+    const { panel } = await openAnalysis(user);
+    const fullTrace = within(panel).getByRole('button', { name: 'Full trace: finding 1' });
+    await user.click(fullTrace);
+    const drawer = await screen.findByRole('dialog', { name: 'Finding 1' });
+    expect(drawer).toHaveTextContent('Claimant was able to work for most of the claim week');
+    expect(within(drawer).getByText('AI Reasoning').parentElement).toHaveTextContent(
+      /Hospitalization covered only 08\/03–08\/04/,
+    );
+    const tabs = within(drawer).getByRole('tablist', { name: 'Related facts' });
+    expect(
+      within(tabs)
+        .getAllByRole('tab')
+        .map((tab) => tab.textContent),
+    ).toEqual(['A3', 'A4', 'A7']);
+    // The lead fact opens first.
+    const a4 = within(tabs).getByRole('tab', { name: 'A4' });
+    expect(a4).toHaveAttribute('aria-selected', 'true');
+    a4.focus();
+    await user.keyboard('{ArrowRight}');
+    expect(within(tabs).getByRole('tab', { name: 'A7' })).toHaveFocus();
+    expect(within(drawer).getByRole('tabpanel')).toHaveTextContent('Work Search Record');
+
+    // A chip jumps to its step and keeps it selected; it switches to a fact that has the step.
+    const doctor = within(drawer).getByRole('button', {
+      name: "Doctor's Note: Show in the trace path",
+    });
+    await user.click(doctor);
+    expect(doctor).toHaveAttribute('aria-pressed', 'true');
+    expect(within(tabs).getByRole('tab', { name: 'A3' })).toHaveAttribute('aria-selected', 'true');
+    expect(within(drawer).getByRole('status')).toHaveTextContent(
+      'Selected in the trace path: Evidence E-002',
+    );
+    const clear = within(drawer).getByRole('button', { name: 'Selected: Clear highlight' });
+    expect(document.activeElement).toContainElement(clear);
+    expect(drawer.querySelectorAll('[data-dimmed]')).toHaveLength(5);
+    await expectNoAxeViolations(drawer);
+
+    // The chip again clears; Esc clears first, then closes.
+    await user.click(doctor);
+    expect(doctor).toHaveAttribute('aria-pressed', 'false');
+    await user.click(
+      within(drawer).getByRole('button', {
+        name: 'View policy in context: Show in the trace path',
+      }),
+    );
+    expect(
+      within(drawer).getByRole('button', { name: 'POL-AB-001: Show in the trace path' }),
+    ).toHaveAttribute('aria-pressed', 'true');
+    await user.keyboard('{Escape}');
+    expect(screen.getByRole('dialog', { name: 'Finding 1' })).toBeInTheDocument();
+    expect(within(drawer).queryByRole('button', { name: 'Selected: Clear highlight' })).toBeNull();
+    await user.keyboard('{Escape}');
+    await waitFor(() => {
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    });
+    expect(fullTrace).toHaveFocus();
+  });
+
+  it('shows an error with Retry when the analysis cannot load', async () => {
+    const { user } = await openClaim({ scenario: 'analysis-error' });
+    const card = await openIssue(user, 'Work Refusal');
+    await user.click(within(card).getByRole('tab', { name: 'Analysis' }));
+    const alert = await within(card).findByRole('alert', {}, { timeout: 5000 });
+    expect(alert).toHaveTextContent('Something went wrong on our side. Please try again.');
+    setMockScenario('');
+    await user.click(within(alert).getByRole('button', { name: 'Retry' }));
+    expect(
+      await within(card).findByRole('table', { name: 'Work Refusal facts with evidence' }),
+    ).toBeInTheDocument();
+  }, 15_000);
 });

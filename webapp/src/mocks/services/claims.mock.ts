@@ -9,12 +9,14 @@ import {
   toClaimDocument,
   toClaimFile,
   toFlag,
+  toIssueAnalysis,
   toNote,
   toReflectionSummary,
   toTurn,
 } from '@/api/mappers/claims';
 import type { FlagDto, NoteDto, ReflectionSummaryDto } from '@/types/api/claims';
 import { demoAccounts } from '../fixtures/provisional/auth';
+import { issueAnalysis } from '../fixtures/placeholder/analysis';
 import { conversation } from '../fixtures/placeholder/conversation';
 import { claimFile, claimFlags } from '../fixtures/provisional/claim-file';
 import { claimDocuments } from '../fixtures/provisional/documents';
@@ -128,6 +130,14 @@ export function createMockClaimsService(options: MockClaimsOptions): ClaimsServi
         failIfScenario();
         if (getMockScenario() === 'conversation-error') throw mockHttpError(500);
         return conversation(row(claimId).filed_at, options.timeZone).map(toTurn);
+      }),
+    getAnalysis: (claimId, area) =>
+      simulate(options, () => {
+        failIfScenario();
+        if (getMockScenario() === 'analysis-error') throw mockHttpError(500);
+        const analysis = issueAnalysis(area, row(claimId).filed_at, options.timeZone);
+        if (!analysis) throw mockHttpError(404);
+        return toIssueAnalysis(analysis);
       }),
     listNotes: (claimId) =>
       simulate(options, () => {

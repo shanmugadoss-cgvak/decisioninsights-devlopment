@@ -153,6 +153,32 @@
   --pv-el-close-shadow: 0 1px 3px rgba(15, 23, 42, 0.12);
   --pv-el-pill-dot-ring: 0 0 0 3px rgba(255, 255, 255, 0.6);
 
+  /* Analysis tab and trace drawer (ai-analysis-brief.css; the slate / blue / green / amber / red
+     values are the cf-* palette above). */
+  --pv-an-ok-line: #bbf7d0; /* 11: established line */
+  --pv-an-cyan: #0e7490; /* 47, 87: trace icon, findings chip */
+  --pv-an-cyan-bg: #ecfeff;
+  --pv-an-cyan-line: #a5f3fc;
+  --pv-an-quote-line: #67e8f9; /* 194: blockquote */
+  --pv-an-quote-bg: #f8feff;
+  --pv-an-violet: #7c3aed; /* 10: policy step */
+  --pv-an-violet-bg: #f5f3ff;
+  --pv-an-violet-line: #ddd6fe;
+  --pv-an-policy-bg: #fbfaff; /* 197 */
+  --pv-an-mark: #fef08a; /* 199 */
+  --pv-an-policy-mark: #e9d5ff; /* 200 */
+  --pv-an-tint: #f5f9ff; /* 133, 156: AI Reasoning, selected step */
+  --pv-an-sec-head-bg: linear-gradient(145deg, #fff, #f5f9ff); /* 125 */
+  --pv-an-sec-head-line: #eef2f7;
+  --pv-an-sec-shadow: 0 1px 3px rgba(15, 23, 42, 0.05); /* 124 */
+  --pv-an-head-bg: linear-gradient(145deg, #fff, #eff6ff); /* 109: drawer header */
+  --pv-an-head-icon-shadow: 0 1px 3px rgba(15, 23, 42, 0.1); /* 110 */
+  --pv-an-drawer-shadow: -16px 0 40px rgba(15, 23, 42, 0.2); /* 106 */
+  --pv-an-btn-shadow: 0 1px 2px rgba(15, 23, 42, 0.05); /* 141 */
+  --pv-an-tab-active-shadow: 0 2px 8px rgba(37, 99, 235, 0.12); /* 143 */
+  --pv-an-selected-ring: 0 0 0 4px rgba(37, 99, 235, 0.14); /* 156 */
+  --pv-an-selected-tag-shadow: 0 1px 3px rgba(37, 99, 235, 0.35); /* 158 */
+
   /*
    * Claim file palette (docs/05 §1, ported at M5). app-new.css styles the claim file with
    * raw colour values (the Tailwind slate / blue / green / amber / red shades, e.g. lines

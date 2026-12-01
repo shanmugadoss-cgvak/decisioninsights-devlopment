@@ -4,8 +4,8 @@
 |---|---|
 | **Product** | DecisionInsights — adjudicator workspace for flagged weekly claims |
 | **Document** | Frontend ↔ Python adjudicator API (BFF): endpoints, conventions, errors, InsightPackage mapping, mocks and gaps |
-| **Version** | 0.6 — Draft |
-| **Change log** | 0.1 (30 Nov 2026): initial draft · 0.2 (1 Dec 2026): M3 Sign in — the auth shapes the app now uses are listed (§4.1), still PROVISIONAL under G2; mocks are service-level in the browser and MSW in tests (§9) · 0.3 (1 Dec 2026): M4 Dashboard — queue shapes in use, PROVISIONAL (§4.2, G3); queue mocks and scenarios (§9) · 0.4 (1 Dec 2026): M5a — claim file, reflection summary and flag shapes in use, PROVISIONAL / PLACEHOLDER (§4.3, G4); claims mocks (§9) · 0.5 (1 Dec 2026): M5b — conversation (PLACEHOLDER, G5), documents and conclusion (PROVISIONAL, G6) shapes in use (§4.3) · 0.6 (1 Dec 2026): M6 — issue fields (PROVISIONAL; facts and conclusion PLACEHOLDER, G6) and notes shapes in use (§4.3) |
+| **Version** | 0.7 — Draft |
+| **Change log** | 0.1 (30 Nov 2026): initial draft · 0.2 (1 Dec 2026): M3 Sign in — the auth shapes the app now uses are listed (§4.1), still PROVISIONAL under G2; mocks are service-level in the browser and MSW in tests (§9) · 0.3 (1 Dec 2026): M4 Dashboard — queue shapes in use, PROVISIONAL (§4.2, G3); queue mocks and scenarios (§9) · 0.4 (1 Dec 2026): M5a — claim file, reflection summary and flag shapes in use, PROVISIONAL / PLACEHOLDER (§4.3, G4); claims mocks (§9) · 0.5 (1 Dec 2026): M5b — conversation (PLACEHOLDER, G5), documents and conclusion (PROVISIONAL, G6) shapes in use (§4.3) · 0.6 (1 Dec 2026): M6 — issue fields (PROVISIONAL; facts and conclusion PLACEHOLDER, G6) and notes shapes in use (§4.3) · 0.7 (1 Dec 2026): M7 — analysis shape in use (§4.4, PLACEHOLDER, G6; policies inside the package) |
 | **Date** | 1 December 2026 |
 | **Status** | Draft for review — **backend developer review required** |
 | **Based on** | Frontend Technical Specification v0.1 §5; PRD v0.1 §8.5 and §11; Reading Guide (backend design and "Differs from our design" items) |
@@ -152,6 +152,17 @@ Cookies are sent only on `/auth/*` calls (`withCredentials`). A 401 on any other
 |---|---|---|---|
 | `GET {claim}/issues/{area}/analysis` | — | 200 analysis (facts with IDs, status and notes, evidence chips, policies; findings; trace steps) | **Proposed (PRD §8.5, `Q11`)**. Not in Spec §5. Shape PLACEHOLDER until agreed (§8 G6) |
 | Policy clause lookup | e.g. by policy ID | Clause text with relied-on spans | Proposed; path TBD (§8 G6) |
+
+**Shape in use since M7 — PLACEHOLDER (G6, `Q11`).** Defined in `webapp/src/types/api/claims.ts` (`IssueAnalysisSchema`); built from the prototype's Analysis sample. One self-contained package per issue:
+
+- `area`, `confidence` (0–100 or null)
+- `facts [{ ref, question, value, status (established / partial / disputed / missing), note, confidence, sources [{ kind: conversation | document, ref }], message_ids, evidence_ids, stances [{ evidence_id, stance: supports | contradicts | partial }], policy_ids }]`
+- `findings [{ id, number, title, fact_refs, lead_fact_ref, policy_id, evidence_ids, confidence, reasoning }]`
+- `messages [{ id, asked, text, at, highlights [{ start, end }] }]` — the claimant's words, verbatim
+- `evidence [{ id, source { type, name, short }, file_name, location, missing, dated_at, date_flag, text, highlights }]` — `date_flag` is the server's reason a document date is outside the claim period
+- `policies [{ id, title, chunk, section, text, highlights }]`
+
+The policy clauses a package cites come **inside** it, so the separate policy-clause lookup (path TBD) is not needed by the screens yet.
 
 ### 4.5 Reflection questions
 

@@ -222,3 +222,81 @@ export interface Note {
   readonly authorInitials: string;
   readonly createdAt: string;
 }
+
+/** A highlighted range of text (start inclusive, end exclusive). */
+export interface TextRange {
+  readonly start: number;
+  readonly end: number;
+}
+
+export type FactStatus = 'established' | 'partial' | 'disputed' | 'missing';
+export type EvidenceStance = 'supports' | 'contradicts' | 'partial';
+export type SourceType = 'hospital' | 'doctor' | 'work_search' | 'employer' | 'schedule' | 'other';
+
+/** One fact of an issue's analysis (DI-FR-AN-02 … 05). */
+export interface AnalysisFact {
+  readonly ref: string;
+  readonly question: string;
+  readonly value: string;
+  readonly status: FactStatus;
+  readonly note: string | null;
+  readonly confidence: number | null;
+  readonly sources: readonly { readonly kind: 'conversation' | 'document'; readonly ref: string }[];
+  readonly messageIds: readonly string[];
+  readonly evidenceIds: readonly string[];
+  readonly stances: readonly { readonly evidenceId: string; readonly stance: EvidenceStance }[];
+  readonly policyIds: readonly string[];
+}
+
+export interface AnalysisFinding {
+  readonly id: string;
+  readonly number: string;
+  readonly title: string;
+  readonly factRefs: readonly string[];
+  readonly leadFactRef: string;
+  readonly policyId: string;
+  readonly evidenceIds: readonly string[];
+  readonly confidence: number | null;
+  readonly reasoning: string;
+}
+
+/** The claimant's words, verbatim, with the question asked. */
+export interface AnalysisMessage {
+  readonly id: string;
+  readonly asked: string | null;
+  readonly text: string;
+  readonly at: string;
+  readonly highlights: readonly TextRange[];
+}
+
+export interface AnalysisEvidence {
+  readonly id: string;
+  readonly source: { readonly type: SourceType; readonly name: string; readonly short: string };
+  readonly fileName: string;
+  readonly location: string;
+  readonly missing: boolean;
+  readonly datedAt: string | null;
+  readonly dateFlag: string | null;
+  readonly text: string;
+  readonly highlights: readonly TextRange[];
+}
+
+export interface AnalysisPolicy {
+  readonly id: string;
+  readonly title: string;
+  readonly chunk: string;
+  readonly section: string;
+  readonly text: string;
+  readonly highlights: readonly TextRange[];
+}
+
+/** One issue's analysis package (docs/06 §4.4; PLACEHOLDER, G6). */
+export interface IssueAnalysis {
+  readonly area: string;
+  readonly confidence: number | null;
+  readonly facts: readonly AnalysisFact[];
+  readonly findings: readonly AnalysisFinding[];
+  readonly messages: readonly AnalysisMessage[];
+  readonly evidence: readonly AnalysisEvidence[];
+  readonly policies: readonly AnalysisPolicy[];
+}
