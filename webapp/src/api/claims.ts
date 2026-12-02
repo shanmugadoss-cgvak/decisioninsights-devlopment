@@ -5,6 +5,7 @@
 import type { AxiosInstance } from 'axios';
 import {
   AddQuestionRequestSchema,
+  AddReasoningRequestSchema,
   CallAnswersRequestSchema,
   ClaimDocumentListSchema,
   ClaimFileSchema,
@@ -12,6 +13,7 @@ import {
   ContactAttemptRequestSchema,
   ConversationSchema,
   CreateNoteRequestSchema,
+  DecisionDraftSchema,
   NoteListSchema,
   NoteSchema,
   FlagListSchema,
@@ -20,15 +22,18 @@ import {
   ReflectionStateSchema,
   ResolveFlagRequestSchema,
   RqQuestionSchema,
+  SaveIssueDraftRequestSchema,
   SendQuestionsRequestSchema,
 } from '@/types/api/claims';
 import type {
   ClaimDocument,
   ClaimFile,
   ClaimantHistory,
+  DecisionDraft,
   Flag,
   HistoryFilters,
   IssueAnalysis,
+  IssueDraftEdit,
   Note,
   ReflectionState,
   RqQuestion,
@@ -38,6 +43,7 @@ import {
   toClaimDocument,
   toClaimFile,
   toClaimantHistory,
+  toDecisionDraft,
   toFlag,
   toIssueAnalysis,
   toNote,
@@ -93,6 +99,21 @@ export interface ClaimsService {
   getAnalysis(claimId: string, area: string): Promise<IssueAnalysis>;
   /** The claimant's previous weeks, filtered on the server — PLACEHOLDER shape (G9). */
   getHistory(claimantId: string, filters: HistoryFilters): Promise<ClaimantHistory>;
+  /** The decision draft with its version (DI-FR-DC-*; PLACEHOLDER, G7). */
+  getDecision(claimId: string): Promise<DecisionDraft>;
+  /** Autosave of one issue (DI-FR-DC-18): If-Match; 409 locked or submitted, 412 stale. */
+  saveIssueDraft(
+    claimId: string,
+    area: string,
+    edit: IssueDraftEdit,
+    version: string,
+  ): Promise<DecisionDraft>;
+  /** Add to Reasoning (DI-FR-DC-11): 409 once the reasoning is accepted. */
+  addReasoning(claimId: string, area: string, text: string): Promise<DecisionDraft>;
+  /** Accept Reasoning (DI-FR-DC-10): final. */
+  acceptReasoning(claimId: string, area: string): Promise<DecisionDraft>;
+  /** Submit one issue (DI-FR-DC-15): If-Match; the issue locks. 409 locked, 412 stale, 422 incomplete. */
+  submitIssue(claimId: string, area: string, version: string): Promise<DecisionDraft>;
 }
 
 /**
@@ -153,6 +174,23 @@ export function toCallAnswersBody(answers: readonly CallAnswer[]) {
   });
 }
 
+/** The autosave body of one issue: the override sub type by its code. */
+export function toIssueDraftBody(edit: IssueDraftEdit) {
+  return buildRequest(SaveIssueDraftRequestSchema, {
+    accept_subtype: edit.acceptSubtype,
+    accept_decision: edit.acceptDecision,
+    subtype_code: edit.acceptSubtype ? null : (edit.subtype?.code ?? null),
+    decision: edit.acceptDecision ? null : edit.decision,
+    your_reasoning: edit.yourReasoning,
+    determination_text: edit.determinationText,
+  });
+}
+
+/** The request body for Add to Reasoning: trimmed text only. */
+export function toAddReasoningBody(text: string) {
+  return buildRequest(AddReasoningRequestSchema, { text: text.trim() });
+}
+
 /** The request body for Send to Claimant: the ticked question IDs only. */
 export function toSendBody(questionIds: readonly string[]) {
   return buildRequest(SendQuestionsRequestSchema, { question_ids: [...questionIds] });
@@ -160,6 +198,8 @@ export function toSendBody(questionIds: readonly string[]) {
 
 export function createRealClaimsService(http: AxiosInstance): ClaimsService {
   const claim = (claimId: string) => `/claims/${encodeURIComponent(claimId)}`;
+  const issue = (claimId: string, area: string) =>
+    `${claim(claimId)}/decision/issues/${encodeURIComponent(area)}`;
   return {
     async get(claimId) {
       const response = await http.get(claim(claimId));
@@ -252,6 +292,33 @@ export function createRealClaimsService(http: AxiosInstance): ClaimsService {
         `${claim(claimId)}/issues/${encodeURIComponent(area)}/analysis`,
       );
       return toIssueAnalysis(parseResponse(IssueAnalysisSchema, response.data));
+    },
+    async getDecision(claimId) {
+      const response = await http.get(`${claim(claimId)}/decision`);
+      return toDecisionDraft(parseResponse(DecisionDraftSchema, response.data));
+    },
+    async saveIssueDraft(claimId, area, edit, version) {
+      const response = await http.put(issue(claimId, area), toIssueDraftBody(edit), {
+        headers: { 'If-Match': version },
+      });
+      return toDecisionDraft(parseResponse(DecisionDraftSchema, response.data));
+    },
+    async addReasoning(claimId, area, text) {
+      const response = await http.post(
+        `${issue(claimId, area)}/reasoning`,
+        toAddReasoningBody(text),
+      );
+      return toDecisionDraft(parseResponse(DecisionDraftSchema, response.data));
+    },
+    async acceptReasoning(claimId, area) {
+      const response = await http.post(`${issue(claimId, area)}/reasoning/accept`);
+      return toDecisionDraft(parseResponse(DecisionDraftSchema, response.data));
+    },
+    async submitIssue(claimId, area, version) {
+      const response = await http.post(`${issue(claimId, area)}/submit`, undefined, {
+        headers: { 'If-Match': version },
+      });
+      return toDecisionDraft(parseResponse(DecisionDraftSchema, response.data));
     },
   };
 }

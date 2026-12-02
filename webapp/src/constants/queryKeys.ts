@@ -13,6 +13,7 @@ export const queryKeys = {
   claimConversation: (claimId: string) => ['claim', claimId, 'conversation'] as const,
   claimDocuments: (claimId: string) => ['claim', claimId, 'documents'] as const,
   claimNotes: (claimId: string) => ['claim', claimId, 'notes'] as const,
+  claimDecision: (claimId: string) => ['claim', claimId, 'decision'] as const,
   /** A document's file while the viewer is open (not kept afterwards). */
   documentContent: (claimId: string, documentId: string) =>
     ['claim', claimId, 'document', documentId] as const,

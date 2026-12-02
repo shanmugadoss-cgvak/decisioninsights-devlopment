@@ -4,8 +4,8 @@
 |---|---|
 | **Product** | DecisionInsights — adjudicator workspace for flagged weekly claims |
 | **Document** | Page-by-page workflow, every button and interaction, states, messages, validations and responsive behaviour |
-| **Version** | 1.4 — Draft |
-| **Change log** | 0.1 (30 Nov 2026): initial draft · 0.2 (30 Nov 2026): owner answers recorded — brand "DecisionInsights" (`Q2`), only the confirmed Skip ships (`Q29`), desktop-only with a documented reflow exception (`Q28`); Claim Adjudication target per A10 · 0.3 (1 Dec 2026): Sign in as built at M3 (§3.4) — new texts flagged for wording approval; Demo accounts small text recorded (§17.3) · 0.4 (1 Dec 2026): Demo accounts panel removed (project owner, M3 review) — §3, §3.4, §15, §17.3 · 0.5 (1 Dec 2026): Dashboard as built at M4 (§4.5): differences from the prototype, new texts for wording approval, findings; §17.3 rows · 0.6 (1 Dec 2026): M4 approved and merged (§4.5); Claim file 5a as built (§6.7) — differences, new texts, contrast findings (§17.3) · 0.7 (1 Dec 2026): M5a approved; Overview tabs as built (§6.8); §6.4 prototype note corrected; contrast findings for the green chip and dimmed answers (§17.3) · 0.8 (1 Dec 2026): M6 Eligibility Recommendation as built (§7.3): differences from the prototype, new texts, Verify item; §17.3 Able Deny vs conclusion · 0.9 (1 Dec 2026): M7 Analysis tab and trace drawer as built (§8.3): differences, new texts, sample-data notes; §17.3 dimmed trace steps · 1.0 (1 Dec 2026): M8a right rail as built (§12.1): differences, new texts, sample-data notes; §17.3 faded skipped questions · 1.1 (1 Dec 2026): M8b Claimant History as built (§13.1): differences, new texts, sample-data notes; §17.3 dimmed history issues · 1.2 (2 Dec 2026): M8c document viewer as built (§14.3, look proposed, to approve) · 1.3 (2 Dec 2026): M8c approved; M9a Decision frame and Reflection Questions as built (§9.6): differences, new texts; §17.3 locked fade · 1.4 (2 Dec 2026): M9a approved; M9b Call Claimant as built (§9.7): differences, new texts; §17.3 attempt chip contrast |
+| **Version** | 1.5 — Draft |
+| **Change log** | 0.1 (30 Nov 2026): initial draft · 0.2 (30 Nov 2026): owner answers recorded — brand "DecisionInsights" (`Q2`), only the confirmed Skip ships (`Q29`), desktop-only with a documented reflow exception (`Q28`); Claim Adjudication target per A10 · 0.3 (1 Dec 2026): Sign in as built at M3 (§3.4) — new texts flagged for wording approval; Demo accounts small text recorded (§17.3) · 0.4 (1 Dec 2026): Demo accounts panel removed (project owner, M3 review) — §3, §3.4, §15, §17.3 · 0.5 (1 Dec 2026): Dashboard as built at M4 (§4.5): differences from the prototype, new texts for wording approval, findings; §17.3 rows · 0.6 (1 Dec 2026): M4 approved and merged (§4.5); Claim file 5a as built (§6.7) — differences, new texts, contrast findings (§17.3) · 0.7 (1 Dec 2026): M5a approved; Overview tabs as built (§6.8); §6.4 prototype note corrected; contrast findings for the green chip and dimmed answers (§17.3) · 0.8 (1 Dec 2026): M6 Eligibility Recommendation as built (§7.3): differences from the prototype, new texts, Verify item; §17.3 Able Deny vs conclusion · 0.9 (1 Dec 2026): M7 Analysis tab and trace drawer as built (§8.3): differences, new texts, sample-data notes; §17.3 dimmed trace steps · 1.0 (1 Dec 2026): M8a right rail as built (§12.1): differences, new texts, sample-data notes; §17.3 faded skipped questions · 1.1 (1 Dec 2026): M8b Claimant History as built (§13.1): differences, new texts, sample-data notes; §17.3 dimmed history issues · 1.2 (2 Dec 2026): M8c document viewer as built (§14.3, look proposed, to approve) · 1.3 (2 Dec 2026): M8c approved; M9a Decision frame and Reflection Questions as built (§9.6): differences, new texts; §17.3 locked fade · 1.4 (2 Dec 2026): M9a approved; M9b Call Claimant as built (§9.7): differences, new texts; §17.3 attempt chip contrast · 1.5 (2 Dec 2026): M10 split into 10a / 10b (project owner); §10.4 as built (M10a): rows, Accept cards, reasoning, determination text, Submit, autosave, differences and new texts |
 | **Date** | 1 December 2026 |
 | **Status** | Draft for review |
 | **Based on** | Claim File Design Document v1.3 (§4 wireframes, §7 Elements and behavior, §8 States and messages, D1), approved prototype (`poc-reference/`), PRD v0.1 §6 |
@@ -726,6 +726,34 @@ The open issue panel is up to 560 px tall before it scrolls. Drafts autosave 800
 | Last issue submitted | "Issue: … saved. All issues are decided. Select Complete to finish the decision." (amber, stays up) | — |
 
 "(override)" is added where the adjudicator changed the AI sub type or decision.
+
+### 10.4 As built (M10a, 2 Dec 2026)
+
+M10 is reviewed in two parts (project owner, 2 Dec 2026): **10a** the decision for each issue (§10.1–§10.3) and **10b** Adjudicator Notes and Complete ([§11](#11-complete)). 10a is built on `feature/m10a-issue-decision`. It was compared side by side with the prototype at 1440, 1280 and 1024 px (within 4 px) for an open issue, an override, Add to Reasoning and a submitted row; the design screenshots were not compared separately this time.
+
+**What is built:**
+
+- **Rows:** status pill Pending → Allowed / Denied / Cleared in the prototype colours; **Show More / Show Less** opens the issue (several can be open; the panel scrolls after 560 px). Edits are kept while an issue is closed.
+- **AI Reasoning badge:** the popover ("AI Reasoning" and the text) shows on hover and when the row gets keyboard focus, closes with Esc and stays open while the pointer is over it. The badge stays inside the row button, as on the Eligibility rows (M6), so the reasoning is also part of the row's description for screen readers.
+- **Inside an issue:** the hint, the two Accept cards (real tick boxes, pencil button, "New subtype" / "New decision" dropdown in the card, focus moved to it), AI REASONING with Accept Reasoning (final) and Add to Reasoning (confirmation, name and time on each addition), YOUR REASONING (required, counter), DETERMINATION TEXT with Reset (red confirmation; nothing to reset only moves focus to the text), the summary and Submit, all as §10.2.
+- **Autosave:** 800 ms after the last change, with "Saving…" / "Saved" at the end of the hint line (announced politely). A `412` fetches the latest draft and applies the edit on top once (N13). A `409` shows "The decision changed elsewhere. The latest status is shown." and refreshes the draft and the lock (N12). Any other failure shows "Not saved. Retry" there and a toast; the edits stay on screen.
+- **Submit:** saves any waiting edit first; no confirmation. The issue then locks and closes, focus goes back to its row, the Overview chip ("n issues resolved of 3") updates, and the notice centre shows the §10.3 message: green and cleared after 6 s, or amber and kept after the last issue.
+- **While locked:** the rows can be opened and read; every control is unavailable, and Submit gives "Adjudication process locked" on hover and keyboard focus.
+- **Not yet:** Adjudicator Notes and Complete still open the later-step note, now pointing to M10b.
+
+**Differences from the prototype:**
+
+- Submit stays focusable while unavailable and shows what is missing on hover **and** keyboard focus (the prototype disables it and uses a mouse-only `title`). Same rule as M9.
+- The AI Reasoning popover also opens on keyboard focus (the prototype is hover only; WCAG 1.4.13).
+- The draft is kept on the server, so edits survive a reload (the prototype loses them).
+- The amber "All issues are decided" message stays until another message replaces it (the prototype removes it after 10 minutes).
+- The pencil in the hint has a text alternative ("✎"); the prototype hides it from screen readers.
+- Limits (**Proposed**; the prototype has none): determination text 4,000 characters, each added reasoning 2,000 characters. Your reasoning keeps the designed 2,000.
+
+**New texts (wording to approve):**
+
+- visible: "Saving…", "Saved", "Not saved." with "Retry"; the toasts "The decision changed elsewhere. The latest status is shown." and "The decision could not be saved. Your changes are still here — please try again."
+- screen-reader names: "Your reasoning for {issue}", "Determination text for {issue}", "Submit {issue}: {subtype}, {decision}", and the row description ending "Adjudicator decision: {status}. AI reasoning: {text}"
 
 ## 11. Complete
 

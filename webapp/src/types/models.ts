@@ -237,6 +237,54 @@ export interface ReflectionState {
   readonly closeReason: 'deadline' | 'call_window' | null;
 }
 
+export type OverrideDecision = 'allow' | 'deny' | 'clear';
+export type IssueOutcome = 'allowed' | 'denied' | 'cleared';
+
+export interface SubtypeOption {
+  readonly code: number;
+  readonly label: string;
+}
+
+/** An addition to the AI reasoning: read-only once saved (DI-FR-DC-11). */
+export interface ReasoningAddition {
+  readonly id: string;
+  readonly text: string;
+  readonly author: string;
+  readonly at: string;
+}
+
+/** The adjudicator's choices that the draft autosaves (DI-FR-DC-18). */
+export interface IssueDraftEdit {
+  readonly acceptSubtype: boolean;
+  readonly acceptDecision: boolean;
+  /** The override sub type; null while the AI value is accepted or none is picked yet. */
+  readonly subtype: SubtypeOption | null;
+  /** The override decision; null while the AI value is accepted or none is picked yet. */
+  readonly decision: OverrideDecision | null;
+  readonly yourReasoning: string;
+  readonly determinationText: string;
+}
+
+/** One issue of the decision draft (docs/07 §1.1; PLACEHOLDER, G7). */
+export interface IssueDraft extends IssueDraftEdit {
+  readonly area: string;
+  /** The AI-suggested determination text, for Reset (DI-FR-DC-13). */
+  readonly aiDeterminationText: string;
+  readonly subtypeOptions: readonly SubtypeOption[];
+  readonly reasoningAccepted: boolean;
+  readonly reasoningAdditions: readonly ReasoningAddition[];
+  readonly submittedAt: string | null;
+  readonly outcome: IssueOutcome | null;
+  readonly override: boolean;
+}
+
+/** The decision draft; the server owns it and its version (If-Match). */
+export interface DecisionDraft {
+  readonly version: string;
+  readonly issues: readonly IssueDraft[];
+  readonly updatedAt: string;
+}
+
 export type FlagSeverity = 'high' | 'medium' | 'low';
 export type FlagState = 'open' | 'resolved' | 'no_resolution_needed';
 

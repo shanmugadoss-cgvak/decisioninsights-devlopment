@@ -2,8 +2,8 @@ import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Locator, type Page } from '@playwright/test';
 
 /**
- * Claim file (M5–M9b): page layout, top bar, notice centre, Overview, Eligibility, Analysis, the right rail, Claimant History
- * and the Decision section with the Reflection Questions step —
+ * Claim file (M5–M10a): page layout, top bar, notice centre, Overview, Eligibility, Analysis, the right rail, Claimant History
+ * and the Decision section with the Reflection Questions step and the per-issue decision —
  * journey, CSP, accessibility, storage and layout parity with the prototype
  * (docs/09 §4, §6, §12; DI-FR-SH-02 … 08, DI-FR-OV-01 … 10). Runs on the mock layer.
  */
@@ -1202,6 +1202,222 @@ test.describe('Reflection Questions: Call Claimant (M9b)', () => {
       body: await pocCard.screenshot(),
       contentType: 'image/png',
     });
+    await poc.close();
+  });
+});
+
+test.describe('Decision: one issue at a time (M10a)', () => {
+  /** Opens Decision and skips the reflection questions, so the decision is unlocked. */
+  async function openUnlocked(page: Page) {
+    await openClaim(page);
+    await page.getByRole('button', { name: 'Expand Decision' }).click();
+    await page.getByRole('button', { name: 'Skip Questions' }).click();
+    await page.getByRole('button', { name: 'Confirm' }).click();
+    await expect(page.locator('#decision-rq-card')).toHaveCount(0);
+    return page.locator('section[aria-labelledby=decision-title]');
+  }
+  const issue = (section: Locator, name: string) => section.getByRole('article', { name });
+  const head = (row: Locator) => row.getByRole('button').first();
+
+  test('accepts Able, overrides Available, adds reasoning on Work Refusal, with no axe violations', async ({
+    page,
+  }) => {
+    const section = await openUnlocked(page);
+    const notices = page.getByRole('status', { name: 'Notifications' });
+
+    const able = issue(section, 'Able To Work');
+    await head(able).click();
+    await expect(able.getByRole('checkbox', { name: 'Accept Decision Deny' })).toBeChecked();
+    expect(await axeIssues(page)).toEqual([]);
+    await able.getByRole('button', { name: 'Submit Able: Illness or Injury, Deny' }).click();
+    await expect(notices).toContainText('Able To Work: Denied saved. 2 issues left to decide.');
+    await expect(head(able)).toHaveAttribute('aria-expanded', 'false');
+    await expect(head(able)).toBeFocused();
+    await expect(head(able)).toContainText('Denied');
+    await expect(page.getByText('1 issue resolved of 3')).toBeVisible();
+    // The green message goes after 6 s (prototype-new.js 3802).
+    await expect(notices).not.toContainText('Able To Work: Denied saved.', { timeout: 9_000 });
+
+    const available = issue(section, 'Available For Work');
+    await head(available).click();
+    await available
+      .getByRole('button', { name: 'Change the decision (AI: No issue found)' })
+      .click();
+    const select = available.getByRole('combobox', { name: 'New decision' });
+    await expect(select).toBeFocused();
+    await select.selectOption('deny');
+    const submit = available.getByRole('button', { name: /^Submit Available/ });
+    await expect(submit).toHaveAttribute('aria-disabled', 'true');
+    await submit.focus();
+    await expect(
+      page.getByText('To record the decision, give your reasoning.', { exact: true }).last(),
+    ).toBeVisible();
+    await available
+      .getByRole('textbox', { name: 'Your reasoning for Available For Work' })
+      .fill('No childcare in place for the week.');
+    await expect(available.getByText('Saved', { exact: true })).toBeVisible();
+    expect(await axeIssues(page)).toEqual([]);
+    await submit.click();
+    await expect(notices).toContainText(
+      'Available For Work: Denied (override) saved. 1 issue left to decide.',
+    );
+
+    const refusal = issue(section, 'Work Refusal');
+    await head(refusal).click();
+    const add = refusal.getByRole('button', { name: 'Add to Reasoning' });
+    await add.click();
+    // Its colours fade in over 150 ms.
+    await expect(add).toHaveCSS('background-color', 'rgb(37, 99, 235)');
+    await refusal
+      .getByRole('textbox', { name: 'Additional Reasoning' })
+      .fill('The employer confirmed no offer was made.');
+    expect(await axeIssues(page)).toEqual([]);
+    await refusal.getByRole('button', { name: 'Save reasoning' }).click();
+    await page.getByRole('button', { name: 'Confirm' }).click();
+    await expect(refusal.getByText('The employer confirmed no offer was made.')).toBeVisible();
+    await refusal.getByRole('button', { name: 'Accept Reasoning' }).click();
+    await expect(refusal.getByRole('button', { name: 'Reasoning Accepted' })).toBeVisible();
+    await refusal.getByRole('button', { name: /^Submit Work Refusal/ }).click();
+    await expect(notices).toContainText(
+      'Work Refusal: Cleared saved. All issues are decided. Select Complete to finish the decision.',
+    );
+    await expect(page.getByText('3 issues resolved of 3')).toBeVisible();
+    expect(await axeIssues(page)).toEqual([]);
+  });
+
+  test('an open issue, an override, Add to Reasoning and a submitted row sit where the prototype puts them', async ({
+    page,
+    browser,
+  }, testInfo) => {
+    // Two browsers and four states, so this takes longer than most.
+    test.setTimeout(90_000);
+    const poc = await browser.newPage({ viewport: { width: 1440, height: 1300 } });
+    await poc.goto(POC_CLAIM);
+    await poc.waitForLoadState('networkidle');
+    const pocToggle = poc.locator('[data-section-toggle=adjudicator]');
+    if ((await pocToggle.getAttribute('aria-expanded')) === 'false') await pocToggle.click();
+    await poc.locator('[data-rq-head-mode=proceed]').click();
+    await poc.getByRole('button', { name: 'Confirm' }).last().click();
+    await page.setViewportSize({ width: 1440, height: 1300 });
+    const section = await openUnlocked(page);
+    await page.evaluate(() => document.fonts.ready);
+
+    const able = issue(section, 'Able To Work');
+    const pocAble = poc.locator('[data-decision-card] .issue-card[data-issue=able]');
+    await head(able).click();
+    await pocAble.locator('[data-issue-toggle]').click();
+    // Positions are compared inside the issue, so a difference higher up is not counted twice.
+    const near = async (
+      name: string,
+      [ours, oursIn]: [Locator, Locator],
+      [theirs, theirsIn]: [Locator, Locator],
+      skip: string[] = [],
+    ) => {
+      const [s, t] = [await oursIn.boundingBox(), await theirsIn.boundingBox()];
+      const [a, b] = [await ours.first().boundingBox(), await theirs.first().boundingBox()];
+      if (!a || !b || !s || !t) throw new Error(`${name} not visible.`);
+      const diffs = {
+        x: a.x - s.x - (b.x - t.x),
+        y: a.y - s.y - (b.y - t.y),
+        width: a.width - b.width,
+        height: a.height - b.height,
+      };
+      for (const [key, diff] of Object.entries(diffs)) {
+        if (skip.includes(key)) continue;
+        expect(Math.abs(diff), `${name} ${key}`).toBeLessThanOrEqual(4);
+      }
+    };
+    const inAble = (ours: Locator, theirs: Locator, name: string, skip: string[] = []) =>
+      near(name, [ours, able], [theirs, pocAble], skip);
+
+    await inAble(able, pocAble, 'open issue');
+    await inAble(head(able), pocAble.locator('[data-issue-toggle]'), 'issue heading');
+    await inAble(
+      able.getByText(/^Ticked means/).locator('..'),
+      pocAble.locator('.ai-accept-help'),
+      'hint',
+    );
+    const cards = able.locator('input[type=checkbox]');
+    const pocCards = pocAble.locator('.ai-accept-card');
+    await inAble(cards.nth(0).locator('xpath=../..'), pocCards.nth(0), 'Accept Subtype card');
+    await inAble(cards.nth(1).locator('xpath=../..'), pocCards.nth(1), 'Accept Decision card');
+    await inAble(
+      able.getByRole('button', { name: 'Accept Reasoning' }),
+      pocAble.locator('[data-reasoning-mode=accept]'),
+      'Accept Reasoning',
+    );
+    await inAble(
+      able.getByRole('textbox', { name: 'Determination text for Able To Work' }),
+      pocAble.locator('[data-determination-text]'),
+      'determination text',
+    );
+    await inAble(
+      able.getByRole('button', { name: /^Submit Able/ }),
+      pocAble.locator('[data-issue-submit]'),
+      'Submit',
+    );
+    await testInfo.attach('react-issue', {
+      body: await able.screenshot(),
+      contentType: 'image/png',
+    });
+    await testInfo.attach('prototype-issue', {
+      body: await pocAble.screenshot(),
+      contentType: 'image/png',
+    });
+
+    // Add to Reasoning.
+    await able.getByRole('button', { name: 'Add to Reasoning' }).click();
+    await pocAble.locator('[data-reasoning-mode=add]').click();
+    await inAble(
+      able.getByRole('textbox', { name: 'Additional Reasoning' }),
+      pocAble.locator('[data-reasoning-new-text]'),
+      'Additional Reasoning',
+    );
+    await inAble(
+      able.getByRole('button', { name: 'Save reasoning' }),
+      pocAble.locator('[data-reasoning-save]'),
+      'Save reasoning',
+    );
+    await able.getByRole('button', { name: 'Cancel' }).click();
+    await pocAble.locator('[data-reasoning-cancel]').click();
+
+    // The override: Accept Decision unticked, the dropdown in the card.
+    await able.getByRole('button', { name: 'Change the decision (AI: Deny)' }).click();
+    await pocAble.locator('[data-ai-change=decision]').click();
+    await inAble(cards.nth(1).locator('xpath=../..'), pocCards.nth(1), 'override card');
+    await inAble(
+      able.getByRole('combobox', { name: 'New decision' }),
+      pocAble.locator('[data-override-decision]'),
+      'New decision',
+    );
+    await testInfo.attach('react-override', {
+      body: await able.screenshot(),
+      contentType: 'image/png',
+    });
+    await testInfo.attach('prototype-override', {
+      body: await pocAble.screenshot(),
+      contentType: 'image/png',
+    });
+
+    // Submitted: ticked again, submitted, closed.
+    await cards.nth(1).locator('..').click();
+    await expect(cards.nth(1)).toBeChecked();
+    await pocCards.nth(1).locator('.ai-check').click();
+    await expect(pocAble.locator('[data-accept-recommendation]')).toBeChecked();
+    await able.getByRole('button', { name: /^Submit Able/ }).click();
+    await pocAble.locator('[data-issue-submit]').click();
+    await expect(head(able)).toHaveAttribute('aria-expanded', 'false');
+    await near(
+      'submitted row',
+      [able, section],
+      [pocAble, poc.locator('[data-decision-card]')],
+      ['y'],
+    );
+    await inAble(
+      head(able).getByText('Denied', { exact: true }),
+      pocAble.locator('.decision-status'),
+      'status',
+    );
     await poc.close();
   });
 });

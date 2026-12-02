@@ -40,6 +40,13 @@ export const MOCK_SCENARIOS = {
   'reflection-error': 'Claim file: the reflection state fails with 500 (error panel with Retry).',
   'reflection-save-fails':
     'Claim file: every reflection action (add, remove, send, skip, log a call, save responses) fails with 500; nothing changes.',
+  'decision-error': 'Claim file: the decision draft fails with 500 (error panel with Retry).',
+  'decision-stale':
+    'Claim file: the first draft save answers 412 (changed elsewhere); the latest draft is fetched and the edits applied again (N13).',
+  'decision-locked':
+    'Claim file: every decision write (save, reasoning, Submit) answers 409; the latest state is shown (N12).',
+  'decision-save-fails':
+    'Claim file: every decision write (save, reasoning, Submit) fails with 500; the edits stay on screen.',
   'session-expired': 'Every data call fails with 401 after the refresh failed (N4).',
 } as const;
 

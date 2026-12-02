@@ -303,6 +303,67 @@ export const CallAnswersRequestSchema = z.strictObject({
 });
 export type CallAnswersRequestDto = z.infer<typeof CallAnswersRequestSchema>;
 
+/**
+ * Decision draft (docs/06 §4.6, docs/07 §1.1) — PLACEHOLDER (gap G7, Q7, Q21): one decision
+ * per issue with Allow / Deny / Clear. The AI values (sub type, recommendation, reasoning)
+ * come from the claim's issues; the draft holds the adjudicator's choices. `subtype` and
+ * `decision` are the overrides (null while the AI value is accepted).
+ */
+export const OVERRIDE_DECISIONS = ['allow', 'deny', 'clear'] as const;
+export const ISSUE_OUTCOMES = ['allowed', 'denied', 'cleared'] as const;
+/** Your reasoning, at most 2,000 characters (DI-FR-DC-12). */
+export const YOUR_REASONING_MAX = 2000;
+/** Additional reasoning, at most 2,000 characters (Proposed). */
+export const ADDED_REASONING_MAX = 2000;
+/** Determination text, at most 4,000 characters (Proposed; Spec §4.3.4 only says non-empty). */
+export const DETERMINATION_MAX = 4000;
+
+const SubtypeOptionSchema = z.object({ code: z.number().int(), label: z.string() });
+
+export const IssueDraftSchema = z.object({
+  area: z.string(),
+  accept_subtype: z.boolean(),
+  accept_decision: z.boolean(),
+  subtype: SubtypeOptionSchema.nullable(),
+  decision: z.enum(OVERRIDE_DECISIONS).nullable(),
+  your_reasoning: z.string(),
+  determination_text: z.string(),
+  ai_determination_text: z.string(),
+  subtype_options: z.array(SubtypeOptionSchema),
+  reasoning_accepted: z.boolean(),
+  reasoning_additions: z.array(
+    z.object({ id: z.string(), text: z.string(), author: z.string(), at: z.string() }),
+  ),
+  submitted_at: z.string().nullable(),
+  outcome: z.enum(ISSUE_OUTCOMES).nullable(),
+  override: z.boolean(),
+});
+export type IssueDraftDto = z.infer<typeof IssueDraftSchema>;
+
+export const DecisionDraftSchema = z.object({
+  version: z.string(),
+  issues: z.array(IssueDraftSchema),
+  updated_at: z.string(),
+});
+export type DecisionDraftDto = z.infer<typeof DecisionDraftSchema>;
+
+/** The autosaved draft of one issue (PUT …/decision/issues/{area}, with If-Match). */
+export const SaveIssueDraftRequestSchema = z.strictObject({
+  accept_subtype: z.boolean(),
+  accept_decision: z.boolean(),
+  subtype_code: z.number().int().nullable(),
+  decision: z.enum(OVERRIDE_DECISIONS).nullable(),
+  your_reasoning: z.string().max(YOUR_REASONING_MAX),
+  determination_text: z.string().max(DETERMINATION_MAX),
+});
+export type SaveIssueDraftRequestDto = z.infer<typeof SaveIssueDraftRequestSchema>;
+
+/** Add to Reasoning (POST …/reasoning). */
+export const AddReasoningRequestSchema = z.strictObject({
+  text: z.string().trim().min(1).max(ADDED_REASONING_MAX),
+});
+export type AddReasoningRequestDto = z.infer<typeof AddReasoningRequestSchema>;
+
 export const FlagSchema = z.object({
   id: z.string().min(1),
   severity: z.enum(['high', 'medium', 'low']),

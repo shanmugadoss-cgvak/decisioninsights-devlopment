@@ -6,14 +6,17 @@ import { issueAnalysis } from '@/mocks/fixtures/placeholder/analysis';
 import { claimantHistory } from '@/mocks/fixtures/placeholder/history';
 import { conversation } from '@/mocks/fixtures/placeholder/conversation';
 import { claimFile, claimFlags } from '@/mocks/fixtures/provisional/claim-file';
+import { decisionDraft } from '@/mocks/fixtures/provisional/decision';
 import { claimDocuments } from '@/mocks/fixtures/provisional/documents';
 import { queueClaims } from '@/mocks/fixtures/provisional/queue';
 import {
   createRealClaimsService,
   toAddQuestionBody,
+  toAddReasoningBody,
   toCallAnswersBody,
   toContactAttemptBody,
   toHistoryParams,
+  toIssueDraftBody,
   toNoteBody,
   toResolveBody,
   toSendBody,
@@ -603,6 +606,169 @@ describe('real claims service (PROVISIONAL / PLACEHOLDER contract, docs/06 §4.3
     await expect(claims().getHistory('c1', EMPTY_FILTERS)).rejects.toMatchObject({
       kind: 'contract',
     });
+  });
+
+  it('reads the decision draft and saves one issue with If-Match (PLACEHOLDER, G7)', async () => {
+    const draft = decisionDraft(claimFile(row.item).issues, new Date('2026-09-04T14:00:00Z'), 3);
+    const seen: { path: string; ifMatch: string | null; body: unknown }[] = [];
+    server.use(
+      http.get(`${BASE}/claims/:id/decision`, () => HttpResponse.json(draft)),
+      http.put(`${BASE}/claims/:id/decision/issues/:area`, async ({ request }) => {
+        seen.push({
+          path: new URL(request.url).pathname,
+          ifMatch: request.headers.get('If-Match'),
+          body: await request.json(),
+        });
+        return HttpResponse.json({ ...draft, version: '4' });
+      }),
+    );
+    const read = await claims().getDecision('c 1');
+    expect(read.version).toBe('3');
+    expect(read.issues[0]).toMatchObject({
+      area: 'ABLE',
+      acceptSubtype: true,
+      acceptDecision: true,
+      subtype: null,
+      decision: null,
+      submittedAt: null,
+      outcome: null,
+      reasoningAdditions: [],
+    });
+    expect(read.issues[0]?.subtypeOptions[0]).toEqual({ code: 1, label: 'Illness or Injury' });
+
+    const saved = await claims().saveIssueDraft(
+      'c 1',
+      'A/B',
+      {
+        acceptSubtype: false,
+        acceptDecision: false,
+        subtype: { code: 3, label: 'Medical restriction' },
+        decision: 'allow',
+        yourReasoning: 'Cleared on 08/05.',
+        determinationText: 'Text',
+      },
+      '3',
+    );
+    expect(saved.version).toBe('4');
+    expect(seen).toEqual([
+      {
+        path: '/api/v1/adjudicator/claims/c%201/decision/issues/A%2FB',
+        ifMatch: '3',
+        body: {
+          accept_subtype: false,
+          accept_decision: false,
+          subtype_code: 3,
+          decision: 'allow',
+          your_reasoning: 'Cleared on 08/05.',
+          determination_text: 'Text',
+        },
+      },
+    ]);
+  });
+
+  it('sends no override for a ticked box, and refuses texts over their limits', () => {
+    const edit = {
+      acceptSubtype: true,
+      acceptDecision: true,
+      subtype: { code: 3, label: 'Medical restriction' },
+      decision: 'deny' as const,
+      yourReasoning: '',
+      determinationText: 'Text',
+    };
+    expect(toIssueDraftBody(edit)).toMatchObject({ subtype_code: null, decision: null });
+    expect(() => toIssueDraftBody({ ...edit, yourReasoning: 'x'.repeat(2001) })).toThrow();
+    expect(() => toIssueDraftBody({ ...edit, determinationText: 'x'.repeat(4001) })).toThrow();
+    expect(toAddReasoningBody('  More facts.  ')).toEqual({ text: 'More facts.' });
+    expect(() => toAddReasoningBody('   ')).toThrow();
+    expect(() => toAddReasoningBody('x'.repeat(2001))).toThrow();
+  });
+
+  it('adds and accepts reasoning, submits with If-Match, and maps 409 and 412', async () => {
+    const draft = decisionDraft(claimFile(row.item).issues, new Date('2026-09-04T14:00:00Z'), 5);
+    const calls: unknown[][] = [];
+    const record = async (request: Request) => {
+      const text = await request.text();
+      calls.push([
+        new URL(request.url).pathname,
+        request.headers.get('If-Match'),
+        text === '' ? null : (JSON.parse(text) as unknown),
+      ]);
+    };
+    server.use(
+      http.post(`${BASE}/claims/:id/decision/issues/:area/reasoning`, async ({ request }) => {
+        await record(request);
+        return HttpResponse.json(draft);
+      }),
+      http.post(
+        `${BASE}/claims/:id/decision/issues/:area/reasoning/accept`,
+        async ({ request }) => {
+          await record(request);
+          return HttpResponse.json(draft);
+        },
+      ),
+      http.post(`${BASE}/claims/:id/decision/issues/:area/submit`, async ({ request }) => {
+        await record(request);
+        return HttpResponse.json({
+          ...draft,
+          issues: draft.issues.map((issue, index) =>
+            index === 0
+              ? { ...issue, submitted_at: '2026-09-04T14:05:00Z', outcome: 'denied' }
+              : issue,
+          ),
+        });
+      }),
+    );
+    await claims().addReasoning('c1', 'ABLE', ' Seen the note. ');
+    await claims().acceptReasoning('c1', 'ABLE');
+    const submitted = await claims().submitIssue('c1', 'ABLE', '5');
+    expect(submitted.issues[0]).toMatchObject({
+      submittedAt: '2026-09-04T14:05:00Z',
+      outcome: 'denied',
+      override: false,
+    });
+    const path = '/api/v1/adjudicator/claims/c1/decision/issues/ABLE';
+    expect(calls).toEqual([
+      [`${path}/reasoning`, null, { text: 'Seen the note.' }],
+      [`${path}/reasoning/accept`, null, null],
+      [`${path}/submit`, '5', null],
+    ]);
+
+    server.use(
+      http.post(`${BASE}/claims/:id/decision/issues/:area/submit`, () =>
+        HttpResponse.json({ detail: 'Locked' }, { status: 409 }),
+      ),
+      http.put(`${BASE}/claims/:id/decision/issues/:area`, () =>
+        HttpResponse.json({ detail: 'Stale' }, { status: 412 }),
+      ),
+    );
+    await expect(claims().submitIssue('c1', 'ABLE', '5')).rejects.toMatchObject({
+      kind: 'conflict',
+      status: 409,
+    });
+    await expect(
+      claims().saveIssueDraft(
+        'c1',
+        'ABLE',
+        {
+          acceptSubtype: true,
+          acceptDecision: true,
+          subtype: null,
+          decision: null,
+          yourReasoning: '',
+          determinationText: 'Text',
+        },
+        '5',
+      ),
+    ).rejects.toMatchObject({ kind: 'precondition_failed', status: 412 });
+  });
+
+  it('rejects a decision draft that breaks the contract', async () => {
+    server.use(
+      http.get(`${BASE}/claims/:id/decision`, () =>
+        HttpResponse.json({ version: '1', issues: [{ area: 'ABLE', outcome: 'maybe' }] }),
+      ),
+    );
+    await expect(claims().getDecision('c1')).rejects.toMatchObject({ kind: 'contract' });
   });
 
   it('rejects a claim file that breaks the contract', async () => {

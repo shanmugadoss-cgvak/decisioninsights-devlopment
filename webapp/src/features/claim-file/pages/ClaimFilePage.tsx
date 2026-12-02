@@ -26,6 +26,7 @@ import { issueDocuments, issueTurns } from '../eligibility/issueRules';
 import { FactsTable, IssueConclusion, IssueNotes } from '../eligibility/IssuePanels';
 import { ClaimTopBar } from '../layout/ClaimTopBar';
 import { NoticeCentre } from '../layout/NoticeCentre';
+import type { LocalNotice } from '../noticeMessages';
 import { AttentionRequiredCard } from '../overview/AttentionRequiredCard';
 import { ClaimInsightsCard } from '../overview/ClaimInsightsCard';
 import { ConclusionTab } from '../overview/ConclusionTab';
@@ -33,6 +34,9 @@ import { ConversationTab } from '../overview/ConversationTab';
 import { DocumentsTab } from '../overview/DocumentsTab';
 import { OverviewSection } from '../overview/OverviewSection';
 import { RightRail } from '../rail/RightRail';
+
+/** How long a green Submit message stays in the notice centre (prototype-new.js 3802). */
+const LOCAL_NOTICE_MS = 6000;
 
 /**
  * Claim file — `/claims/:claimId` (docs/03 §5–§6; prototype claim-file-process-new.html).
@@ -58,6 +62,18 @@ export function ClaimFilePage({ previousWeek = false }: { readonly previousWeek?
   const [toast, setToast] = useState<ToastMessage | null>(null);
   const [decisionOpen, setDecisionOpen] = useState(false);
   const [revealCount, setRevealCount] = useState(0);
+  // A Submit message: a green one clears after 6 s, the amber "all decided" one stays
+  // (prototype-new.js 3796–3805).
+  const [localNotice, setLocalNotice] = useState<LocalNotice | null>(null);
+  useEffect(() => {
+    if (localNotice?.tone !== 'success') return undefined;
+    const timer = window.setTimeout(() => {
+      setLocalNotice((current) => (current === localNotice ? null : current));
+    }, LOCAL_NOTICE_MS);
+    return () => {
+      window.clearTimeout(timer);
+    };
+  }, [localNotice]);
   const notify = (message: Omit<ToastMessage, 'id'>) => {
     setToast((previous) => ({ ...message, id: (previous?.id ?? 0) + 1 }));
   };
@@ -103,7 +119,11 @@ export function ClaimFilePage({ previousWeek = false }: { readonly previousWeek?
           <ClaimTopBar
             claim={claim.data}
             sidebarCollapsed={sidebarCollapsed}
-            notices={previousWeek ? null : <NoticeCentre reflection={reflection.data} />}
+            notices={
+              previousWeek ? null : (
+                <NoticeCentre reflection={reflection.data} local={localNotice} />
+              )
+            }
           />
           <main
             className={cn(
@@ -244,6 +264,7 @@ export function ClaimFilePage({ previousWeek = false }: { readonly previousWeek?
                       onExpandedChange={setDecisionOpen}
                       revealCount={revealCount}
                       onNotify={notify}
+                      onLocalNotice={setLocalNotice}
                     />
                   )}
                 </div>

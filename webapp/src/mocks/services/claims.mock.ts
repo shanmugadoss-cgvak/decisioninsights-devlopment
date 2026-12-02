@@ -9,12 +9,19 @@
  * handled (answers saved on a call) or closed (an unanswered call's call-back window ends);
  * or proceeded.
  * The state moves on when it is read, so a test clock drives it.
+ *
+ * The decision draft is kept per claim (docs/06 §4.6, PLACEHOLDER G7): every change raises its
+ * version (If-Match; 412 when stale), a write answers 409 while the reflection step locks the
+ * decision or once the issue is submitted, and Submit answers 422 when a choice is missing.
+ * A submitted issue shows as decided in the claim the Overview reads.
  */
 import type { ClaimsService } from '@/api/claims';
 import {
   toAddQuestionBody,
+  toAddReasoningBody,
   toCallAnswersBody,
   toContactAttemptBody,
+  toIssueDraftBody,
   toNoteBody,
   toResolveBody,
   toSendBody,
@@ -23,6 +30,7 @@ import {
   toClaimDocument,
   toClaimFile,
   toClaimantHistory,
+  toDecisionDraft,
   toFlag,
   toIssueAnalysis,
   toNote,
@@ -30,7 +38,15 @@ import {
   toRqQuestion,
   toTurn,
 } from '@/api/mappers/claims';
-import type { FlagDto, NoteDto, ReflectionStateDto, RqQuestionDto } from '@/types/api/claims';
+import type {
+  ClaimFileDto,
+  DecisionDraftDto,
+  FlagDto,
+  IssueDraftDto,
+  NoteDto,
+  ReflectionStateDto,
+  RqQuestionDto,
+} from '@/types/api/claims';
 import { demoAccounts } from '../fixtures/provisional/auth';
 import { TZDate } from '@date-fns/tz';
 import { issueAnalysis } from '../fixtures/placeholder/analysis';
@@ -45,6 +61,7 @@ import {
   reflectionState,
   RESPONSE_WINDOW_MS,
 } from '../fixtures/provisional/reflection';
+import { decisionDraft } from '../fixtures/provisional/decision';
 import { claimDocuments } from '../fixtures/provisional/documents';
 import { queueClaims } from '../fixtures/provisional/queue';
 import { getMockScenario } from '../scenario';
@@ -66,12 +83,37 @@ interface MockReflection {
 /** The sample claimant (claim-file.ts). */
 const PAUL_CLAIMANT_ID = 'cl-4821';
 
+type IssueDto = ClaimFileDto['issues'][number];
+const OUTCOME = { allow: 'allowed', deny: 'denied', clear: 'cleared' } as const;
+
+/**
+ * The AI decision as Accept Decision saves it (DI-FR-DC-05; the sub-issue rule, PRD §6.5):
+ * Allow / Deny only where the claimant's answer and the AI finding differ, otherwise "No issue"
+ * saves as Clear; none when the AI had an insufficient basis.
+ */
+function aiDecision(issue: IssueDto): 'allow' | 'deny' | 'clear' | null {
+  if (issue.recommendation === 'insufficient_basis') return null;
+  const differ =
+    issue.claimant_answer !== null &&
+    issue.ai_finding !== null &&
+    issue.claimant_answer !== issue.ai_finding;
+  if (differ && issue.subtype !== null) {
+    if (issue.recommendation === 'allow' || issue.recommendation === 'deny') {
+      return issue.recommendation;
+    }
+  }
+  return 'clear';
+}
+
 export function createMockClaimsService(options: MockClaimsOptions): ClaimsService {
   // Created at the first call, so "today" matches the Dashboard's mock claims.
   let rows: ReturnType<typeof queueClaims> | null = null;
   const flagsByClaim = new Map<string, FlagDto[]>();
   const notesByClaim = new Map<string, NoteDto[]>();
   const reflectionByClaim = new Map<string, MockReflection>();
+  const decisionByClaim = new Map<string, DecisionDraftDto>();
+  /** decision-stale: the first save answers 412 once (N13). */
+  let staleServed = false;
   let noteCount = 0;
   let questionCount = 0;
 
@@ -188,6 +230,54 @@ export function createMockClaimsService(options: MockClaimsOptions): ClaimsServi
     return record;
   }
 
+  /** The claim's decision draft, created at the first read. */
+  function decision(claimId: string): DecisionDraftDto {
+    const existing = decisionByClaim.get(claimId);
+    if (existing) return existing;
+    const fresh = decisionDraft(claimFile(row(claimId)).issues, options.now());
+    decisionByClaim.set(claimId, fresh);
+    return fresh;
+  }
+
+  /**
+   * A write to one issue of the draft: 409 while the decision is locked or the issue is
+   * submitted (N12), 412 when the version is stale (N13). Raises the version.
+   */
+  function writeIssue(
+    claimId: string,
+    area: string,
+    change: (issue: IssueDraftDto, ai: IssueDto) => IssueDraftDto,
+    version?: string,
+  ): DecisionDraftDto {
+    failIfScenario();
+    const scenario = getMockScenario();
+    if (scenario === 'decision-save-fails') throw mockHttpError(500);
+    if (scenario === 'decision-locked') throw mockHttpError(409);
+    const draft = decision(claimId);
+    if (reflection(claimId).state.decision_locked) throw mockHttpError(409);
+    const target = draft.issues.find((item) => item.area === area);
+    const ai = claimFile(row(claimId)).issues.find((item) => item.area === area);
+    if (!target || !ai) throw mockHttpError(404);
+    if (target.submitted_at !== null) throw mockHttpError(409);
+    if (version !== undefined) {
+      if (scenario === 'decision-stale' && !staleServed) {
+        staleServed = true;
+        // Someone else saved in between: the version moves on.
+        const moved = { ...draft, version: String(Number(draft.version) + 1) };
+        decisionByClaim.set(claimId, moved);
+        throw mockHttpError(412);
+      }
+      if (version !== draft.version) throw mockHttpError(412);
+    }
+    const next: DecisionDraftDto = {
+      version: String(Number(draft.version) + 1),
+      updated_at: options.now().toISOString(),
+      issues: draft.issues.map((item) => (item.area === area ? change(item, ai) : item)),
+    };
+    decisionByClaim.set(claimId, next);
+    return next;
+  }
+
   function flags(claimId: string): FlagDto[] {
     const existing = flagsByClaim.get(claimId);
     if (existing) return existing;
@@ -200,7 +290,17 @@ export function createMockClaimsService(options: MockClaimsOptions): ClaimsServi
     get: (claimId) =>
       simulate(options, () => {
         failIfScenario();
-        return toClaimFile(claimFile(row(claimId)));
+        const file = claimFile(row(claimId));
+        // A submitted issue shows as decided (Overview, decided count).
+        const draft = decisionByClaim.get(claimId);
+        return toClaimFile({
+          ...file,
+          issues: file.issues.map((issue) => ({
+            ...issue,
+            decision:
+              draft?.issues.find((item) => item.area === issue.area)?.outcome ?? issue.decision,
+          })),
+        });
       }),
     getReflection: (claimId) =>
       simulate(options, () => {
@@ -483,5 +583,93 @@ export function createMockClaimsService(options: MockClaimsOptions): ClaimsServi
         failIfScenario();
         return claimDocuments(row(claimId).filed_at).map(toClaimDocument);
       }),
+    getDecision: (claimId) =>
+      simulate(options, () => {
+        failIfScenario();
+        if (getMockScenario() === 'decision-error') throw mockHttpError(500);
+        return toDecisionDraft(decision(claimId));
+      }),
+    saveIssueDraft: (claimId, area, edit, version) =>
+      simulate(options, () => {
+        const body = toIssueDraftBody(edit);
+        return toDecisionDraft(
+          writeIssue(
+            claimId,
+            area,
+            (issue) => {
+              const subtype =
+                body.subtype_code === null
+                  ? null
+                  : (issue.subtype_options.find((option) => option.code === body.subtype_code) ??
+                    null);
+              if (body.subtype_code !== null && subtype === null) throw mockHttpError(422);
+              return {
+                ...issue,
+                accept_subtype: body.accept_subtype,
+                accept_decision: body.accept_decision,
+                subtype,
+                decision: body.decision,
+                your_reasoning: body.your_reasoning,
+                determination_text: body.determination_text,
+              };
+            },
+            version,
+          ),
+        );
+      }),
+    addReasoning: (claimId, area, text) =>
+      simulate(options, () => {
+        const body = toAddReasoningBody(text);
+        const adjudicator = demoAccounts.find((account) => account.kind === 'adjudicator');
+        return toDecisionDraft(
+          writeIssue(claimId, area, (issue) => {
+            // Accepted reasoning can't be added to (DI-FR-DC-10).
+            if (issue.reasoning_accepted) throw mockHttpError(409);
+            return {
+              ...issue,
+              reasoning_additions: [
+                ...issue.reasoning_additions,
+                {
+                  id: `ra-${area}-${String(issue.reasoning_additions.length + 1)}`,
+                  text: body.text,
+                  author: adjudicator?.user.name ?? 'Adjudicator',
+                  at: options.now().toISOString(),
+                },
+              ],
+            };
+          }),
+        );
+      }),
+    acceptReasoning: (claimId, area) =>
+      simulate(options, () =>
+        toDecisionDraft(
+          writeIssue(claimId, area, (issue) => ({ ...issue, reasoning_accepted: true })),
+        ),
+      ),
+    submitIssue: (claimId, area, version) =>
+      simulate(options, () =>
+        toDecisionDraft(
+          writeIssue(
+            claimId,
+            area,
+            (issue, ai) => {
+              const chosen = issue.accept_decision ? aiDecision(ai) : issue.decision;
+              const override = !issue.accept_subtype || !issue.accept_decision;
+              const complete =
+                (issue.accept_subtype || issue.subtype !== null) &&
+                chosen !== null &&
+                (!override || issue.your_reasoning.trim() !== '');
+              if (!complete) throw mockHttpError(422);
+              return {
+                ...issue,
+                submitted_at: options.now().toISOString(),
+                outcome: OUTCOME[chosen],
+                override,
+              };
+            },
+            version,
+          ),
+        ),
+      ),
   };
 }

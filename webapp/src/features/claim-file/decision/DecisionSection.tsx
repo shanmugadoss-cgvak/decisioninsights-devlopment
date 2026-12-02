@@ -1,13 +1,15 @@
 import { Gavel, MessagesSquare } from 'lucide-react';
-import { useEffect, useId, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { AppError } from '@/api';
 import { ErrorState } from '@/components/feedback/ErrorState';
 import { Skeleton } from '@/components/feedback/Skeleton';
 import { HoverTip } from '@/components/ui/HoverTip';
-import type { Issue, ReflectionState } from '@/types/models';
+import type { DecisionDraft, Issue, ReflectionState } from '@/types/models';
 import { cn } from '@/utils/cn';
+import { useDecisionDraft } from '../hooks/useDecision';
 import { useMarkResponsesViewed } from '../hooks/useReflection';
+import type { LocalNotice } from '../noticeMessages';
 import { LaterStepSheet } from '../LaterStepNote';
 import { SectionCard } from '../layout/SectionCard';
 import { ReflectionCard, RQ_CARD_ID, type Notify } from '../reflection/ReflectionCard';
@@ -19,7 +21,8 @@ import {
   showsReflectionCard,
 } from '../reflection/reflectionRules';
 import { DecisionFooter } from './DecisionFooter';
-import { LockedIssueRows } from './LockedIssueRows';
+import { DecisionIssueRow } from './DecisionIssueRow';
+import { issuesLeft } from './decisionRules';
 
 export const DECISION_ID = 'decision';
 
@@ -35,7 +38,8 @@ export function canViewResponses(state: ReflectionState | undefined): boolean {
 /**
  * Decision (docs/03 §2.5, §9, §10; prototype claim-file-process-new.html 613–830): the
  * Reflection Questions step, then the issue rows, Adjudicator Notes and Complete, locked until
- * the step is resolved. M9 builds the step; the per-issue decision and Complete come in M10.
+ * the step is resolved. M9 builds the step, M10a the per-issue decision; Notes and Complete
+ * come in M10b.
  * Opens collapsed, as in the prototype (prototype-new.js 3917–3921).
  */
 export function DecisionSection({
@@ -48,6 +52,7 @@ export function DecisionSection({
   onExpandedChange,
   revealCount,
   onNotify,
+  onLocalNotice,
 }: {
   readonly claimId: string;
   readonly issues: readonly Issue[] | undefined;
@@ -59,12 +64,49 @@ export function DecisionSection({
   /** Raised by the rail's Review link: scroll to the step. */
   readonly revealCount: number;
   readonly onNotify: Notify;
+  /** The Submit message for the notice centre. */
+  readonly onLocalNotice: (notice: LocalNotice) => void;
 }) {
   const { t } = useTranslation();
   const tipId = useId();
   const [responsesOpen, setResponsesOpen] = useState(false);
   const [later, setLater] = useState<{ title: string; milestone: string } | null>(null);
   const markViewed = useMarkResponsesViewed(claimId);
+  const decision = useDecisionDraft(claimId);
+  const [openIssues, setOpenIssues] = useState<ReadonlySet<string>>(() => new Set());
+  const rowRefs = useRef(new Map<string, HTMLButtonElement>());
+
+  const onConflict = () => {
+    onNotify({ text: t('claimFile.decision.errors.conflict'), tone: 'error' });
+  };
+  const onFailed = () => {
+    onNotify({ text: t('claimFile.decision.errors.failed'), tone: 'error' });
+  };
+  const onSubmitted = (issue: Issue, draft: DecisionDraft) => {
+    const saved = draft.issues.find((item) => item.area === issue.area);
+    const left = issuesLeft(draft);
+    const text = [
+      t('claimFile.decision.notices.saved', {
+        issue: issue.label,
+        outcome: saved?.outcome ? t(`claimFile.decision.status.${saved.outcome}`) : '',
+        override: saved?.override ? t('claimFile.decision.issue.override') : '',
+      }),
+      left === 0
+        ? t('claimFile.decision.notices.allDecided')
+        : t('claimFile.decision.notices.left', { count: left }),
+    ].join(' ');
+    onLocalNotice({
+      id: `${issue.area}:${saved?.submittedAt ?? ''}`,
+      tone: left === 0 ? 'warning' : 'success',
+      text,
+    });
+    setOpenIssues((previous) => {
+      const next = new Set(previous);
+      next.delete(issue.area);
+      return next;
+    });
+    rowRefs.current.get(issue.area)?.focus();
+  };
   const { locked } = decisionLock(reflection);
   const viewable = canViewResponses(reflection);
   const showResponses = viewable && responsesOpen;
@@ -181,12 +223,33 @@ export function DecisionSection({
           data-locked-fade={locked || undefined}
         >
           {issues ? (
-            <LockedIssueRows
-              issues={issues}
-              onShowMore={(issue) => {
-                setLater({ title: issue.label, milestone: 'M10' });
-              }}
-            />
+            issues.map((issue) => (
+              <DecisionIssueRow
+                key={issue.area}
+                ref={(node) => {
+                  if (node) rowRefs.current.set(issue.area, node);
+                  else rowRefs.current.delete(issue.area);
+                }}
+                claimId={claimId}
+                issue={issue}
+                draft={decision.data?.issues.find((item) => item.area === issue.area)}
+                draftError={decision.error}
+                onRetryDraft={() => void decision.refetch()}
+                locked={locked}
+                open={openIssues.has(issue.area)}
+                onToggle={() => {
+                  setOpenIssues((previous) => {
+                    const next = new Set(previous);
+                    if (next.has(issue.area)) next.delete(issue.area);
+                    else next.add(issue.area);
+                    return next;
+                  });
+                }}
+                onSubmitted={onSubmitted}
+                onConflict={onConflict}
+                onFailed={onFailed}
+              />
+            ))
           ) : (
             <div aria-busy="true" className="grid gap-6">
               <span className="sr-only">{t('common.loading')}</span>
@@ -199,7 +262,7 @@ export function DecisionSection({
         <DecisionFooter
           locked={locked}
           onLater={() => {
-            setLater({ title: t('claimFile.decision.title'), milestone: 'M10' });
+            setLater({ title: t('claimFile.decision.title'), milestone: 'M10b' });
           }}
         />
       </div>

@@ -222,6 +222,33 @@
   --pv-dec-notes-placeholder: #9aa8c0; /* 7045 */
   --pv-dec-combo-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
   --pv-dec-new-ring: 0 0 0 3px color-mix(in srgb, var(--green) 25%, transparent); /* 11664 */
+  /* M10a: the decision for each issue. */
+  --pv-dec-status-allow-line: #86efac; /* 9593 */
+  --pv-dec-card-bg: linear-gradient(145deg, #ffffff, var(--brand-50)); /* 11589 */
+  --pv-dec-card-hover-ring: 0 0 0 3px rgba(29, 78, 216, 0.1), var(--shadow-xs); /* 11590 */
+  --pv-dec-check-focus: 0 0 0 3px rgba(29, 78, 216, 0.25); /* 11599 */
+  --pv-dec-select-focus: 0 0 0 3px rgba(29, 78, 216, 0.12); /* 11613 */
+  --pv-dec-select-arrow: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24' fill='none' stroke='rgb(136, 145, 164)' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E"); /* components.css select */
+  --pv-dec-list-shadow: 0 1px 3px rgba(15, 23, 42, 0.04); /* 10004 */
+  --pv-dec-btn-line: #d1d5db; /* 8822 */
+  --pv-dec-btn-text: #374151; /* 8822 */
+  --pv-dec-btn-shadow: 0 1px 2px rgba(15, 23, 42, 0.05); /* 8822 */
+  --pv-dec-btn-hover-shadow: 0 4px 10px rgba(15, 23, 42, 0.08); /* 8838 */
+  --pv-dec-btn-hover-bg: #f9fafb; /* 8838 */
+  --pv-dec-accept-hover-bg: #f0fdf4; /* 8841 */
+  --pv-dec-accept-hover-text: #065f46; /* 8841 */
+  --pv-dec-accept-on-shadow: 0 4px 12px rgba(22, 163, 74, 0.24); /* 8843 */
+  --pv-dec-add-hover-text: #1e40af; /* 9602 */
+  --pv-dec-add-on: #2563eb; /* 9604 */
+  --pv-dec-add-on-shadow: 0 4px 12px rgba(37, 99, 235, 0.24); /* 9604 */
+  --pv-dec-text-shadow:
+    0 1px 3px rgba(15, 23, 42, 0.04), inset 0 1px 0 rgba(255, 255, 255, 0.8); /* 8857 */
+  --pv-dec-reset-hover-text: #1e293b; /* 8885 */
+  --pv-dec-pop-shadow:
+    0 0 0 4px rgba(29, 78, 216, 0.06), 0 16px 40px rgba(15, 23, 42, 0.18); /* 11392 */
+  --pv-dec-pop-head-bg: linear-gradient(145deg, var(--brand-50), #ffffff); /* 11396 */
+  --pv-dec-pop-icon-bg: linear-gradient(145deg, #5e8be0, var(--brand-600)); /* 11397 */
+  --pv-dec-pop-icon-shadow: 0 4px 10px rgba(29, 78, 216, 0.25); /* 11397 */
 
   /* Claimant History (app-new.css .history-*, .hc-*, .hw-*). */
   --pv-hist-search-bg: linear-gradient(#f8fbff, #fff 70%);

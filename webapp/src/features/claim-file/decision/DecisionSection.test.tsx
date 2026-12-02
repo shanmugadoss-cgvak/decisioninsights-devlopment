@@ -86,9 +86,11 @@ describe('Decision — the frame and the lock (DI-FR-SH-07; docs/03 §2.5, §10.
       'Available For Work',
       'Work Refusal',
     ]);
-    expect(within(at(rows, 0)).getByRole('button')).toHaveAccessibleDescription(
-      'Sub type: Illness or Injury. AI recommendation: Deny. Adjudicator decision: Pending.',
+    const able = at(within(at(rows, 0)).getAllByRole('button'), 0);
+    expect(able).toHaveAccessibleDescription(
+      /^Sub type: Illness or Injury\. AI recommendation: Deny\. Adjudicator decision: Pending\. AI reasoning: \S/,
     );
+    expect(able).toHaveAttribute('aria-expanded', 'false');
     expect(screen.getByText('0 / 2000 characters')).toBeInTheDocument();
     const complete = within(decision()).getByRole('button', { name: 'Complete' });
     expect(complete).toHaveAttribute('aria-disabled', 'true');
@@ -97,14 +99,17 @@ describe('Decision — the frame and the lock (DI-FR-SH-07; docs/03 §2.5, §10.
       'aria-disabled',
       'true',
     );
-    // Locked controls do nothing; the rows can still be opened (M10 note for now).
+    // Locked controls do nothing; the rows can still be opened and read (docs/03 §2.5).
     await user.click(complete);
     expect(screen.queryByRole('dialog')).toBeNull();
-    await user.click(within(at(rows, 0)).getByRole('button'));
-    expect(await screen.findByRole('dialog', { name: 'Able To Work' })).toHaveTextContent(
-      'milestone M10',
-    );
-    await user.keyboard('{Escape}');
+    await user.click(able);
+    expect(able).toHaveAttribute('aria-expanded', 'true');
+    const panel = await within(at(rows, 0)).findByRole('checkbox', { name: /Accept Subtype/ });
+    expect(panel).toBeDisabled();
+    expect(within(at(rows, 0)).getByRole('checkbox', { name: /Accept Decision/ })).toBeDisabled();
+    const submit = within(at(rows, 0)).getByRole('button', { name: /^Submit Able/ });
+    expect(submit).toHaveAttribute('aria-disabled', 'true');
+    expect(submit).toHaveAccessibleDescription('Saves the decision for this issue only.');
     await expectNoAxeViolations(container);
   }, 15_000);
 
@@ -274,10 +279,10 @@ describe('Reflection Questions — reply, View Responses and NEW (DI-FR-RQ-19, -
     expect(screen.getByRole('button', { name: 'View Responses' })).not.toHaveTextContent('New');
     expect(within(decision()).queryByRole('region', { name: /^Reflection Question/ })).toBeNull();
 
-    // Unlocked: Complete leads to the M10 note for now.
+    // Unlocked: Complete leads to the M10b note for now.
     await user.click(complete);
     expect(await screen.findByRole('dialog', { name: 'Decision' })).toHaveTextContent(
-      'milestone M10',
+      'milestone M10b',
     );
   });
 

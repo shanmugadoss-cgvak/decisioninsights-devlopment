@@ -2,6 +2,7 @@ import type {
   ClaimDocumentDto,
   ClaimFileDto,
   ClaimantHistoryDto,
+  DecisionDraftDto,
   FlagDto,
   IssueAnalysisDto,
   NoteDto,
@@ -13,6 +14,7 @@ import type {
   ClaimDocument,
   ClaimFile,
   ClaimantHistory,
+  DecisionDraft,
   Flag,
   IssueAnalysis,
   Note,
@@ -273,5 +275,37 @@ export function toClaimantHistory(dto: ClaimantHistoryDto): ClaimantHistory {
         isCurrent: adjudicator.is_current,
       })),
     },
+  };
+}
+
+/** Decision draft (PLACEHOLDER, G7). */
+export function toDecisionDraft(dto: DecisionDraftDto): DecisionDraft {
+  return {
+    version: dto.version,
+    updatedAt: dto.updated_at,
+    issues: dto.issues.map((issue) => ({
+      area: issue.area,
+      acceptSubtype: issue.accept_subtype,
+      acceptDecision: issue.accept_decision,
+      subtype: issue.subtype ? { code: issue.subtype.code, label: issue.subtype.label } : null,
+      decision: issue.decision,
+      yourReasoning: issue.your_reasoning,
+      determinationText: issue.determination_text,
+      aiDeterminationText: issue.ai_determination_text,
+      subtypeOptions: issue.subtype_options.map((option) => ({
+        code: option.code,
+        label: option.label,
+      })),
+      reasoningAccepted: issue.reasoning_accepted,
+      reasoningAdditions: issue.reasoning_additions.map((addition) => ({
+        id: addition.id,
+        text: addition.text,
+        author: addition.author,
+        at: addition.at,
+      })),
+      submittedAt: issue.submitted_at,
+      outcome: issue.outcome,
+      override: issue.override,
+    })),
   };
 }

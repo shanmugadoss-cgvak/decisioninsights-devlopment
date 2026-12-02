@@ -4,8 +4,8 @@
 |---|---|
 | **Product** | DecisionInsights — adjudicator workspace for flagged weekly claims |
 | **Document** | API data shapes, frontend (UI) models, enumerations, mappings, validation rules, data classification, browser storage and display formats |
-| **Version** | 0.3 — Draft |
-| **Change log** | 0.1 (30 Nov 2026): initial draft · 0.2 (2 Dec 2026): M9a: ReflectionState as built (§1.1) · 0.3 (2 Dec 2026): M9b: ReflectionState callBackBy and maxCallAttempts, call request bodies (§1.1) |
+| **Version** | 0.4 — Draft |
+| **Change log** | 0.1 (30 Nov 2026): initial draft · 0.2 (2 Dec 2026): M9a: ReflectionState as built (§1.1) · 0.3 (2 Dec 2026): M9b: ReflectionState callBackBy and maxCallAttempts, call request bodies (§1.1) · 0.4 (2 Dec 2026): §1.1 DecisionDraft as built (M10a); the M9a / M9b notes moved below the table |
 | **Date** | 30 November 2026 |
 | **Status** | Draft for review — **backend developer review required** |
 | **Based on** | Frontend Technical Specification v0.1 §5.2; PRD v0.1 §11 and §6; Reading Guide (G1–G11 proposed data); prototype scripts |
@@ -158,17 +158,18 @@ The PRD §11 entity list and the Reading Guide go beyond the Spec types. Each ad
 | Entity | Extra fields | Source | Gap |
 |---|---|---|---|
 | `ReflectionState` | `responsesViewed`, `howProceeded`, close reason (`deadline` / `call_window`), `contactAttempts[].messageLeft` | PRD §11, §6.7 | G10 |
-
-*As built at M9a:* `ReflectionState` in `webapp/src/types/models.ts` has every field above plus `howProceeded`, `responsesViewed` and `closeReason`; contact attempts carry `messageLeft`. Each question is `{ id, text, origin, followUp, state, answer }`, where `answer` is `{ text, at, by, onBehalfOf, source, documents }` or `null`. The `ReflectionView` helpers live in `features/claim-file/reflection/reflectionRules.ts`.
-
-*As built at M9b:* `ReflectionState` adds `callBackBy: string | null` and `maxCallAttempts: number` (PLACEHOLDER, G10). `reflectionRules.ts` adds the `ReflectionView` helpers `missedCalls`, `currentAttempt`, `attemptLimitReached` and `callWindowOpen`. Request bodies (strict): contact attempt `{ outcome: 'no_answer', message_left: true, note? }` (note at most 300 characters) and call answers `{ answers: [{ question_id, answer }] }` (at least one; each answer 1–2,000 characters, Proposed). The typed answers and notes stay in the component's memory until saved; nothing goes to browser storage or the URL.
-
 | `DecisionDraft.issues[]` | `acceptSubtype`, `acceptDecision`, `subtype` (override), `decision` incl. **`clear`**, `yourReasoning`, `submittedAt`, `override` | PRD §11, RG G8 | G7 |
 | `ClaimFile.readiness` | Per-issue inputs: facts established / needed, documents received / expected, questions answered / asked | PRD §6.4, RG G11 | G4 |
 | `ClaimFile.glance` | Conversation quality and document quality (1–5) | Design §4b | G4, `Q24` |
 | Analysis | Facts (ID, status Established / Partial / Disputed / Missing, note, evidence chips, policy, confidence), findings (related facts, policy, confidence), trace steps (fact, verbatim turn, document extract, policy clause with spans), out-of-period flags | PRD §11, Design §4d | G6, `Q11` |
 | `HistoryWeek` | `weekEnding`, `benefitYearEnding`, `issues[]` (type, sub-issue, decision Allow / Deny / Not Applicable), `adjudicator`, `finalDecision` (same / subtype / decision), `discrepancies[]`, `appeal`, ratings | PRD §11, Design §4h | G9, `Q14` |
 | Conversation fact lines | Per claimant turn: facts with issue, label, value, sources and highlight spans | Design §5a | G5 |
+
+*As built at M9a:* `ReflectionState` in `webapp/src/types/models.ts` has every field above plus `howProceeded`, `responsesViewed` and `closeReason`; contact attempts carry `messageLeft`. Each question is `{ id, text, origin, followUp, state, answer }`, where `answer` is `{ text, at, by, onBehalfOf, source, documents }` or `null`. The `ReflectionView` helpers live in `features/claim-file/reflection/reflectionRules.ts`.
+
+*As built at M9b:* `ReflectionState` adds `callBackBy: string | null` and `maxCallAttempts: number` (PLACEHOLDER, G10). `reflectionRules.ts` adds the `ReflectionView` helpers `missedCalls`, `currentAttempt`, `attemptLimitReached` and `callWindowOpen`. Request bodies (strict): contact attempt `{ outcome: 'no_answer', message_left: true, note? }` (note at most 300 characters) and call answers `{ answers: [{ question_id, answer }] }` (at least one; each answer 1–2,000 characters, Proposed). The typed answers and notes stay in the component's memory until saved; nothing goes to browser storage or the URL.
+
+*As built at M10a (PLACEHOLDER, G7):* in `webapp/src/types/models.ts`, `DecisionDraft` is `{ version, issues: IssueDraft[], updatedAt }`. `IssueDraft` extends the editable part, `IssueDraftEdit` (`acceptSubtype`, `acceptDecision`, `subtype: { code, label } | null`, `decision: 'allow' | 'deny' | 'clear' | null`, `yourReasoning`, `determinationText`), with `area`, `aiDeterminationText`, `subtypeOptions`, `reasoningAccepted`, `reasoningAdditions [{ id, text, author, at }]`, `submittedAt`, `outcome: 'allowed' | 'denied' | 'cleared' | null` and `override`. The planned `IssueDecisionEdit` view is `IssueDraftEdit` (kept in the issue row until saved) plus `issueChoice()` in `features/claim-file/decision/decisionRules.ts`, which gives what Submit saves, whether it is an override, and `missing[]`. Limits: your reasoning 2,000 (Design); determination text 4,000 and each added reasoning 2,000 (Proposed). Nothing goes to browser storage or the URL.
 
 ## 2. Enumerations
 

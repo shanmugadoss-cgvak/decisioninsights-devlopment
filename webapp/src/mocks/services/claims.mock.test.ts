@@ -586,3 +586,143 @@ describe('mock reflection server (docs/06 §4.5; docs/03 §9)', () => {
     ).rejects.toMatchObject({ kind: 'server' });
   });
 });
+
+describe('mock decision server (docs/06 §4.6, PLACEHOLDER G7; docs/03 §10)', () => {
+  const EDIT = {
+    acceptSubtype: true,
+    acceptDecision: true,
+    subtype: null,
+    decision: null,
+    yourReasoning: '',
+    determinationText: 'Edited text',
+  };
+
+  /** A service whose decision is unlocked (the questions were skipped). */
+  async function unlocked() {
+    const claims = service();
+    await claims.proceedWithout(PAUL);
+    return claims;
+  }
+
+  it('creates the draft with both boxes ticked and the AI text', async () => {
+    const draft = await service().getDecision(PAUL);
+    expect(draft.version).toBe('1');
+    expect(draft.issues.map((issue) => issue.area)).toEqual(['ABLE', 'AVAILABLE', 'REFUSAL']);
+    const able = draft.issues[0];
+    expect(able).toMatchObject({
+      acceptSubtype: true,
+      acceptDecision: true,
+      submittedAt: null,
+      outcome: null,
+      reasoningAccepted: false,
+    });
+    expect(able?.determinationText).toBe(able?.aiDeterminationText);
+    expect(able?.subtypeOptions.map((option) => option.label)).toContain('Medical restriction');
+  });
+
+  it('refuses every write while the decision is locked (N12)', async () => {
+    const claims = service();
+    await expect(claims.saveIssueDraft(PAUL, 'ABLE', EDIT, '1')).rejects.toMatchObject({
+      kind: 'conflict',
+    });
+    await expect(claims.submitIssue(PAUL, 'ABLE', '1')).rejects.toMatchObject({
+      kind: 'conflict',
+    });
+    await expect(claims.acceptReasoning(PAUL, 'ABLE')).rejects.toMatchObject({
+      kind: 'conflict',
+    });
+  });
+
+  it('saves with the current version only, raising it each time (N13)', async () => {
+    const claims = await unlocked();
+    const saved = await claims.saveIssueDraft(PAUL, 'ABLE', EDIT, '1');
+    expect(saved.version).toBe('2');
+    expect(saved.issues[0]?.determinationText).toBe('Edited text');
+    await expect(claims.saveIssueDraft(PAUL, 'ABLE', EDIT, '1')).rejects.toMatchObject({
+      kind: 'precondition_failed',
+    });
+    await expect(
+      claims.saveIssueDraft(
+        PAUL,
+        'ABLE',
+        { ...EDIT, acceptSubtype: false, subtype: { code: 77, label: 'x' } },
+        '2',
+      ),
+    ).rejects.toMatchObject({ kind: 'validation' });
+  });
+
+  it('submits the AI decision, or an override with reasoning; refuses an incomplete one', async () => {
+    const claims = await unlocked();
+    const accepted = await claims.submitIssue(PAUL, 'ABLE', '1');
+    expect(accepted.issues[0]).toMatchObject({
+      submittedAt: NOW.toISOString(),
+      outcome: 'denied',
+      override: false,
+    });
+    // The claim the Overview reads now has the issue decided.
+    expect((await claims.get(PAUL)).issues[0]?.decision).toBe('denied');
+    await expect(claims.submitIssue(PAUL, 'ABLE', accepted.version)).rejects.toMatchObject({
+      kind: 'conflict',
+    });
+
+    const override = { ...EDIT, acceptDecision: false, decision: 'deny' as const };
+    const noReason = await claims.saveIssueDraft(PAUL, 'AVAILABLE', override, accepted.version);
+    await expect(claims.submitIssue(PAUL, 'AVAILABLE', noReason.version)).rejects.toMatchObject({
+      kind: 'validation',
+    });
+    const withReason = await claims.saveIssueDraft(
+      PAUL,
+      'AVAILABLE',
+      { ...override, yourReasoning: 'Childcare covered.' },
+      noReason.version,
+    );
+    const submitted = await claims.submitIssue(PAUL, 'AVAILABLE', withReason.version);
+    expect(submitted.issues[1]).toMatchObject({ outcome: 'denied', override: true });
+    // "No issue" accepted saves as Cleared.
+    const refusal = await claims.submitIssue(PAUL, 'REFUSAL', submitted.version);
+    expect(refusal.issues[2]).toMatchObject({ outcome: 'cleared', override: false });
+  });
+
+  it('adds reasoning with the adjudicator name until it is accepted, which is final', async () => {
+    const claims = await unlocked();
+    const added = await claims.addReasoning(PAUL, 'ABLE', '  Seen the discharge note.  ');
+    expect(added.issues[0]?.reasoningAdditions).toEqual([
+      {
+        id: 'ra-ABLE-1',
+        text: 'Seen the discharge note.',
+        author: expect.any(String) as string,
+        at: NOW.toISOString(),
+      },
+    ]);
+    expect((await claims.acceptReasoning(PAUL, 'ABLE')).issues[0]?.reasoningAccepted).toBe(true);
+    await expect(claims.addReasoning(PAUL, 'ABLE', 'More')).rejects.toMatchObject({
+      kind: 'conflict',
+    });
+  });
+
+  it('follows the decision scenarios', async () => {
+    setMockScenario('decision-error');
+    await expect(service().getDecision(PAUL)).rejects.toMatchObject({ kind: 'server' });
+
+    setMockScenario('decision-stale');
+    const stale = await unlocked();
+    await expect(stale.saveIssueDraft(PAUL, 'ABLE', EDIT, '1')).rejects.toMatchObject({
+      kind: 'precondition_failed',
+    });
+    const latest = await stale.getDecision(PAUL);
+    expect(latest.version).toBe('2');
+    expect((await stale.saveIssueDraft(PAUL, 'ABLE', EDIT, latest.version)).version).toBe('3');
+
+    setMockScenario('decision-locked');
+    const locked = await unlocked();
+    await expect(locked.submitIssue(PAUL, 'ABLE', '1')).rejects.toMatchObject({
+      kind: 'conflict',
+    });
+
+    setMockScenario('decision-save-fails');
+    const failing = await unlocked();
+    await expect(failing.saveIssueDraft(PAUL, 'ABLE', EDIT, '1')).rejects.toMatchObject({
+      kind: 'server',
+    });
+  });
+});

@@ -1,3 +1,4 @@
+import type { TFunction } from 'i18next';
 import type { LucideIcon } from 'lucide-react';
 import {
   FileText,
@@ -139,7 +140,7 @@ function TraceContent({
   );
 }
 
-type Translate = ReturnType<typeof useTranslation>['t'];
+type Translate = TFunction;
 
 function tracePage(
   analysis: IssueAnalysis,

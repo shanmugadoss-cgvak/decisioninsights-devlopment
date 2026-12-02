@@ -4,8 +4,8 @@
 |---|---|
 | **Product** | DecisionInsights — adjudicator workspace for flagged weekly claims |
 | **Document** | Frontend architecture, frontend / backend responsibilities, state and polling, mock strategy, authentication, security, accessibility and configuration |
-| **Version** | 1.5 — Draft |
-| **Change log** | 0.1 (30 Nov 2026): initial draft · 0.2 (30 Nov 2026): repository decided — the app is in `webapp/` in this repository (`Q27`); mock data rule per A11 · 0.3 (30 Nov 2026): M0 project setup — pinned versions (§4.4), environment variables (§13) · 0.4 (1 Dec 2026): M3 Sign in built — service-level mocks in the browser and MSW in tests (§8), mock switches in use (§8.3, §13), sign-in behaviour as built (§9), packages added (§4.4) · 0.5 (1 Dec 2026): no Demo accounts panel — `mocks/dev/` and its build marker removed (§8.2, §13) · 0.6 (1 Dec 2026): M4 Dashboard built — packages (§4.4: TanStack Query, date-fns, no sonner), Dashboard URL state (§6), query setup (§7.1), expired-session sign-out (§9) · 0.7 (1 Dec 2026): M5a — Radix Popover (§4.4), bundle size over budget by about 11 kB (§4.4), claim queries (§7.1) · 0.8 (1 Dec 2026): M5b — conversation / documents queries (§7.1); bundle size about 15 kB over (§4.4) · 0.9 (1 Dec 2026): M6 — notes query and optimistic save (§7.1); bundle size re-measured · 1.0 (1 Dec 2026): M7 — analysis query and lazy drawer (§7.1); bundle size re-measured · 1.1 (1 Dec 2026): M8a — the rail reads claim, reflection and shared notes (§7.1); bundle re-measured · 1.2 (1 Dec 2026): M8b — history query (§7.1); the previous-week switch (§8.3); bundle re-measured · 1.3 (2 Dec 2026): M8c — react-pdf 11.1.0 / pdfjs-dist 6.5.438 (§4.4), audit note, bundle, document query (§7.1) · 1.4 (2 Dec 2026): M9a: reflection polling and actions as built (§7.1), VITE_MOCK_REFLECTION_REPLY_MS (§8.3, §13), bundle · 1.5 (2 Dec 2026): M9b: polling while a call window is open, the server's call-back date, call scenarios (§7.1); bundle size |
+| **Version** | 1.6 — Draft |
+| **Change log** | 0.1 (30 Nov 2026): initial draft · 0.2 (30 Nov 2026): repository decided — the app is in `webapp/` in this repository (`Q27`); mock data rule per A11 · 0.3 (30 Nov 2026): M0 project setup — pinned versions (§4.4), environment variables (§13) · 0.4 (1 Dec 2026): M3 Sign in built — service-level mocks in the browser and MSW in tests (§8), mock switches in use (§8.3, §13), sign-in behaviour as built (§9), packages added (§4.4) · 0.5 (1 Dec 2026): no Demo accounts panel — `mocks/dev/` and its build marker removed (§8.2, §13) · 0.6 (1 Dec 2026): M4 Dashboard built — packages (§4.4: TanStack Query, date-fns, no sonner), Dashboard URL state (§6), query setup (§7.1), expired-session sign-out (§9) · 0.7 (1 Dec 2026): M5a — Radix Popover (§4.4), bundle size over budget by about 11 kB (§4.4), claim queries (§7.1) · 0.8 (1 Dec 2026): M5b — conversation / documents queries (§7.1); bundle size about 15 kB over (§4.4) · 0.9 (1 Dec 2026): M6 — notes query and optimistic save (§7.1); bundle size re-measured · 1.0 (1 Dec 2026): M7 — analysis query and lazy drawer (§7.1); bundle size re-measured · 1.1 (1 Dec 2026): M8a — the rail reads claim, reflection and shared notes (§7.1); bundle re-measured · 1.2 (1 Dec 2026): M8b — history query (§7.1); the previous-week switch (§8.3); bundle re-measured · 1.3 (2 Dec 2026): M8c — react-pdf 11.1.0 / pdfjs-dist 6.5.438 (§4.4), audit note, bundle, document query (§7.1) · 1.4 (2 Dec 2026): M9a: reflection polling and actions as built (§7.1), VITE_MOCK_REFLECTION_REPLY_MS (§8.3, §13), bundle · 1.5 (2 Dec 2026): M9b: polling while a call window is open, the server's call-back date, call scenarios (§7.1); bundle size · 1.6 (2 Dec 2026): §7.4 autosave as built (M10a: timer, write queue, 412 reapply, 409); bundle size M10a |
 | **Date** | 30 November 2026 |
 | **Status** | Draft for review — **technical lead review required** |
 | **Based on** | PRD v0.1 §8–§9; Frontend Technical Specification v0.1 §2–§6 (where the PRD does not supersede it); Reading Guide (system and data sources) |
@@ -163,6 +163,7 @@ Agency identity provider ── OIDC SSO with MFA at MVP (JWT login against the 
 - **Bundle size (M8c):** the claim file still loads about 290 kB compressed (claim chunk 47 kB); the View wiring adds almost nothing. The viewer is a separate 3.5 kB chunk loaded on the first View. pdf.js loads only when a PDF is first opened: the PDF view chunk is 193 kB compressed and the worker 370 kB, both outside the initial-route budget.
 - **Bundle size (M9a):** the claim file loads about 300 kB compressed (claim chunk 53 kB with the Decision section and the reflection workflow), **about 50 kB over** the budget; the same proposals apply at M11.
 - **Bundle size (M9b):** the claim file loads about 302 kB compressed (claim chunk 55 kB, about 2 kB more for Call Claimant), **about 52 kB over** the budget; the same proposals apply at M11.
+- **Bundle size (M10a):** the claim file loads about 319 kB compressed (main chunk 221 kB, claim chunk 63 kB, shared chunk 12.6 kB, styles 21.9 kB), **about 69 kB over** the budget. Measured the same way (production build, no mocks), `main` at M9b loads 308.6 kB, so M10a adds about 10 kB: 7 kB for the decision components, 2 kB of styles and 1.5 kB of texts and schemas. The M9b entry above says about 302 kB; the 308.6 kB from this side-by-side build is the figure to compare with. The same proposals apply at M11.
 
 The CSP compatibility of each runtime package (for example sonner and react-pdf) is checked when it is added.
 
@@ -295,11 +296,21 @@ Every area also has an **error state with Retry and the request ID**. One failed
 
 *(`DI-FR-DC-18`, Should.)*
 
-- Decision choices, reasoning and determination text save as a server draft **800 ms** after the last change (lodash `debounce`).
+- Decision choices, reasoning and determination text save as a server draft **800 ms** after the last change.
 - Each save sends `PUT …/decision/issues/{area}` with `If-Match: <version>`.
 - On `412`: refetch the draft and reapply the local buffer if it is still dirty.
 - On failure: keep the buffer and show a retry toast.
 - Before sign-out or a token-renewal failure, unsaved buffers are saved where possible.
+
+**As built (M10a, 2 Dec 2026):** `features/claim-file/hooks/useDecision.ts`.
+
+- `useDecisionDraft` reads `['claim', id, 'decision']`. Each issue keeps its unsaved edits in its row component (started from the draft), which stays mounted while the issue is closed. No shared store was needed.
+- `useIssueAutosave` waits 800 ms with a plain timer (no lodash), shows Saving… / Saved / Not saved, and saves a waiting edit when the row unmounts. `flush()` saves at once; Submit calls it first.
+- All decision writes of one claim run **one after the other** (a small promise queue), so each `If-Match` carries the newest version.
+- `412`: the latest draft is fetched and the same edit is sent once more with its version (N13). Submit does the same: on `412` it saves the edit on the latest draft, then submits again.
+- `409`: a toast, and the draft and reflection queries are refreshed, so the lock and statuses come from the server (N12).
+- After Submit the claim query is refreshed, which updates the Overview's "issues resolved" chip.
+- Not built yet: saving buffers before sign-out or a failed token renewal (a waiting edit is saved when the issue unmounts, which covers leaving the page in the app).
 
 ## 8. Mock strategy
 
