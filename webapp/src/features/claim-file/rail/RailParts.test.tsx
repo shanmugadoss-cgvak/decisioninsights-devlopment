@@ -1,6 +1,7 @@
 import { render, screen, within } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import '@/i18n';
+import { reflectionOf } from '@/test/reflection';
 import { NotesWidget } from './NotesWidget';
 import { ReflectionWidget } from './ReflectionWidget';
 import { EvidenceWidget, TimelineWidget } from './TimelineWidget';
@@ -9,14 +10,7 @@ describe('Right rail states (DI-FR-RL-07, -10)', () => {
   it('shows the empty Reflection Questions state', () => {
     render(
       <ReflectionWidget
-        reflection={{
-          status: 'no_questions',
-          locked: false,
-          lastAudit: null,
-          suggested: [],
-          rounds: [],
-          howProceeded: null,
-        }}
+        reflection={reflectionOf({ status: 'no_questions', locked: false })}
         onReview={vi.fn()}
       />,
     );

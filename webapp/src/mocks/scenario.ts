@@ -28,6 +28,12 @@ export const MOCK_SCENARIOS = {
   'reflection-handled':
     'Claim file: the claimant was called and the answers recorded (unlocked; Called claimant).',
   'reflection-skipped': 'Claim file: the questions were skipped (unlocked; Skipped questions).',
+  'reflection-deadline-passed':
+    'Claim file: sent 49 hours ago; the server closes the request without a reply (N10).',
+  'reflection-no-questions': 'Claim file: no reflection questions for this claim (locked).',
+  'reflection-error': 'Claim file: the reflection state fails with 500 (error panel with Retry).',
+  'reflection-save-fails':
+    'Claim file: every reflection action (add, remove, send, skip) fails with 500; nothing changes.',
   'session-expired': 'Every data call fails with 401 after the refresh failed (N4).',
 } as const;
 

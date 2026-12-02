@@ -5,7 +5,7 @@ import type {
   FlagDto,
   IssueAnalysisDto,
   NoteDto,
-  ReflectionSummaryDto,
+  ReflectionStateDto,
   RqQuestionDto,
   TurnDto,
 } from '@/types/api/claims';
@@ -17,7 +17,7 @@ import type {
   IssueAnalysis,
   Note,
   QualityRating,
-  ReflectionSummary,
+  ReflectionState,
   RqQuestion,
   Turn,
 } from '@/types/models';
@@ -89,7 +89,7 @@ export function toClaimFile(dto: ClaimFileDto): ClaimFile {
   };
 }
 
-function toRqQuestion(dto: RqQuestionDto): RqQuestion {
+export function toRqQuestion(dto: RqQuestionDto): RqQuestion {
   return {
     id: dto.id,
     text: dto.text,
@@ -107,11 +107,16 @@ function toRqQuestion(dto: RqQuestionDto): RqQuestion {
   };
 }
 
-export function toReflectionSummary(dto: ReflectionSummaryDto): ReflectionSummary {
+export function toReflectionState(dto: ReflectionStateDto): ReflectionState {
   return {
     status: dto.status,
     locked: dto.decision_locked,
     lastAudit: dto.last_audit,
+    maxRounds: dto.max_rounds,
+    currentRound: dto.current_round,
+    sentAt: dto.sent_at,
+    deadlineAt: dto.deadline_at,
+    callWindowEndsAt: dto.call_window_ends_at,
     suggested: dto.suggested.map(toRqQuestion),
     rounds: dto.rounds.map((round) => ({
       round: round.round,
@@ -119,7 +124,16 @@ export function toReflectionSummary(dto: ReflectionSummaryDto): ReflectionSummar
       sentAt: round.sent_at,
       questions: round.questions.map(toRqQuestion),
     })),
+    contactAttempts: dto.contact_attempts.map((attempt) => ({
+      type: attempt.type,
+      outcome: attempt.outcome,
+      messageLeft: attempt.message_left,
+      note: attempt.note,
+      at: attempt.at,
+    })),
     howProceeded: dto.how_proceeded,
+    responsesViewed: dto.responses_viewed,
+    closeReason: dto.close_reason,
   };
 }
 

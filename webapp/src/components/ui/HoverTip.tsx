@@ -14,19 +14,22 @@ export function HoverTip({
   text,
   forceOpen = false,
   openOnFocus = false,
+  disabled = false,
   children,
 }: {
   readonly text: string;
   readonly forceOpen?: boolean;
   /** Also show while the anchor itself has focus (a focusable anchor, e.g. an info button). */
   readonly openOnFocus?: boolean;
+  /** Never shows (the anchor stays the same element, so focus is kept when the tip comes and goes). */
+  readonly disabled?: boolean;
   readonly children: ReactElement;
 }) {
   const [hovered, setHovered] = useState(false);
   const [focused, setFocused] = useState(false);
   const [dismissed, setDismissed] = useState(false);
   const timer = useRef<number | null>(null);
-  const open = (hovered || forceOpen || focused) && !dismissed;
+  const open = !disabled && (hovered || forceOpen || focused) && !dismissed;
 
   const cancel = () => {
     if (timer.current !== null) window.clearTimeout(timer.current);

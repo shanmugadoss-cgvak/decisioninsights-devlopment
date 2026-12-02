@@ -4,8 +4,8 @@
 |---|---|
 | **Product** | DecisionInsights — adjudicator workspace for flagged weekly claims |
 | **Document** | Design tokens, reusable components, feature components, icon map, prototype-to-React parity map |
-| **Version** | 1.0 — Draft |
-| **Change log** | 0.1 (30 Nov 2026): initial draft · 0.2 (1 Dec 2026): the claim-file token port moves from M1 (withdrawn) to M5, under the page-by-page order · 0.3 (1 Dec 2026): `DemoAccounts` withdrawn (no Demo accounts panel, project owner) · 0.4 (1 Dec 2026): claim-file palette ported as --pv-cf-* / cf-* (§1, M5a) · 0.5 (1 Dec 2026): issue colours named (§1, M5b) · 0.6 (1 Dec 2026): M6 — Eligibility values --pv-el-* and the shared HoverTip · 0.7 (1 Dec 2026): M7 — Analysis values --pv-an-*; Sheet onEscapeKeyDown · 0.8 (1 Dec 2026): M8a — rail values --pv-rail-*, RailWidget, HoverTip openOnFocus · 0.9 (1 Dec 2026): M8b — MultiSelect and its accessibility contract; --pv-hist-*; optional saving controls · 1.0 (2 Dec 2026): M8c — document viewer components, accessibility contract and security note; --pv-viewer-page-shadow |
+| **Version** | 1.1 — Draft |
+| **Change log** | 0.1 (30 Nov 2026): initial draft · 0.2 (1 Dec 2026): the claim-file token port moves from M1 (withdrawn) to M5, under the page-by-page order · 0.3 (1 Dec 2026): `DemoAccounts` withdrawn (no Demo accounts panel, project owner) · 0.4 (1 Dec 2026): claim-file palette ported as --pv-cf-* / cf-* (§1, M5a) · 0.5 (1 Dec 2026): issue colours named (§1, M5b) · 0.6 (1 Dec 2026): M6 — Eligibility values --pv-el-* and the shared HoverTip · 0.7 (1 Dec 2026): M7 — Analysis values --pv-an-*; Sheet onEscapeKeyDown · 0.8 (1 Dec 2026): M8a — rail values --pv-rail-*, RailWidget, HoverTip openOnFocus · 0.9 (1 Dec 2026): M8b — MultiSelect and its accessibility contract; --pv-hist-*; optional saving controls · 1.0 (2 Dec 2026): M8c — document viewer components, accessibility contract and security note; --pv-viewer-page-shadow · 1.1 (2 Dec 2026): M9a: reflection and Decision components, accessibility contracts; --pv-rq-* / --pv-dec-*; HoverTip disabled, SectionCard persistentActions |
 | **Date** | 1 December 2026 |
 | **Status** | Draft for review |
 | **Based on** | Prototype `css/tokens.css`, `css/components.css`, `css/app-new.css`, `css/ai-analysis-brief.css`, pages and scripts; PRD §7 and Appendix A; Spec §3.1 |
@@ -156,9 +156,21 @@ Names from PRD Appendix A are Confirmed; others are Proposed.
 
 `ReflectionCard`, `QuestionPreview`, `QuestionChecklist`, `AddQuestionForm`, `SendComposer`, `CallComposer`, `CallOutcome`, `MessageLeft`, `ContactAttempts`, `ClaimantResponseBox`, `SkipQuestions`, `ReflectionStatusLine` (uses `useNow`), `ViewResponsesButton`, `ResponsesCard`.
 
+*As built at M9a* (Call Claimant parts come in 9b):
+
+- `ReflectionCard`: the open card (preview and Send workspace) and the awaiting card with the countdown; `RqCard` is the shared frame (title, AI count, status line, header buttons, chevron)
+- `QuestionList` (preview rows, tick boxes, origin badges, the trash with its confirmation) with `RecordItem` (a sent or answered question)
+- `AddQuestionForm`, `ResponsesCard`
+- `reflectionRules` (which view a state gets, countdown text, spoken countdown, NEW, polling interval)
+- hooks in `features/claim-file/hooks/useReflection.ts`: `useReflection`, `useAddQuestion`, `useRemoveQuestion`, `useSendQuestions`, `useProceedWithout`, `useMarkResponsesViewed`, `useNow`
+
+New values: `--pv-rq-*` (card and header background, shadows, mode-button ring, check box, remove hover) and `--pv-dec-*` (notes panel, combo shadow, NEW ring), each with its `app-new.css` line in `styles/prototype-values.css`. `HoverTip` gains `disabled`, so a hint can come and go without replacing the element under it (keyboard focus is kept).
+
 ### 4.6 Claim file — Decision (`features/claim-file/decision`)
 
 `DecisionSection`, `DecisionIssueRow`, `AiReasoningBadge`, `AcceptCard`, `EditValueButton`, `OverrideSelect`, `ReasoningPanel`, `AddReasoningForm`, `YourReasoning`, `DeterminationText`, `SubmitIssueBar`, `CompletePanel`, `useDecisionDraft`, `useDecisionLock`.
+
+*As built at M9a:* `DecisionSection` (header, View Responses, the step, the rows and the footer), `LockedIssueRows` (the row headers only; the inside of an issue comes in M10) and `DecisionFooter` (Adjudicator Notes and Complete, with `LockTip`). `SectionCard` gains `persistentActions` (header buttons that stay while the section is collapsed, for View Responses).
 
 ### 4.7 Right rail and history (`features/claim-file/rail`, `.../history`)
 
@@ -280,6 +292,8 @@ New value: `--pv-viewer-page-shadow` (the page sheet's shadow, from the card sha
 | `Tooltip` (pills, AI Reasoning badge, notice text, timeline info) | Shown on hover **and** focus; dismissible with Esc; hoverable (1.4.13, `CMP-A11Y-13`) |
 | `MultiSelect` | Listbox with multi-selection; Any / All and Clear are buttons; selection count announced |
 | `DocumentViewer` | Modal dialog named by the file name. Toolbar (`role="toolbar"`, "Document controls"); the page and zoom readouts are announced politely; unavailable buttons use `aria-disabled` and stay focusable; Fit to width is a toggle (`aria-pressed`); ← / → and + / − work anywhere in the viewer; the canvas is a focusable scroll region. PDFs keep a text layer for screen readers; an image's text alternative is its name and type; the transcript is an ordered list with speaker and time |
+| Reflection Questions card (M9a) | A region named by its title, focused when Review Reflection Questions opens it. Mode buttons are toggles (`aria-pressed`); the chevron is a disclosure (`aria-expanded`). Tick boxes are native checkboxes labelled by the question. The countdown text is hidden from screen readers; a separate polite status says "Response due in about 47 hours" and changes only when the rounded value does. The footer Send stays focusable while unavailable (`aria-disabled`) with the hint as its description. Remove, Cancel and Skip use `ConfirmPopover` |
+| Decision rows, notes and Complete (M9a) | Each row is one button (`aria-haspopup="dialog"`) described by a hidden summary of its subtype, AI recommendation and "Pending". While locked, the notes box is read-only and Complete is `aria-disabled`; both keep focus and show "Adjudication process locked" on focus. View Responses with NEW is named "View Responses, new claimant response" and shows its tooltip on focus |
 | `Table` + `SortableHeader` | Native table; sort buttons in headers; `aria-sort` (`CMP-A11Y-18`) |
 | Dashboard row | Focusable row; Enter / Space opens the drawer; inner pin and ↗ keep their own names |
 | `Meter`, `ConfidenceBadge`, `StarRating` | `role="meter"` with value attributes; text equivalent; colour paired with text (`CMP-A11Y-14`, `-17`) |

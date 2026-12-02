@@ -4,8 +4,8 @@
 |---|---|
 | **Product** | DecisionInsights — adjudicator workspace for flagged weekly claims |
 | **Document** | Page-by-page workflow, every button and interaction, states, messages, validations and responsive behaviour |
-| **Version** | 1.2 — Draft |
-| **Change log** | 0.1 (30 Nov 2026): initial draft · 0.2 (30 Nov 2026): owner answers recorded — brand "DecisionInsights" (`Q2`), only the confirmed Skip ships (`Q29`), desktop-only with a documented reflow exception (`Q28`); Claim Adjudication target per A10 · 0.3 (1 Dec 2026): Sign in as built at M3 (§3.4) — new texts flagged for wording approval; Demo accounts small text recorded (§17.3) · 0.4 (1 Dec 2026): Demo accounts panel removed (project owner, M3 review) — §3, §3.4, §15, §17.3 · 0.5 (1 Dec 2026): Dashboard as built at M4 (§4.5): differences from the prototype, new texts for wording approval, findings; §17.3 rows · 0.6 (1 Dec 2026): M4 approved and merged (§4.5); Claim file 5a as built (§6.7) — differences, new texts, contrast findings (§17.3) · 0.7 (1 Dec 2026): M5a approved; Overview tabs as built (§6.8); §6.4 prototype note corrected; contrast findings for the green chip and dimmed answers (§17.3) · 0.8 (1 Dec 2026): M6 Eligibility Recommendation as built (§7.3): differences from the prototype, new texts, Verify item; §17.3 Able Deny vs conclusion · 0.9 (1 Dec 2026): M7 Analysis tab and trace drawer as built (§8.3): differences, new texts, sample-data notes; §17.3 dimmed trace steps · 1.0 (1 Dec 2026): M8a right rail as built (§12.1): differences, new texts, sample-data notes; §17.3 faded skipped questions · 1.1 (1 Dec 2026): M8b Claimant History as built (§13.1): differences, new texts, sample-data notes; §17.3 dimmed history issues · 1.2 (2 Dec 2026): M8c document viewer as built (§14.3, look proposed, to approve) |
+| **Version** | 1.3 — Draft |
+| **Change log** | 0.1 (30 Nov 2026): initial draft · 0.2 (30 Nov 2026): owner answers recorded — brand "DecisionInsights" (`Q2`), only the confirmed Skip ships (`Q29`), desktop-only with a documented reflow exception (`Q28`); Claim Adjudication target per A10 · 0.3 (1 Dec 2026): Sign in as built at M3 (§3.4) — new texts flagged for wording approval; Demo accounts small text recorded (§17.3) · 0.4 (1 Dec 2026): Demo accounts panel removed (project owner, M3 review) — §3, §3.4, §15, §17.3 · 0.5 (1 Dec 2026): Dashboard as built at M4 (§4.5): differences from the prototype, new texts for wording approval, findings; §17.3 rows · 0.6 (1 Dec 2026): M4 approved and merged (§4.5); Claim file 5a as built (§6.7) — differences, new texts, contrast findings (§17.3) · 0.7 (1 Dec 2026): M5a approved; Overview tabs as built (§6.8); §6.4 prototype note corrected; contrast findings for the green chip and dimmed answers (§17.3) · 0.8 (1 Dec 2026): M6 Eligibility Recommendation as built (§7.3): differences from the prototype, new texts, Verify item; §17.3 Able Deny vs conclusion · 0.9 (1 Dec 2026): M7 Analysis tab and trace drawer as built (§8.3): differences, new texts, sample-data notes; §17.3 dimmed trace steps · 1.0 (1 Dec 2026): M8a right rail as built (§12.1): differences, new texts, sample-data notes; §17.3 faded skipped questions · 1.1 (1 Dec 2026): M8b Claimant History as built (§13.1): differences, new texts, sample-data notes; §17.3 dimmed history issues · 1.2 (2 Dec 2026): M8c document viewer as built (§14.3, look proposed, to approve) · 1.3 (2 Dec 2026): M8c approved; M9a Decision frame and Reflection Questions as built (§9.6): differences, new texts; §17.3 locked fade |
 | **Date** | 1 December 2026 |
 | **Status** | Draft for review |
 | **Based on** | Claim File Design Document v1.3 (§4 wireframes, §7 Elements and behavior, §8 States and messages, D1), approved prototype (`poc-reference/`), PRD v0.1 §6 |
@@ -632,6 +632,36 @@ At the limit: "Call attempt limit reached (2 of 2). Choose Send to Claimant to s
 
 The responses card is read-only. It is titled "Reflection Question Responses" (Send to Claimant) or "Record of Reflection Questions" (after a call), and shows each answer with who gave it and when. It has no count or status pills. "Viewed" is saved on the server (`Q13`).
 
+### 9.6 As built (M9a, 2 Dec 2026)
+
+Built on `feature/m9a-reflection-send`: the Decision section frame and the Reflection Questions step without Call Claimant (that is **9b**). Compared side by side with the prototype at 1440, 1280 and 1024 px (within 4 px) and with design screenshots `13`–`17b`, `21` and `21a`.
+
+**What is built:**
+
+- **Decision section** below Eligibility, hidden on the read-only previous-week page. Header: the gavel icon, "Decision", "Review each issue determination, edit text if needed, then Allow or Deny", **View Responses** (only when there are answers) and Collapse.
+- **Reflection Questions card:** the preview ([§9.1](#91-card-and-question-preview)); **Send to Claimant** with tick boxes, Add question, remove with the red confirmation, Cancel (red confirmation when anything was entered) and the footer Send with its hint ([§9.2](#92-send-to-claimant)); **Skip Questions** with its confirmation; the awaiting view with the countdown.
+- **After the step:** the card leaves the section; View Responses with NEW and the responses card ([§9.5](#95-after-the-step-and-view-responses)); "viewed" is saved on the server (`Q13`).
+- **The three issue rows, Adjudicator Notes ("0 / 2000 characters") and Complete** are shown as designed. While the decision is locked they are faded and unavailable, and "Adjudication process locked" shows on hover and keyboard focus. Their actions come in M10: until then a row, the notes box and Complete open the "built in a later step (M10)" note. **Call Claimant** opens the same note for 9b.
+- The rail's **Review Reflection Questions** link opens Decision, scrolls to the card and moves focus to it.
+- **Updates:** the page checks the reflection state every 30 s while the questions are out, once just after the deadline, and when the window regains focus ([04 §7.1](04-technical-architecture.md#71-server-state-and-polling)). The countdown runs from the server's `deadlineAt`; the browser never decides that the deadline has passed.
+- **States:** a skeleton while loading; the shared error panel with Retry; a failed save shows "We couldn't save this change. Please try again." (or, on a 409, "The reflection questions changed elsewhere. The latest status is shown.") and nothing changes; "No reflection questions" uses the prototype rail text (the design has no state, §9.4).
+
+**Differences from the prototype:**
+
+- The prototype's `title` tooltips on the header and footer buttons are not carried over: they show on mouse hover only, and the design has none. The hints the design does have ("Select at least one question", "Adjudication process locked", "New claimant response received") show on hover **and** keyboard focus.
+- The workspace message "Send to Claimant: 2 questions sent." is shown as a toast, because the card moves to the awaiting view at once and the prototype's footer status line goes with it.
+- The awaiting view follows design screenshot `15` (the sent questions marked "Sent … • View-only") rather than the prototype's sent list, so its height differs from the prototype; position and width match.
+- Decision opens collapsed, like the other sections below the Overview; Review Reflection Questions and View Responses open it.
+- The countdown is announced to screen readers in calmer steps ("about 48 hours", "about 15 minutes") instead of every second (`CMP-A11Y-04`).
+- The NEW tag pulses as in the prototype; the pulse stops for people who ask for reduced motion.
+
+**New texts (wording to approve):**
+
+- visible: "• View-only", "• Window closed", "Sent {date}", "We couldn't save this change. Please try again.", "The reflection questions changed elsewhere. The latest status is shown."
+- screen-reader names and hints: "Collapse reflection questions" / "Expand reflection questions", "Remove question", "View Responses, new claimant response", "Answers" (the answer list), the row summary "Sub type: … AI recommendation: … Adjudicator decision: Pending.", and the spoken countdown ("Response due in about 47 hours")
+
+**Finding (§17.3):** the faded rows, notes and Complete fall below the contrast minimum while locked, as in the prototype.
+
 ## 10. Decision for each issue
 
 *(Design §4g; `DI-FR-DC-*`. Wireframe `05-decision-issue.svg`; screenshots `22`–`25`.)*
@@ -941,5 +971,6 @@ These would change the approved design and need approval first:
 | Trace drawer: when a step is selected, the other steps are dimmed to 45 % opacity and fall below the contrast minimum | Kept for parity, as the Overview dimming. The axe tests skip dimmed steps and fail on any other problem. **Needs a decision** with the Overview dimming finding above | [§8.3](#83-as-built-m7-1-dec-2026), `CMP-A11Y-*` |
 | Right rail: after "Skip Questions" the questions stay listed at 55 % opacity, and the note times use #94a3b8; both fall below the contrast minimum | Kept for parity; axe skips the faded questions, and #94a3b8 is already a known colour. **Needs a decision** with the dimming findings above | [§12.1](#121-as-built-m8a-1-dec-2026), `CMP-A11Y-*` |
 | Claimant History: with a Decision filter on, the row's other issues are dimmed to 35 % opacity, below the contrast minimum; the greyed-out Reset filters and the group headings use #94a3b8 | Kept for parity; axe skips the dimmed issues, and #94a3b8 is a known colour. **Needs a decision** with the dimming findings above | [§13.1](#131-as-built-m8b-1-dec-2026), `CMP-A11Y-*` |
+| Decision: while the decision is locked, the issue rows, Adjudicator Notes and Complete are faded to 55 % opacity and fall below the contrast minimum. The rows can still be opened and read | Kept for parity — the fade shows the lock (`DI-FR-SH-07`). The axe tests skip the faded area (`data-locked-fade`) and fail on any other problem. **Needs a decision** with the accessibility lead: fade less, or keep the text at full contrast and mark the lock another way | [§9.6](#96-as-built-m9a-2-dec-2026) |
 | At 1024 px with the sidebar open, the search row and the Action column are cut off at the right (the same in the prototype) | Kept for parity; the table scrolls sideways. Fits with the sidebar collapsed | [§4.5](#45-as-built-m4-1-dec-2026), `DI-UI-08` |
 | With the longer "DecisionInsights" name, the DI mark narrows, and at 1100 px and below shrinks to a sliver (the same on the prototype claim file page) | Kept for parity; a smaller name or no shrink would change the design | [§4.5](#45-as-built-m4-1-dec-2026), `Q2` |

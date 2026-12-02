@@ -31,8 +31,8 @@ const TABS: readonly { key: IssueTab; icon: LucideIcon }[] = [
   { key: 'notes', icon: StickyNote },
 ];
 
-/** Per-issue accent (app-new.css 7911–7916). */
-const ACCENT: Record<string, { row: string; icon: LucideIcon; iconColour: string }> = {
+/** Per-issue accent (app-new.css 7911–7916); Decision reuses it. */
+export const ISSUE_ACCENT: Record<string, { row: string; icon: LucideIcon; iconColour: string }> = {
   ABLE: {
     row: 'border-l-[var(--pv-el-able-line)] bg-[image:var(--pv-el-able-bg)]',
     icon: Activity,
@@ -49,7 +49,7 @@ const ACCENT: Record<string, { row: string; icon: LucideIcon; iconColour: string
     iconColour: 'text-issue-refusal',
   },
 };
-const OTHER_ACCENT = {
+export const OTHER_ACCENT = {
   row: 'border-l-cf-slate-300 bg-card',
   icon: Activity,
   iconColour: 'text-cf-slate-500',
@@ -94,7 +94,7 @@ export function IssueCard({
   const bodyId = useId();
   const tabsId = useId();
   const tabButtons = useRef(new Map<IssueTab, HTMLButtonElement>());
-  const accent = ACCENT[issue.area] ?? OTHER_ACCENT;
+  const accent = ISSUE_ACCENT[issue.area] ?? OTHER_ACCENT;
   const Icon = accent.icon;
   const view = subIssueRule(issue);
   const confidence = formatConfidence(issue.confidence);

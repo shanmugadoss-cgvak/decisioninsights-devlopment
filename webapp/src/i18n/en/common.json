@@ -8,7 +8,8 @@
     "confirm": {
       "cancel": "Cancel",
       "confirm": "Confirm",
-      "dangerEyebrow": "This can't be undone"
+      "dangerEyebrow": "This can't be undone",
+      "eyebrow": "Please confirm"
     }
   },
   "shell": {
@@ -697,6 +698,84 @@
       "empty": "No weeks match these filters. Reset the filters to see every week.",
       "banner": "Previous claim · Week ending {{date}} · View only. Close this tab to return to the current adjudication.",
       "pageTitle": "Previous claim, week ending {{date}} | DecisionInsights"
+    },
+    "decision": {
+      "title": "Decision",
+      "subtitle": "Review each issue determination, edit text if needed, then Allow or Deny",
+      "viewResponses": "View Responses",
+      "hideResponses": "Hide Responses",
+      "newTag": "New",
+      "newLabel": "View Responses, new claimant response",
+      "newTip": "New claimant response received",
+      "locked": "Adjudication process locked",
+      "issuesLabel": "Issue decisions",
+      "aiReasoning": "AI Reasoning",
+      "pending": "Pending",
+      "rowSubtype": "Sub type: {{subtype}}.",
+      "rowRecommendation": "AI recommendation: {{decision}}.",
+      "rowPending": "Adjudicator decision: Pending.",
+      "notes": {
+        "label": "Adjudicator Notes",
+        "optional": "Optional",
+        "count": "{{count}} / {{max}} characters",
+        "placeholder": "Add note..."
+      },
+      "complete": "Complete"
+    },
+    "reflection": {
+      "title": "Reflection Questions",
+      "aiGenerated": "AI Generated",
+      "hint": "Resolve before making a decision",
+      "sentHint": "Sent {{date}} · response due in {{left}}",
+      "spoken": {
+        "hours_one": "Response due in about {{count}} hour.",
+        "hours_other": "Response due in about {{count}} hours.",
+        "minutes_one": "Response due in about {{count}} minute.",
+        "minutes_other": "Response due in about {{count}} minutes.",
+        "moment": "Response due in less than a minute."
+      },
+      "modes": {
+        "send": "Send to Claimant",
+        "call": "Call Claimant",
+        "skip": "Skip Questions"
+      },
+      "status": {
+        "awaiting": "Awaiting response",
+        "deadlineExpired": "Deadline Expired"
+      },
+      "collapse": "Collapse reflection questions",
+      "expand": "Expand reflection questions",
+      "questions": "Questions",
+      "select": "Send: {{question}}",
+      "addLabel": "Add question",
+      "addPlaceholder": "Type your question here...",
+      "add": "Add",
+      "remove": "Remove question",
+      "removeConfirm": "Are you sure you want to remove this question?",
+      "cancel": "Cancel",
+      "cancelConfirm": "Are you sure you want to cancel? Everything you entered will be cleared.",
+      "send": "Send to Claimant",
+      "sendHint": "Select at least one question",
+      "sent_one": "Send to Claimant: {{count}} question sent.",
+      "sent_other": "Send to Claimant: {{count}} questions sent.",
+      "skipConfirm": "Are you sure you want to proceed to adjudication without considering the reflection questions?",
+      "sentAt": "Sent {{date}}",
+      "viewOnly": "• View-only",
+      "windowClosed": "• Window closed",
+      "answeredBy": "• {{date}}",
+      "failed": "We couldn't save this change. Please try again.",
+      "conflict": "The reflection questions changed elsewhere. The latest status is shown.",
+      "responses": {
+        "responses": {
+          "title": "Reflection Question Responses",
+          "subtitle": "Claimant responses received (view-only)"
+        },
+        "record": {
+          "title": "Record of Reflection Questions",
+          "subtitle": "Responses captured on behalf of the claimant"
+        },
+        "listLabel": "Answers"
+      }
     }
   },
   "errors": {

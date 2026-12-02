@@ -14,6 +14,8 @@ export interface RenderAppOptions {
   readonly now?: () => Date;
   /** Simulated network delay (default 0), to see loading states. */
   readonly latencyMs?: number;
+  /** How long after Send to Claimant the mock claimant answers (default: never). */
+  readonly reflectionReplyMs?: number;
 }
 
 /** Renders the whole app on the mock layer (no delay) at the given path. */
@@ -26,6 +28,7 @@ export function renderApp(path: string, options: RenderAppOptions = {}) {
       scenario: '',
       latencyMs: options.latencyMs ?? 0,
       ...(options.now ? { now: options.now } : {}),
+      ...(options.reflectionReplyMs ? { reflectionReplyMs: options.reflectionReplyMs } : {}),
     }),
   );
   setMockScenario(options.scenario ?? '');

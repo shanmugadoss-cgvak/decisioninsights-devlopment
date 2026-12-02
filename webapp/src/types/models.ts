@@ -201,18 +201,37 @@ export interface RqQuestion {
 export type HowProceeded =
   'sent_to_claimant' | 'called_claimant' | 'skipped' | 'no_reply' | 'no_contact';
 
-export interface ReflectionSummary {
+export interface RqRound {
+  readonly round: number;
+  readonly channel: 'portal' | 'email' | 'phone';
+  readonly sentAt: string | null;
+  readonly questions: readonly RqQuestion[];
+}
+
+export interface ContactAttempt {
+  readonly type: 'call' | 'email';
+  readonly outcome: 'answered' | 'no_answer' | 'sent';
+  readonly messageLeft: boolean;
+  readonly note: string | null;
+  readonly at: string;
+}
+
+/** The reflection-question state; the server owns the status, the deadlines and the lock. */
+export interface ReflectionState {
   readonly status: RqStatus;
   readonly locked: boolean;
   readonly lastAudit: { readonly action: string; readonly at: string } | null;
+  readonly maxRounds: number;
+  readonly currentRound: number;
+  readonly sentAt: string | null;
+  readonly deadlineAt: string | null;
+  readonly callWindowEndsAt: string | null;
   readonly suggested: readonly RqQuestion[];
-  readonly rounds: readonly {
-    readonly round: number;
-    readonly channel: 'portal' | 'email' | 'phone';
-    readonly sentAt: string | null;
-    readonly questions: readonly RqQuestion[];
-  }[];
+  readonly rounds: readonly RqRound[];
+  readonly contactAttempts: readonly ContactAttempt[];
   readonly howProceeded: HowProceeded | null;
+  readonly responsesViewed: boolean;
+  readonly closeReason: 'deadline' | 'call_window' | null;
 }
 
 export type FlagSeverity = 'high' | 'medium' | 'low';

@@ -25,6 +25,7 @@ async function installMocksIfEnabled(): Promise<void> {
       resources,
       scenario: config.mockScenario,
       latencyMs: config.mockLatencyMs,
+      reflectionReplyMs: config.mockReflectionReplyMs,
     }),
   );
 }

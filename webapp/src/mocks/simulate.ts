@@ -12,6 +12,11 @@ export interface MockOptions {
   readonly latencyMs: number;
   /** Clock, replaceable in tests. */
   readonly now: () => Date;
+  /**
+   * How long after Send to Claimant the fictional claimant answers
+   * (VITE_MOCK_REFLECTION_REPLY_MS); 0 or absent: never.
+   */
+  readonly reflectionReplyMs?: number;
 }
 
 function wait(ms: number): Promise<void> {

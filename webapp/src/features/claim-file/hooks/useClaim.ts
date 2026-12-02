@@ -12,18 +12,6 @@ export function useClaimFile(claimId: string) {
   });
 }
 
-/**
- * The reflection-question state the notice centre and the Overview read. The full polling
- * rules (every 30 s while sent, at countdown zero) arrive with the workflow at M9.
- */
-export function useReflectionSummary(claimId: string) {
-  return useQuery({
-    queryKey: queryKeys.claimReflection(claimId),
-    queryFn: () => api.claims.getReflection(claimId),
-    refetchOnWindowFocus: true,
-  });
-}
-
 export function useClaimFlags(claimId: string) {
   return useQuery({
     queryKey: queryKeys.claimFlags(claimId),

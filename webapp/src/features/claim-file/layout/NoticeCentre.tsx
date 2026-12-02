@@ -1,7 +1,7 @@
 import { CircleCheck, Lock, TriangleAlert, X } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import type { ReflectionSummary } from '@/types/models';
+import type { ReflectionState } from '@/types/models';
 import { cn } from '@/utils/cn';
 import { formatDateTime } from '@/utils/format';
 import {
@@ -32,7 +32,7 @@ export function NoticeCentre({
   reflection,
   local = null,
 }: {
-  readonly reflection: ReflectionSummary | undefined;
+  readonly reflection: ReflectionState | undefined;
   readonly local?: LocalNotice | null;
 }) {
   const { t } = useTranslation();

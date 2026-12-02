@@ -14,6 +14,8 @@ export type AppEnv = (typeof APP_ENVS)[number];
 /** Agency time zone when none is configured (docs/01 A7). */
 export const DEFAULT_AGENCY_TIME_ZONE = 'America/New_York';
 const DEFAULT_MOCK_LATENCY_MS = 400;
+/** The mock claimant answers reflection questions one minute after they are sent. */
+const DEFAULT_MOCK_REFLECTION_REPLY_MS = 60_000;
 
 export interface AppConfig {
   /** development | uat | production. Mocks are allowed only in development. */
@@ -30,6 +32,8 @@ export interface AppConfig {
   readonly mockScenario: string;
   /** Simulated network delay for mock responses, in milliseconds. */
   readonly mockLatencyMs: number;
+  /** Mock only: how long after Send to Claimant the fictional claimant answers; 0 = never. */
+  readonly mockReflectionReplyMs: number;
   /**
    * The read-only previous-week view (DI-FR-HI-14, pending Q15). On by default in development,
    * off elsewhere unless set to true.
@@ -45,6 +49,7 @@ export interface RawEnv {
   readonly VITE_API_MOCK_RESOURCES?: string;
   readonly VITE_MOCK_SCENARIO?: string;
   readonly VITE_MOCK_LATENCY_MS?: string;
+  readonly VITE_MOCK_REFLECTION_REPLY_MS?: string;
   readonly VITE_FEATURE_PREVIOUS_WEEK_VIEW?: string;
 }
 
@@ -96,6 +101,18 @@ function parseLatency(raw: string | undefined): number {
   const ms = Number(value);
   if (!Number.isInteger(ms) || ms < 0 || ms > 10_000) {
     throw new ConfigError('VITE_MOCK_LATENCY_MS must be a whole number from 0 to 10000.');
+  }
+  return ms;
+}
+
+function parseReplyDelay(raw: string | undefined): number {
+  const value = raw?.trim() ?? '';
+  if (value === '') return DEFAULT_MOCK_REFLECTION_REPLY_MS;
+  const ms = Number(value);
+  if (!Number.isInteger(ms) || ms < 0 || ms > 3_600_000) {
+    throw new ConfigError(
+      'VITE_MOCK_REFLECTION_REPLY_MS must be a whole number from 0 to 3600000 (0 = never).',
+    );
   }
   return ms;
 }
@@ -160,6 +177,7 @@ export function parseEnv(raw: RawEnv): AppConfig {
     mockResources: Object.freeze(mockResources),
     mockScenario: usesMocks ? (raw.VITE_MOCK_SCENARIO?.trim() ?? '') : '',
     mockLatencyMs: parseLatency(raw.VITE_MOCK_LATENCY_MS),
+    mockReflectionReplyMs: parseReplyDelay(raw.VITE_MOCK_REFLECTION_REPLY_MS),
     previousWeekView: parseSwitch(
       raw.VITE_FEATURE_PREVIOUS_WEEK_VIEW,
       'VITE_FEATURE_PREVIOUS_WEEK_VIEW',

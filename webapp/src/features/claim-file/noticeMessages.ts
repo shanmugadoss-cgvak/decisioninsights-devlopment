@@ -4,7 +4,7 @@
  * reflection-question action with its date and time. Texts come from the i18n file; the
  * lock is derived from server state and never stored (docs/04 §7.3).
  */
-import type { RqStatus, ReflectionSummary } from '@/types/models';
+import type { RqStatus, ReflectionState } from '@/types/models';
 
 export type NoticeTone = 'lock' | 'audit' | 'success' | 'warning';
 
@@ -49,7 +49,7 @@ function isAuditAction(value: string): value is AuditAction {
 
 /** Picks the one message to show, or null when there is nothing to say. */
 export function pickNotice(
-  reflection: ReflectionSummary | undefined,
+  reflection: ReflectionState | undefined,
   local: LocalNotice | null,
 ): NoticeChoice | null {
   if (local) return { kind: 'local', notice: local };

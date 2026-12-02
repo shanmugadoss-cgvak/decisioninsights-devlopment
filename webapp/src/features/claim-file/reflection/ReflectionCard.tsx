@@ -1,0 +1,453 @@
+import { ArrowRight, Phone, Send, X } from 'lucide-react';
+import { useId, useState, type ReactElement, type ReactNode } from 'react';
+import { useTranslation } from 'react-i18next';
+import type { AppError } from '@/api';
+import { buttonClasses } from '@/components/ui/Button';
+import { ConfirmPopover } from '@/components/ui/ConfirmPopover';
+import { HoverTip } from '@/components/ui/HoverTip';
+import type { ReflectionState } from '@/types/models';
+import { cn } from '@/utils/cn';
+import { formatDateTime } from '@/utils/format';
+import {
+  useAddQuestion,
+  useNow,
+  useProceedWithout,
+  useRemoveQuestion,
+  useSendQuestions,
+} from '../hooks/useReflection';
+import { AddQuestionForm } from './AddQuestionForm';
+import { QuestionList, RecordItem } from './QuestionList';
+import { formatTimeLeft, sentQuestions, spokenTimeLeft } from './reflectionRules';
+import { RqCard, rqStatusLine } from './RqCard';
+
+export const RQ_CARD_ID = 'decision-rq-card';
+
+export type Notify = (message: {
+  readonly text: string;
+  readonly tone: 'success' | 'error';
+}) => void;
+
+const modeButton =
+  'inline-flex h-8 cursor-pointer items-center gap-[7px] rounded-[8px] border border-cf-slate-300 bg-card px-[13px] text-[12.5px] leading-none font-semibold whitespace-nowrap text-cf-slate-700 shadow-[var(--pv-rq-mode-shadow)] hover:border-cf-slate-400 hover:bg-cf-slate-50 hover:text-cf-slate-900 focus-visible:shadow-[var(--focus-ring)] focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-60 aria-pressed:border-cf-blue-600 aria-pressed:bg-cf-blue-50 aria-pressed:text-cf-blue-900 aria-pressed:shadow-[var(--pv-rq-mode-active-ring)] [&_svg]:size-[15px] [&_svg]:text-cf-blue-600';
+const footerButton = 'h-[38px] min-h-[38px] gap-1.5 px-4 text-[13px]';
+const unavailable =
+  'border-cf-slate-400 bg-cf-slate-400 text-text-inverse opacity-75 focus-visible:shadow-[var(--focus-ring)]';
+
+/**
+ * The Reflection Questions card in Decision while the step is open or awaiting a reply
+ * (docs/03 §9.1–§9.4; DI-FR-RQ-01 … -09, -16, -17). What was entered in Send to Claimant (ticks,
+ * a typed question) lives only here until it is sent; added questions are saved at once.
+ * The server owns the status, the deadline and the lock (docs/04 §7.3).
+ */
+export function ReflectionCard({
+  claimId,
+  state,
+  revealCount,
+  onCall,
+  onNotify,
+}: {
+  readonly claimId: string;
+  readonly state: ReflectionState;
+  /** Raised by the rail's Review link: the card opens again if it was collapsed. */
+  readonly revealCount: number;
+  /** Call Claimant (built in 9b). */
+  readonly onCall: () => void;
+  readonly onNotify: Notify;
+}) {
+  const { t } = useTranslation();
+  const bodyId = useId();
+  const [collapsed, setCollapsed] = useState(false);
+  const [seenReveal, setSeenReveal] = useState(revealCount);
+  if (seenReveal !== revealCount) {
+    setSeenReveal(revealCount);
+    setCollapsed(false);
+  }
+
+  const awaiting = state.status === 'sent' || state.status === 'deadline_expired';
+  const aiCount = [...state.suggested, ...sentQuestions(state)].filter(
+    (question) => question.origin === 'ai',
+  ).length;
+
+  const failure = {
+    onFailed: (error: AppError) => {
+      onNotify({
+        text: t(
+          error.kind === 'conflict'
+            ? 'claimFile.reflection.conflict'
+            : 'claimFile.reflection.failed',
+        ),
+        tone: 'error',
+      });
+    },
+  };
+
+  if (awaiting) {
+    return (
+      <AwaitingCard
+        state={state}
+        aiCount={aiCount}
+        bodyId={bodyId}
+        collapsed={collapsed}
+        onToggleCollapsed={() => {
+          setCollapsed((value) => !value);
+        }}
+      />
+    );
+  }
+  return (
+    <OpenCard
+      claimId={claimId}
+      state={state}
+      aiCount={aiCount}
+      bodyId={bodyId}
+      collapsed={collapsed}
+      setCollapsed={setCollapsed}
+      onCall={onCall}
+      onNotify={onNotify}
+      failure={failure}
+    />
+  );
+}
+
+/** Not yet reviewed: the preview, the three options, and the Send to Claimant workspace. */
+function OpenCard({
+  claimId,
+  state,
+  aiCount,
+  bodyId,
+  collapsed,
+  setCollapsed,
+  onCall,
+  onNotify,
+  failure,
+}: {
+  readonly claimId: string;
+  readonly state: ReflectionState;
+  readonly aiCount: number;
+  readonly bodyId: string;
+  readonly collapsed: boolean;
+  readonly setCollapsed: (collapsed: boolean) => void;
+  readonly onCall: () => void;
+  readonly onNotify: Notify;
+  readonly failure: { readonly onFailed: (error: AppError) => void };
+}) {
+  const { t } = useTranslation();
+  const hintId = useId();
+  const [sending, setSending] = useState(false);
+  const [ticked, setTicked] = useState<ReadonlySet<string>>(new Set());
+  const [added, setAdded] = useState<readonly string[]>([]);
+  const [draft, setDraft] = useState('');
+  const [confirm, setConfirm] = useState<'skip' | 'cancel' | null>(null);
+
+  const add = useAddQuestion(claimId, failure);
+  const remove = useRemoveQuestion(claimId, failure);
+  const send = useSendQuestions(claimId, failure);
+  const skip = useProceedWithout(claimId, failure);
+  const busy = add.isPending || remove.isPending || send.isPending || skip.isPending;
+
+  const questions = state.suggested;
+  const picked = questions.filter((question) => ticked.has(question.id)).map((q) => q.id);
+  const dirty = picked.length > 0 || added.length > 0 || draft.trim() !== '';
+  const workspace = sending && !collapsed;
+
+  const reset = () => {
+    setSending(false);
+    setTicked(new Set());
+    setAdded([]);
+    setDraft('');
+  };
+  const clearEntries = () => {
+    // Questions added in this visit were saved at once; Cancel takes them back.
+    for (const id of added) remove.mutate(id);
+    reset();
+  };
+
+  return (
+    <RqCard
+      id={RQ_CARD_ID}
+      title={t('claimFile.reflection.title')}
+      aiCount={aiCount}
+      bodyId={bodyId}
+      collapsible={sending}
+      collapsed={collapsed}
+      onToggleCollapsed={() => {
+        setCollapsed(!collapsed);
+      }}
+      status={
+        <p role="status" className={rqStatusLine}>
+          {t('claimFile.reflection.hint')}
+        </p>
+      }
+      right={
+        <div className="ml-auto flex items-center gap-2">
+          <button
+            type="button"
+            aria-pressed={sending}
+            disabled={busy}
+            onClick={() => {
+              setSending(true);
+              setCollapsed(false);
+            }}
+            className={modeButton}
+          >
+            <Send aria-hidden="true" />
+            {t('claimFile.reflection.modes.send')}
+          </button>
+          <button
+            type="button"
+            aria-pressed={false}
+            aria-haspopup="dialog"
+            disabled={busy}
+            onClick={onCall}
+            className={modeButton}
+          >
+            <Phone aria-hidden="true" />
+            {t('claimFile.reflection.modes.call')}
+          </button>
+          <ConfirmPopover
+            open={confirm === 'skip'}
+            onOpenChange={(open) => {
+              setConfirm(open ? 'skip' : null);
+            }}
+            eyebrow={t('common.confirm.eyebrow')}
+            icon={<ArrowRight />}
+            message={t('claimFile.reflection.skipConfirm')}
+            onConfirm={() => {
+              setConfirm(null);
+              skip.mutate(undefined, { onSuccess: reset });
+            }}
+          >
+            <button
+              type="button"
+              aria-haspopup="dialog"
+              aria-expanded={confirm === 'skip'}
+              disabled={busy}
+              onClick={() => {
+                setConfirm('skip');
+              }}
+              className={cn(modeButton, '[&_svg]:text-cf-slate-500')}
+            >
+              <ArrowRight aria-hidden="true" />
+              {t('claimFile.reflection.modes.skip')}
+            </button>
+          </ConfirmPopover>
+        </div>
+      }
+    >
+      <div className="px-4 pt-1 pb-3">
+        <QuestionList
+          questions={questions}
+          selectable={workspace}
+          ticked={ticked}
+          busy={busy}
+          onTick={(id, value) => {
+            setTicked((previous) => {
+              const next = new Set(previous);
+              if (value) next.add(id);
+              else next.delete(id);
+              return next;
+            });
+          }}
+          onRemove={(id) => {
+            remove.mutate(id, {
+              onSuccess: () => {
+                setAdded((previous) => previous.filter((item) => item !== id));
+                setTicked((previous) => {
+                  const next = new Set(previous);
+                  next.delete(id);
+                  return next;
+                });
+              },
+            });
+          }}
+        />
+        {workspace && (
+          <>
+            <AddQuestionForm
+              value={draft}
+              onChange={setDraft}
+              busy={busy}
+              onAdd={(text) => {
+                add.mutate(text, {
+                  onSuccess: (question) => {
+                    setDraft('');
+                    setAdded((previous) => [...previous, question.id]);
+                    // Added questions start ticked (docs/03 §9.1 #5).
+                    setTicked((previous) => new Set(previous).add(question.id));
+                  },
+                });
+              }}
+            />
+            <footer className="flex items-center justify-end gap-2 border-t border-dashed border-cf-blue-100 pt-2.5">
+              <ConfirmPopover
+                open={confirm === 'cancel'}
+                onOpenChange={(open) => {
+                  setConfirm(open ? 'cancel' : null);
+                }}
+                danger
+                icon={<X />}
+                message={t('claimFile.reflection.cancelConfirm')}
+                onConfirm={() => {
+                  setConfirm(null);
+                  clearEntries();
+                }}
+              >
+                <button
+                  type="button"
+                  aria-haspopup={dirty ? 'dialog' : undefined}
+                  aria-expanded={dirty ? confirm === 'cancel' : undefined}
+                  disabled={busy}
+                  onClick={() => {
+                    if (dirty) setConfirm('cancel');
+                    else reset();
+                  }}
+                  className={cn(buttonClasses.base, buttonClasses.secondary, footerButton)}
+                >
+                  {t('claimFile.reflection.cancel')}
+                </button>
+              </ConfirmPopover>
+              <SendHint show={picked.length === 0} text={t('claimFile.reflection.sendHint')}>
+                <button
+                  type="button"
+                  aria-disabled={picked.length === 0 || undefined}
+                  aria-describedby={picked.length === 0 ? hintId : undefined}
+                  aria-busy={send.isPending || undefined}
+                  onClick={() => {
+                    if (picked.length === 0 || busy) return;
+                    // The card turns into the sent view as soon as the server answers, so the
+                    // message is sent from the promise, not from a callback of this card.
+                    send.mutateAsync(picked).then(
+                      () => {
+                        onNotify({
+                          text: t('claimFile.reflection.sent', { count: picked.length }),
+                          tone: 'success',
+                        });
+                      },
+                      () => undefined,
+                    );
+                  }}
+                  className={cn(
+                    buttonClasses.base,
+                    footerButton,
+                    picked.length === 0 ? unavailable : buttonClasses.primary,
+                  )}
+                >
+                  <Send aria-hidden="true" />
+                  <span>{t('claimFile.reflection.send')}</span>
+                </button>
+              </SendHint>
+              <span id={hintId} hidden>
+                {t('claimFile.reflection.sendHint')}
+              </span>
+            </footer>
+          </>
+        )}
+      </div>
+    </RqCard>
+  );
+}
+
+function SendHint({
+  show,
+  text,
+  children,
+}: {
+  readonly show: boolean;
+  readonly text: string;
+  readonly children: ReactElement;
+}) {
+  return (
+    <HoverTip text={text} openOnFocus disabled={!show}>
+      {children}
+    </HoverTip>
+  );
+}
+
+/** Sent and awaiting a reply: the countdown from the server's deadline, the sent questions. */
+function AwaitingCard({
+  state,
+  aiCount,
+  bodyId,
+  collapsed,
+  onToggleCollapsed,
+}: {
+  readonly state: ReflectionState;
+  readonly aiCount: number;
+  readonly bodyId: string;
+  readonly collapsed: boolean;
+  readonly onToggleCollapsed: () => void;
+}) {
+  const { t } = useTranslation();
+  const deadline = state.deadlineAt === null ? null : Date.parse(state.deadlineAt);
+  const now = useNow(1000, deadline !== null);
+  const expired = state.status === 'deadline_expired';
+  const left = deadline === null ? 0 : deadline - now;
+  const sentAt = state.sentAt ?? state.rounds.at(-1)?.sentAt ?? null;
+  const date = sentAt ? formatDateTime(sentAt) : '';
+  const spoken = spokenTimeLeft(left);
+
+  let status: ReactNode = (
+    <p role="status" className={rqStatusLine}>
+      {t('claimFile.reflection.hint')}
+    </p>
+  );
+  if (deadline !== null) {
+    status = (
+      <>
+        <p aria-hidden="true" className={rqStatusLine}>
+          {t('claimFile.reflection.sentHint', { date, left: formatTimeLeft(left) })}
+        </p>
+        {/* Spoken at a calmer pace than the visible countdown (CMP-A11Y-04). */}
+        <p role="status" className="sr-only">
+          {t('claimFile.reflection.sentAt', { date })}.{' '}
+          {spoken.unit === 'moment'
+            ? t('claimFile.reflection.spoken.moment')
+            : t(`claimFile.reflection.spoken.${spoken.unit}`, { count: spoken.count })}
+        </p>
+      </>
+    );
+  }
+
+  return (
+    <RqCard
+      id={RQ_CARD_ID}
+      title={t('claimFile.reflection.title')}
+      aiCount={aiCount}
+      bodyId={bodyId}
+      collapsible
+      collapsed={collapsed}
+      onToggleCollapsed={onToggleCollapsed}
+      status={status}
+      right={
+        <span
+          className={cn(
+            'ml-auto inline-flex min-h-7 items-center gap-[7px] rounded-pill border px-2.5 py-[3px] text-xs leading-[1.5] font-bold whitespace-nowrap',
+            expired
+              ? 'border-orange-line bg-orange-bg text-orange'
+              : 'border-cf-amber-200 bg-cf-amber-50 text-cf-amber-700',
+          )}
+        >
+          <span aria-hidden="true" className="size-1.5 rounded-full bg-current" />
+          {t(
+            expired
+              ? 'claimFile.reflection.status.deadlineExpired'
+              : 'claimFile.reflection.status.awaiting',
+          )}
+        </span>
+      }
+    >
+      <ul className="m-0 list-none px-4 pt-0.5 pb-2">
+        {state.rounds.flatMap((round) =>
+          round.questions.map((question) => (
+            <RecordItem
+              key={question.id}
+              question={question}
+              sentAt={round.sentAt ?? sentAt}
+              closed={expired}
+            />
+          )),
+        )}
+      </ul>
+    </RqCard>
+  );
+}

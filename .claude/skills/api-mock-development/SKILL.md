@@ -55,7 +55,7 @@ Provide one central, typed and validated API layer, backed by mocks that behave 
 
      **Never fake these in the UI.**
    - **Fixture labels:** documented shapes start with `// PROVISIONAL — shape not confirmed by backend (docs/06 §4)`. Shapes behind gaps G4–G9 are marked `PLACEHOLDER`.
-   - **Scenarios** cover the golden path and N1–N24 in `docs/09` §4. The switch settings are `VITE_API_MODE`, `VITE_API_MOCK_RESOURCES`, `VITE_MOCK_SCENARIO` and `VITE_MOCK_LATENCY_MS` (names Proposed, `docs/04` §8.3). Add each new scenario name to `mocks/scenario.ts` and `.env.example`.
+   - **Scenarios** cover the golden path and N1–N24 in `docs/09` §4. The switch settings are `VITE_API_MODE`, `VITE_API_MOCK_RESOURCES`, `VITE_MOCK_SCENARIO` and `VITE_MOCK_LATENCY_MS` (names Proposed, `docs/04` §8.3), plus `VITE_MOCK_REFLECTION_REPLY_MS` (when the mock claimant answers, M9a). Add each new scenario name to `mocks/scenario.ts` and `.env.example`.
 
 5. **Keep data fictional** (`docs/09` §3):
    - The Paul Nader claim and the 8 queue claimants, with prototype wording.

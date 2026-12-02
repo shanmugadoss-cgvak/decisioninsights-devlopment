@@ -33,6 +33,8 @@ export default defineConfig({
         VITE_AGENCY_TIME_ZONE: 'America/New_York',
         VITE_API_MODE: 'mock',
         VITE_MOCK_LATENCY_MS: '50',
+        // The fictional claimant answers 3 s after Send, so the reply path runs quickly (M9a).
+        VITE_MOCK_REFLECTION_REPLY_MS: '3000',
       },
     },
     {

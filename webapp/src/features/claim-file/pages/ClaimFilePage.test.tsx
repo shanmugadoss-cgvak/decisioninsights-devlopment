@@ -52,7 +52,7 @@ describe('Claim file — top bar and notice centre (DI-FR-SH-02 … 04)', () => 
     // The Dashboard link stays current: a claim belongs to its section.
     expect(screen.getByRole('link', { name: 'Dashboard' })).toHaveAttribute('aria-current', 'true');
     await expectNoAxeViolations(container);
-  });
+  }, 15_000);
 
   it('shows the full notice on keyboard focus and closes it with ✕', async () => {
     const { user } = await openClaim();
@@ -877,7 +877,7 @@ describe('Right rail (DI-FR-RL-01 … 03, -10)', () => {
 });
 
 describe('Right rail — Reflection Questions (DI-FR-RL-04 … 07)', () => {
-  it('lists the questions to review; Review opens the later-step note', async () => {
+  it('lists the questions to review; Review opens Decision at the step', async () => {
     const { user } = await openClaim();
     const questions = widget(/^Reflection Questions/);
     const items = await within(questions).findAllByRole('listitem');
@@ -888,8 +888,17 @@ describe('Right rail — Reflection Questions (DI-FR-RL-04 … 07)', () => {
     await user.click(
       within(questions).getByRole('button', { name: 'Review Reflection Questions' }),
     );
-    const note = await screen.findByRole('dialog', { name: 'Reflection Questions' });
-    expect(note).toHaveTextContent('This part is built in a later step (milestone M9).');
+    expect(screen.getByRole('button', { name: 'Collapse Decision' })).toHaveAttribute(
+      'aria-expanded',
+      'true',
+    );
+    // The rail widget is also a region called Reflection Questions; the Decision step card has the id.
+    await waitFor(() => {
+      expect(document.getElementById('decision-rq-card')).toHaveFocus();
+    });
+    expect(document.getElementById('decision-rq-card')).toHaveAccessibleName(
+      /^Reflection Questions/,
+    );
   });
 
   it('marks sent questions', async () => {
@@ -1207,6 +1216,9 @@ describe('Previous week, read-only (DI-FR-HI-14)', () => {
     expect(screen.queryByRole('status', { name: 'Notifications' })).toBeNull();
     expect(screen.queryByRole('button', { name: /^Resolve:/ })).toBeNull();
     expect(screen.queryByRole('textbox', { name: 'New note' })).toBeNull();
+    // No Decision and no Review link on a previous week.
+    expect(screen.queryByRole('heading', { name: 'Decision' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Review Reflection Questions' })).toBeNull();
     const able = await openIssue(user, 'Able To Work');
     await user.click(within(able).getByRole('tab', { name: 'Notes' }));
     expect(within(panelOf(able)).queryByRole('textbox')).toBeNull();

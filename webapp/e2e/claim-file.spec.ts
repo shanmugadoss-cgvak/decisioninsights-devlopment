@@ -2,7 +2,8 @@ import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Locator, type Page } from '@playwright/test';
 
 /**
- * Claim file (M5–M8b): page layout, top bar, notice centre, Overview, Eligibility, Analysis, the right rail and Claimant History —
+ * Claim file (M5–M9a): page layout, top bar, notice centre, Overview, Eligibility, Analysis, the right rail, Claimant History
+ * and the Decision section with the Reflection Questions step —
  * journey, CSP, accessibility, storage and layout parity with the prototype
  * (docs/09 §4, §6, §12; DI-FR-SH-02 … 08, DI-FR-OV-01 … 10). Runs on the mock layer.
  */
@@ -168,6 +169,8 @@ async function axeIssues(page: Page) {
     .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
     // Answers dimmed by an issue chip are faded on purpose (DI-FR-OV-12; finding, docs/03 §17.3).
     .exclude('[data-dimmed]')
+    // The Decision rows, notes and Complete are faded on purpose while locked (DI-FR-SH-07; finding, docs/03 §17.3).
+    .exclude('[data-locked-fade]')
     .analyze();
   return results.violations.flatMap((violation) =>
     violation.nodes
@@ -859,5 +862,153 @@ test.describe('Document viewer (M8c)', () => {
     await expect(turns.first()).toContainText('Were you physically able to work');
     await page.waitForTimeout(400);
     expect(await axeIssues(page)).toEqual([]);
+  });
+});
+
+test.describe('Decision and Reflection Questions (M9a)', () => {
+  async function openDecision(page: Page) {
+    await openClaim(page);
+    await page.getByRole('button', { name: 'Expand Decision' }).click();
+    const card = page.locator('#decision-rq-card');
+    await expect(card).toBeVisible();
+    return card;
+  }
+  const complete = (page: Page) => page.getByRole('button', { name: 'Complete' });
+
+  test('sends two questions, the claimant replies, and NEW goes once the responses are read, with no axe violations', async ({
+    page,
+  }) => {
+    // The page checks for a reply every 30 s (docs/04 §7.1), so this journey takes up to a minute.
+    test.setTimeout(90_000);
+    const card = await openDecision(page);
+    await expect(complete(page)).toHaveAttribute('aria-disabled', 'true');
+    expect(await axeIssues(page)).toEqual([]);
+
+    await card.getByRole('button', { name: 'Send to Claimant' }).first().click();
+    const footerSend = card.getByRole('button', { name: 'Send to Claimant' }).nth(1);
+    await expect(footerSend).toHaveAttribute('aria-disabled', 'true');
+    await footerSend.focus();
+    await expect(
+      page.getByText('Select at least one question', { exact: true }).last(),
+    ).toBeVisible();
+    for (const box of await card.getByRole('checkbox').all()) await box.check();
+    await expect(footerSend).not.toHaveAttribute('aria-disabled');
+    expect(await axeIssues(page)).toEqual([]);
+    await footerSend.click();
+    await expect(page.getByText('Send to Claimant: 2 questions sent.')).toBeVisible();
+    await expect(card.getByText('Awaiting response')).toBeVisible();
+    await expect(card).toContainText(/response due in 4\dh \d\dm/);
+
+    // The mock claimant answers 3 s later; the page learns it from its regular check.
+    const view = page.getByRole('button', { name: 'View Responses, new claimant response' });
+    await expect(view).toBeVisible({ timeout: 45_000 });
+    await expect(page.locator('#decision-rq-card')).toHaveCount(0);
+    await expect(complete(page)).not.toHaveAttribute('aria-disabled');
+    await view.click();
+    const responses = page.getByRole('region', { name: /^Reflection Question Responses/ });
+    await expect(responses).toContainText('Yes, available after discharge on 08/05');
+    await expect(page.getByRole('button', { name: 'Hide Responses' })).toBeVisible();
+    await expect(page.getByText('New', { exact: true })).toHaveCount(0);
+    expect(await axeIssues(page)).toEqual([]);
+  });
+
+  test('Skip Questions asks first, then unlocks the decision', async ({ page }) => {
+    const card = await openDecision(page);
+    await card.getByRole('button', { name: 'Skip Questions' }).click();
+    await page.getByRole('button', { name: 'Confirm' }).click();
+    await expect(page.getByText(/^Proceeded without reflection questions/).first()).toBeVisible();
+    await expect(page.locator('#decision-rq-card')).toHaveCount(0);
+    await expect(complete(page)).not.toHaveAttribute('aria-disabled');
+    await expect(page.getByRole('button', { name: /^View Responses/ })).toHaveCount(0);
+  });
+
+  test('the section, the step card, its workspace and the sent view sit where the prototype puts them', async ({
+    page,
+    browser,
+  }, testInfo) => {
+    const poc = await browser.newPage({ viewport: { width: 1440, height: 1300 } });
+    await poc.goto(POC_CLAIM);
+    await poc.waitForLoadState('networkidle');
+    await page.setViewportSize({ width: 1440, height: 1300 });
+    const pocToggle = poc.locator('[data-section-toggle=adjudicator]');
+    if ((await pocToggle.getAttribute('aria-expanded')) === 'false') await pocToggle.click();
+    const card = await openDecision(page);
+    await page.evaluate(() => document.fonts.ready);
+    const section = page.locator('section[aria-labelledby=decision-title]');
+    const pocSection = poc.locator('[data-decision-card]');
+    const pocCard = poc.locator('#decision-rq-card');
+    // Positions are compared inside the section, so a difference higher up the page is not counted twice.
+    const near = async (name: string, ours: Locator, theirs: Locator, skip: string[] = []) => {
+      const [s, t] = [await section.boundingBox(), await pocSection.boundingBox()];
+      const [a, b] = [await ours.first().boundingBox(), await theirs.first().boundingBox()];
+      if (!a || !b || !s || !t) throw new Error(`${name} not visible.`);
+      const diffs = {
+        x: a.x - b.x,
+        y: a.y - s.y - (b.y - t.y),
+        width: a.width - b.width,
+        height: a.height - b.height,
+      };
+      for (const [key, diff] of Object.entries(diffs)) {
+        if (skip.includes(key)) continue;
+        expect(Math.abs(diff), `${name} ${key}`).toBeLessThanOrEqual(4);
+      }
+    };
+    await near('section', section, pocSection);
+    await near('step card', card, pocCard);
+    await near(
+      'Send to Claimant',
+      card.getByRole('button', { name: 'Send to Claimant' }),
+      poc.locator('[data-rq-head-mode=send]'),
+    );
+    await near(
+      'Skip Questions',
+      card.getByRole('button', { name: 'Skip Questions' }),
+      poc.locator('[data-rq-head-mode=proceed]'),
+    );
+    const rows = section.locator('article');
+    const pocRows = pocSection.locator('.decision-issues .issue-card');
+    await near('first issue row', rows.nth(0), pocRows.nth(0));
+    await near('last issue row', rows.nth(2), pocRows.nth(2));
+    await near(
+      'notes',
+      section.locator('textarea'),
+      pocSection.locator('.adjudicator-notes-panel textarea'),
+    );
+
+    // The Send workspace.
+    await card.getByRole('button', { name: 'Send to Claimant' }).first().click();
+    await poc.locator('[data-rq-head-mode=send]').click();
+    await near('workspace', card, pocCard);
+    await near(
+      'add question',
+      card.getByRole('textbox', { name: 'Add question' }),
+      poc.locator('#new-rq'),
+    );
+    await near(
+      'footer send',
+      card.getByRole('button', { name: 'Send to Claimant' }).nth(1),
+      poc.locator('[data-send-rq]'),
+    );
+
+    // The sent view.
+    for (const box of await card.getByRole('checkbox').all()) await box.check();
+    for (const box of await pocCard.locator('input[type=checkbox]').all()) {
+      if (await box.isVisible()) await box.check();
+    }
+    await card.getByRole('button', { name: 'Send to Claimant' }).nth(1).click();
+    await poc.locator('[data-send-rq]').click();
+    await expect(card.getByText('Awaiting response')).toBeVisible();
+    // The sent view follows design screenshot 15 rather than the prototype's sent list, so its height differs (docs/03 §9.6).
+    await near('sent view', card, pocCard, ['height']);
+
+    await testInfo.attach('react-decision', {
+      body: await card.screenshot(),
+      contentType: 'image/png',
+    });
+    await testInfo.attach('prototype-decision', {
+      body: await pocCard.screenshot(),
+      contentType: 'image/png',
+    });
+    await poc.close();
   });
 });

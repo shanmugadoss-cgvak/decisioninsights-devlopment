@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { reflectionOf } from '@/test/reflection';
 import type { Flag } from '@/types/models';
 import { noticeId, pickNotice } from './noticeMessages';
 import { statusTone } from './overview/ClaimInsightsCard';
@@ -16,14 +17,12 @@ const flag = (id: string, severity: Flag['severity'], state: Flag['state'] = 'op
 
 describe('notice centre priority (DI-FR-SH-04)', () => {
   // The notice reads only status, lock and last action; the questions don't matter here.
-  const questions = { suggested: [], rounds: [], howProceeded: null };
-  const locked = { ...questions, status: 'need_review' as const, locked: true, lastAudit: null };
-  const received = {
-    ...questions,
-    status: 'received' as const,
+  const locked = reflectionOf();
+  const received = reflectionOf({
+    status: 'received',
     locked: false,
     lastAudit: { action: 'received', at: '2026-09-04T13:30:00Z' },
-  };
+  });
 
   it('shows a Submit / Complete message first, then the lock, then the last action', () => {
     const local = { id: 'done', tone: 'success' as const, text: 'Saved' };

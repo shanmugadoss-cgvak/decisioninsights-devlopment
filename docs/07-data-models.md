@@ -4,8 +4,8 @@
 |---|---|
 | **Product** | DecisionInsights — adjudicator workspace for flagged weekly claims |
 | **Document** | API data shapes, frontend (UI) models, enumerations, mappings, validation rules, data classification, browser storage and display formats |
-| **Version** | 0.1 — Draft |
-| **Change log** | 0.1 (30 Nov 2026): initial draft |
+| **Version** | 0.2 — Draft |
+| **Change log** | 0.1 (30 Nov 2026): initial draft · 0.2 (2 Dec 2026): M9a: ReflectionState as built (§1.1) |
 | **Date** | 30 November 2026 |
 | **Status** | Draft for review — **backend developer review required** |
 | **Based on** | Frontend Technical Specification v0.1 §5.2; PRD v0.1 §11 and §6; Reading Guide (G1–G11 proposed data); prototype scripts |
@@ -158,6 +158,9 @@ The PRD §11 entity list and the Reading Guide go beyond the Spec types. Each ad
 | Entity | Extra fields | Source | Gap |
 |---|---|---|---|
 | `ReflectionState` | `responsesViewed`, `howProceeded`, close reason (`deadline` / `call_window`), `contactAttempts[].messageLeft` | PRD §11, §6.7 | G10 |
+
+*As built at M9a:* `ReflectionState` in `webapp/src/types/models.ts` has every field above plus `howProceeded`, `responsesViewed` and `closeReason`; contact attempts carry `messageLeft`. Each question is `{ id, text, origin, followUp, state, answer }`, where `answer` is `{ text, at, by, onBehalfOf, source, documents }` or `null`. The `ReflectionView` helpers live in `features/claim-file/reflection/reflectionRules.ts`.
+
 | `DecisionDraft.issues[]` | `acceptSubtype`, `acceptDecision`, `subtype` (override), `decision` incl. **`clear`**, `yourReasoning`, `submittedAt`, `override` | PRD §11, RG G8 | G7 |
 | `ClaimFile.readiness` | Per-issue inputs: facts established / needed, documents received / expected, questions answered / asked | PRD §6.4, RG G11 | G4 |
 | `ClaimFile.glance` | Conversation quality and document quality (1–5) | Design §4b | G4, `Q24` |

@@ -2,7 +2,7 @@
  * Right-rail rules (docs/03 §12; DI-FR-RL-03 … 09; prototype prototype-new.js 1800–1850,
  * 2025–2046, 2300–2316, 3250–3258).
  */
-import type { EvidenceRow, Issue, ReflectionSummary, RqQuestion, RqStatus } from '@/types/models';
+import type { EvidenceRow, Issue, ReflectionState, RqQuestion, RqStatus } from '@/types/models';
 
 /** The step is complete: the rail shows how the adjudicator proceeded instead of the link. */
 const DONE: readonly RqStatus[] = ['received', 'handled', 'proceeded', 'closed'];
@@ -18,7 +18,7 @@ export interface WidgetQuestion {
  * The questions the Reflection Questions widget lists: the suggested ones until something is
  * sent or recorded, then only the sent and answered ones (every round).
  */
-export function widgetQuestions(reflection: ReflectionSummary): WidgetQuestion[] {
+export function widgetQuestions(reflection: ReflectionState): WidgetQuestion[] {
   const asked = reflection.rounds.flatMap((round) => round.questions);
   if (asked.length > 0) return asked.map((question) => ({ question, faded: false }));
   const faded = isStepDone(reflection.status);
@@ -26,7 +26,7 @@ export function widgetQuestions(reflection: ReflectionSummary): WidgetQuestion[]
 }
 
 /** "How we proceeded" — only once the step is complete and the server says how. */
-export function howProceeded(reflection: ReflectionSummary): ReflectionSummary['howProceeded'] {
+export function howProceeded(reflection: ReflectionState): ReflectionState['howProceeded'] {
   return isStepDone(reflection.status) ? reflection.howProceeded : null;
 }
 

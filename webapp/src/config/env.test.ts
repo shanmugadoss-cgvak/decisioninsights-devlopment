@@ -11,6 +11,7 @@ describe('parseEnv', () => {
       mockResources: [],
       mockScenario: '',
       mockLatencyMs: 400,
+      mockReflectionReplyMs: 60_000,
       previousWeekView: true,
     });
   });

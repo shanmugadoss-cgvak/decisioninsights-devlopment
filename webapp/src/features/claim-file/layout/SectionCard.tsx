@@ -15,6 +15,8 @@ export interface SectionCardProps {
   readonly subtitle: string;
   /** Buttons between the title and Collapse (e.g. the Overview tabs). */
   readonly actions?: ReactNode;
+  /** Buttons shown also while collapsed (e.g. Decision's View Responses). */
+  readonly persistentActions?: ReactNode;
   readonly expanded: boolean;
   readonly onToggle: () => void;
   readonly headerClassName?: string;
@@ -35,6 +37,7 @@ export function SectionCard({
   title,
   subtitle,
   actions,
+  persistentActions,
   expanded,
   onToggle,
   headerClassName,
@@ -81,6 +84,7 @@ export function SectionCard({
           </div>
         </div>
         <div className="ml-auto flex max-w-full items-center gap-2 whitespace-nowrap">
+          {persistentActions}
           {expanded && actions}
           <button
             type="button"

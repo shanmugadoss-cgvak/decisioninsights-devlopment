@@ -4,6 +4,7 @@
  */
 import type { AxiosInstance } from 'axios';
 import {
+  AddQuestionRequestSchema,
   ClaimDocumentListSchema,
   ClaimFileSchema,
   ClaimantHistorySchema,
@@ -14,8 +15,10 @@ import {
   FlagListSchema,
   FlagSchema,
   IssueAnalysisSchema,
-  ReflectionSummarySchema,
+  ReflectionStateSchema,
   ResolveFlagRequestSchema,
+  RqQuestionSchema,
+  SendQuestionsRequestSchema,
 } from '@/types/api/claims';
 import type {
   ClaimDocument,
@@ -25,7 +28,8 @@ import type {
   HistoryFilters,
   IssueAnalysis,
   Note,
-  ReflectionSummary,
+  ReflectionState,
+  RqQuestion,
   Turn,
 } from '@/types/models';
 import {
@@ -35,7 +39,8 @@ import {
   toFlag,
   toIssueAnalysis,
   toNote,
-  toReflectionSummary,
+  toReflectionState,
+  toRqQuestion,
   toTurn,
 } from './mappers/claims';
 import { buildRequest, parseResponse } from './parse';
@@ -48,7 +53,17 @@ export interface ResolveFlagInput {
 
 export interface ClaimsService {
   get(claimId: string): Promise<ClaimFile>;
-  getReflection(claimId: string): Promise<ReflectionSummary>;
+  getReflection(claimId: string): Promise<ReflectionState>;
+  /** Adds an adjudicator question (DI-FR-RQ-06); the fact code waits for Q23. */
+  addQuestion(claimId: string, text: string): Promise<RqQuestion>;
+  /** Removes an unsent adjudicator question; 409 otherwise (DI-FR-RQ-06). */
+  removeQuestion(claimId: string, questionId: string): Promise<void>;
+  /** Send to Claimant (DI-FR-RQ-08): the server sets the deadline and locks the decision. */
+  sendQuestions(claimId: string, questionIds: readonly string[]): Promise<ReflectionState>;
+  /** Skip Questions (DI-FR-RQ-16): audited on the server. */
+  proceedWithout(claimId: string): Promise<ReflectionState>;
+  /** The adjudicator opened the claimant's answers (DI-FR-RQ-20, Q13). */
+  markResponsesViewed(claimId: string): Promise<void>;
   listFlags(claimId: string): Promise<Flag[]>;
   resolveFlag(claimId: string, flagId: string, input: ResolveFlagInput): Promise<Flag>;
   /** PLACEHOLDER shape (G5). */
@@ -104,6 +119,16 @@ export function toResolveBody(input: ResolveFlagInput) {
   });
 }
 
+/** The request body for an added question: trimmed text only. */
+export function toAddQuestionBody(text: string) {
+  return buildRequest(AddQuestionRequestSchema, { text: text.trim() });
+}
+
+/** The request body for Send to Claimant: the ticked question IDs only. */
+export function toSendBody(questionIds: readonly string[]) {
+  return buildRequest(SendQuestionsRequestSchema, { question_ids: [...questionIds] });
+}
+
 export function createRealClaimsService(http: AxiosInstance): ClaimsService {
   const claim = (claimId: string) => `/claims/${encodeURIComponent(claimId)}`;
   return {
@@ -113,7 +138,31 @@ export function createRealClaimsService(http: AxiosInstance): ClaimsService {
     },
     async getReflection(claimId) {
       const response = await http.get(`${claim(claimId)}/reflection`);
-      return toReflectionSummary(parseResponse(ReflectionSummarySchema, response.data));
+      return toReflectionState(parseResponse(ReflectionStateSchema, response.data));
+    },
+    async addQuestion(claimId, text) {
+      const response = await http.post(
+        `${claim(claimId)}/reflection/questions`,
+        toAddQuestionBody(text),
+      );
+      return toRqQuestion(parseResponse(RqQuestionSchema, response.data));
+    },
+    async removeQuestion(claimId, questionId) {
+      await http.delete(`${claim(claimId)}/reflection/questions/${encodeURIComponent(questionId)}`);
+    },
+    async sendQuestions(claimId, questionIds) {
+      const response = await http.post(
+        `${claim(claimId)}/reflection/send`,
+        toSendBody(questionIds),
+      );
+      return toReflectionState(parseResponse(ReflectionStateSchema, response.data));
+    },
+    async proceedWithout(claimId) {
+      const response = await http.post(`${claim(claimId)}/reflection/proceed-without`);
+      return toReflectionState(parseResponse(ReflectionStateSchema, response.data));
+    },
+    async markResponsesViewed(claimId) {
+      await http.post(`${claim(claimId)}/reflection/responses-viewed`);
     },
     async listFlags(claimId) {
       const response = await http.get(`${claim(claimId)}/flags`);

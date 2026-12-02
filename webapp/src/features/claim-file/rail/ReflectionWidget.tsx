@@ -17,7 +17,7 @@ import {
 } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import type { ReflectionSummary, RqQuestion } from '@/types/models';
+import type { ReflectionState, RqQuestion } from '@/types/models';
 import { cn } from '@/utils/cn';
 import { formatDateTime, initialsOf } from '@/utils/format';
 import { howProceeded, widgetQuestions } from './railRules';
@@ -35,9 +35,9 @@ export function ReflectionWidget({
   reflection,
   onReview,
 }: {
-  readonly reflection: ReflectionSummary | undefined;
-  /** Review Reflection Questions (the step is built in M9). */
-  readonly onReview: () => void;
+  readonly reflection: ReflectionState | undefined;
+  /** Review Reflection Questions: opens the step in Decision; absent on a read-only page. */
+  readonly onReview?: (() => void) | undefined;
 }) {
   const { t } = useTranslation();
   const items = reflection ? widgetQuestions(reflection) : [];
@@ -63,12 +63,12 @@ export function ReflectionWidget({
               {t(`claimFile.rail.reflection.how.${how}`)}
             </strong>
           </div>
-        ) : (
+        ) : onReview ? (
           <button type="button" onClick={onReview} className={railLink}>
             {t('claimFile.rail.reflection.review')}
             <ChevronRight aria-hidden="true" />
           </button>
-        )
+        ) : null
       }
     >
       {!reflection ? (

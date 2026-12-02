@@ -212,13 +212,22 @@ export const HOW_PROCEEDED = [
 ] as const;
 
 /**
- * The reflection state as far as the notice centre and the rail read it (docs/07 §1
- * ReflectionState, PROVISIONAL subset); the full workflow arrives at M9.
+ * The reflection-question state (docs/07 §1 ReflectionState) — PROVISIONAL. The server owns
+ * the status, the deadlines and the lock; the browser only shows them (docs/04 §7.3).
+ * PLACEHOLDER (G10, Q13): `responses_viewed`, `close_reason`, `how_proceeded` and each contact
+ * attempt's `message_left`.
  */
-export const ReflectionSummarySchema = z.object({
+export const ReflectionStateSchema = z.object({
   status: z.enum(RQ_STATUSES),
   decision_locked: z.boolean(),
   last_audit: z.object({ action: z.string(), at: z.string() }).nullable(),
+  max_rounds: z.number().int().positive(),
+  current_round: z.number().int().nonnegative(),
+  /** When the questions were sent, and when the claimant's answers are due (48 h, Q5). */
+  sent_at: z.string().nullable(),
+  deadline_at: z.string().nullable(),
+  /** The call-back deadline after an unanswered call (Call Claimant, M9b). */
+  call_window_ends_at: z.string().nullable(),
   suggested: z.array(RqQuestionSchema),
   rounds: z.array(
     z.object({
@@ -228,9 +237,38 @@ export const ReflectionSummarySchema = z.object({
       questions: z.array(RqQuestionSchema),
     }),
   ),
+  contact_attempts: z.array(
+    z.object({
+      type: z.enum(['call', 'email']),
+      outcome: z.enum(['answered', 'no_answer', 'sent']),
+      message_left: z.boolean(),
+      note: z.string().nullable(),
+      at: z.string(),
+    }),
+  ),
   how_proceeded: z.enum(HOW_PROCEEDED).nullable(),
+  /** The adjudicator has opened the claimant's answers (clears NEW). */
+  responses_viewed: z.boolean(),
+  /** Why the server closed the request on its own. */
+  close_reason: z.enum(['deadline', 'call_window']).nullable(),
 });
-export type ReflectionSummaryDto = z.infer<typeof ReflectionSummarySchema>;
+export type ReflectionStateDto = z.infer<typeof ReflectionStateSchema>;
+
+/**
+ * An added question (DI-FR-RQ-06). Its length is not yet agreed (Q23); 500 characters is the
+ * working limit, as for notes.
+ */
+export const RQ_QUESTION_MAX = 500;
+export const AddQuestionRequestSchema = z.strictObject({
+  text: z.string().trim().min(1).max(RQ_QUESTION_MAX),
+});
+export type AddQuestionRequestDto = z.infer<typeof AddQuestionRequestSchema>;
+
+/** Send to Claimant (DI-FR-RQ-08): the ticked questions. */
+export const SendQuestionsRequestSchema = z.strictObject({
+  question_ids: z.array(z.string().min(1)).min(1),
+});
+export type SendQuestionsRequestDto = z.infer<typeof SendQuestionsRequestSchema>;
 
 export const FlagSchema = z.object({
   id: z.string().min(1),

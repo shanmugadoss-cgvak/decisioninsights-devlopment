@@ -8,7 +8,14 @@ import { conversation } from '@/mocks/fixtures/placeholder/conversation';
 import { claimFile, claimFlags } from '@/mocks/fixtures/provisional/claim-file';
 import { claimDocuments } from '@/mocks/fixtures/provisional/documents';
 import { queueClaims } from '@/mocks/fixtures/provisional/queue';
-import { createRealClaimsService, toHistoryParams, toNoteBody, toResolveBody } from './claims';
+import {
+  createRealClaimsService,
+  toAddQuestionBody,
+  toHistoryParams,
+  toNoteBody,
+  toResolveBody,
+  toSendBody,
+} from './claims';
 import { createHttpClient } from './client';
 
 const ORIGIN = 'https://api.test.example';
@@ -26,6 +33,25 @@ afterAll(() => {
 });
 
 const claims = () => createRealClaimsService(createHttpClient(ORIGIN));
+
+/** A reflection state on the wire (PROVISIONAL), with overrides. */
+const stateDto = (overrides: Record<string, unknown> = {}) => ({
+  status: 'need_review',
+  decision_locked: true,
+  last_audit: null,
+  max_rounds: 2,
+  current_round: 0,
+  sent_at: null,
+  deadline_at: null,
+  call_window_ends_at: null,
+  suggested: [],
+  rounds: [],
+  contact_attempts: [],
+  how_proceeded: null,
+  responses_viewed: false,
+  close_reason: null,
+  ...overrides,
+});
 const row = queueClaims(new Date('2026-09-04T14:00:00Z'), 'America/New_York')[0];
 if (!row) throw new Error('Fixture missing.');
 
@@ -78,14 +104,23 @@ describe('real claims service (PROVISIONAL / PLACEHOLDER contract, docs/06 §4.3
   it('reads the reflection summary and the flags', async () => {
     server.use(
       http.get(`${BASE}/claims/:id/reflection`, () =>
-        HttpResponse.json({
-          status: 'sent',
-          decision_locked: true,
-          last_audit: null,
-          suggested: [],
-          rounds: [],
-          how_proceeded: null,
-        }),
+        HttpResponse.json(
+          stateDto({
+            status: 'sent',
+            current_round: 1,
+            sent_at: '2026-09-04T13:30:00Z',
+            deadline_at: '2026-09-06T13:30:00Z',
+            contact_attempts: [
+              {
+                type: 'call',
+                outcome: 'no_answer',
+                message_left: true,
+                note: 'Voicemail',
+                at: '2026-09-04T12:00:00Z',
+              },
+            ],
+          }),
+        ),
       ),
       http.get(`${BASE}/claims/:id/flags`, () => HttpResponse.json(claimFlags())),
     );
@@ -93,9 +128,25 @@ describe('real claims service (PROVISIONAL / PLACEHOLDER contract, docs/06 §4.3
       status: 'sent',
       locked: true,
       lastAudit: null,
+      maxRounds: 2,
+      currentRound: 1,
+      sentAt: '2026-09-04T13:30:00Z',
+      deadlineAt: '2026-09-06T13:30:00Z',
+      callWindowEndsAt: null,
       suggested: [],
       rounds: [],
+      contactAttempts: [
+        {
+          type: 'call',
+          outcome: 'no_answer',
+          messageLeft: true,
+          note: 'Voicemail',
+          at: '2026-09-04T12:00:00Z',
+        },
+      ],
       howProceeded: null,
+      responsesViewed: false,
+      closeReason: null,
     });
     const flags = await claims().listFlags('c1');
     expect(flags.map((flag) => flag.id)).toEqual(['date', 'availability', 'employer', 'childcare']);
@@ -119,14 +170,15 @@ describe('real claims service (PROVISIONAL / PLACEHOLDER contract, docs/06 §4.3
     };
     server.use(
       http.get(`${BASE}/claims/:id/reflection`, () =>
-        HttpResponse.json({
-          status: 'handled',
-          decision_locked: false,
-          last_audit: { action: 'handled', at: '2026-09-04T13:30:00Z' },
-          suggested: [],
-          rounds: [{ round: 1, channel: 'phone', sent_at: null, questions: [question] }],
-          how_proceeded: 'called_claimant',
-        }),
+        HttpResponse.json(
+          stateDto({
+            status: 'handled',
+            decision_locked: false,
+            last_audit: { action: 'handled', at: '2026-09-04T13:30:00Z' },
+            rounds: [{ round: 1, channel: 'phone', sent_at: null, questions: [question] }],
+            how_proceeded: 'called_claimant',
+          }),
+        ),
       ),
     );
     const reflection = await claims().getReflection('c1');
@@ -152,19 +204,102 @@ describe('real claims service (PROVISIONAL / PLACEHOLDER contract, docs/06 §4.3
   it('rejects a reflection state with an unknown question state', async () => {
     server.use(
       http.get(`${BASE}/claims/:id/reflection`, () =>
-        HttpResponse.json({
-          status: 'sent',
-          decision_locked: true,
-          last_audit: null,
-          suggested: [
-            { id: 'q', text: 'x', origin: 'ai', follow_up: false, state: 'draft', answer: null },
-          ],
-          rounds: [],
-          how_proceeded: null,
-        }),
+        HttpResponse.json(
+          stateDto({
+            suggested: [
+              { id: 'q', text: 'x', origin: 'ai', follow_up: false, state: 'draft', answer: null },
+            ],
+          }),
+        ),
       ),
     );
     await expect(claims().getReflection('c1')).rejects.toMatchObject({ kind: 'contract' });
+  });
+
+  it('adds a question with only its trimmed text, and removes one by escaped ID', async () => {
+    let body: unknown = null;
+    let removed = '';
+    server.use(
+      http.post(`${BASE}/claims/:id/reflection/questions`, async ({ request }) => {
+        body = await request.json();
+        return HttpResponse.json(
+          {
+            id: 'rq-9',
+            text: 'Did you look for work?',
+            origin: 'adjudicator',
+            follow_up: false,
+            state: 'suggested',
+            answer: null,
+          },
+          { status: 201 },
+        );
+      }),
+      http.delete(`${BASE}/claims/:id/reflection/questions/:qid`, ({ request }) => {
+        removed = new URL(request.url).pathname;
+        return new HttpResponse(null, { status: 204 });
+      }),
+    );
+    const added = await claims().addQuestion('c1', '  Did you look for work?  ');
+    expect(body).toEqual({ text: 'Did you look for work?' });
+    expect(added).toMatchObject({ id: 'rq-9', origin: 'adjudicator', state: 'suggested' });
+    await claims().removeQuestion('c1', 'rq 9/x');
+    expect(removed).toBe('/api/v1/adjudicator/claims/c1/reflection/questions/rq%209%2Fx');
+  });
+
+  it('refuses an empty or over-long question before sending it', () => {
+    expect(() => toAddQuestionBody('   ')).toThrow();
+    expect(() => toAddQuestionBody('x'.repeat(501))).toThrow();
+    expect(toAddQuestionBody('x'.repeat(500)).text).toHaveLength(500);
+  });
+
+  it('sends the ticked questions, skips and marks responses viewed; maps a 409', async () => {
+    const bodies: unknown[] = [];
+    const paths: string[] = [];
+    server.use(
+      http.post(`${BASE}/claims/:id/reflection/send`, async ({ request }) => {
+        bodies.push(await request.json());
+        return HttpResponse.json(
+          stateDto({ status: 'sent', current_round: 1, deadline_at: '2026-09-06T13:30:00Z' }),
+        );
+      }),
+      http.post(`${BASE}/claims/:id/reflection/proceed-without`, ({ request }) => {
+        paths.push(new URL(request.url).pathname);
+        return HttpResponse.json(
+          stateDto({ status: 'proceeded', decision_locked: false, how_proceeded: 'skipped' }),
+        );
+      }),
+      http.post(`${BASE}/claims/:id/reflection/responses-viewed`, ({ request }) => {
+        paths.push(new URL(request.url).pathname);
+        return new HttpResponse(null, { status: 204 });
+      }),
+    );
+    const sent = await claims().sendQuestions('c1', ['rq-1', 'rq-9']);
+    expect(bodies).toEqual([{ question_ids: ['rq-1', 'rq-9'] }]);
+    expect(sent).toMatchObject({
+      status: 'sent',
+      locked: true,
+      deadlineAt: '2026-09-06T13:30:00Z',
+    });
+    expect(await claims().proceedWithout('c1')).toMatchObject({
+      status: 'proceeded',
+      locked: false,
+      howProceeded: 'skipped',
+    });
+    await claims().markResponsesViewed('c1');
+    expect(paths).toEqual([
+      '/api/v1/adjudicator/claims/c1/reflection/proceed-without',
+      '/api/v1/adjudicator/claims/c1/reflection/responses-viewed',
+    ]);
+    expect(() => toSendBody([])).toThrow();
+
+    server.use(
+      http.post(`${BASE}/claims/:id/reflection/send`, () =>
+        HttpResponse.json({ detail: 'Round limit reached' }, { status: 409 }),
+      ),
+    );
+    await expect(claims().sendQuestions('c1', ['rq-1'])).rejects.toMatchObject({
+      kind: 'conflict',
+    });
   });
 
   it('posts a resolve with only the documented fields', async () => {

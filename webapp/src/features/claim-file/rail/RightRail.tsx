@@ -1,7 +1,5 @@
-import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import type { ClaimFile, Note, ReflectionSummary } from '@/types/models';
-import { LaterStepSheet } from '../LaterStepNote';
+import type { ClaimFile, Note, ReflectionState } from '@/types/models';
 import { NotesWidget } from './NotesWidget';
 import { ReflectionWidget } from './ReflectionWidget';
 import { EvidenceWidget, TimelineWidget } from './TimelineWidget';
@@ -15,16 +13,18 @@ export function RightRail({
   claim,
   reflection,
   notes,
+  onReviewReflection,
   onSaveNote,
 }: {
   readonly claim: ClaimFile | undefined;
-  readonly reflection: ReflectionSummary | undefined;
+  readonly reflection: ReflectionState | undefined;
   readonly notes: readonly Note[] | undefined;
+  /** Review Reflection Questions: opens Decision at the step; left out on a read-only page. */
+  readonly onReviewReflection?: (() => void) | undefined;
   /** Left out on a read-only page. */
   readonly onSaveNote?: ((text: string) => void) | undefined;
 }) {
   const { t } = useTranslation();
-  const [reviewOpen, setReviewOpen] = useState(false);
   return (
     // Two columns under the claim at 1250 px and below (app-new.css 6065–6097).
     <aside
@@ -33,19 +33,8 @@ export function RightRail({
     >
       <TimelineWidget events={claim?.timeline} />
       <EvidenceWidget rows={claim?.evidence} />
-      <ReflectionWidget
-        reflection={reflection}
-        onReview={() => {
-          setReviewOpen(true);
-        }}
-      />
+      <ReflectionWidget reflection={reflection} onReview={onReviewReflection} />
       <NotesWidget notes={notes} issues={claim?.issues ?? []} onSave={onSaveNote} />
-      <LaterStepSheet
-        open={reviewOpen}
-        onOpenChange={setReviewOpen}
-        title={t('claimFile.rail.reflection.title')}
-        milestone="M9"
-      />
     </aside>
   );
 }

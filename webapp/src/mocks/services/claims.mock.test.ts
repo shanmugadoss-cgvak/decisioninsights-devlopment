@@ -344,3 +344,118 @@ describe('mock claims server', () => {
     await expect(service().listFlags(PAUL)).rejects.toMatchObject({ kind: 'unauthenticated' });
   });
 });
+
+describe('mock reflection server (docs/06 §4.5; docs/03 §9)', () => {
+  /** A service with a clock the test moves, and the claimant answering a minute after Send. */
+  function clocked(replyMs = 60_000) {
+    let now = NOW.getTime();
+    const claims = createMockClaimsService({
+      latencyMs: 0,
+      now: () => new Date(now),
+      timeZone: 'America/New_York',
+      reflectionReplyMs: replyMs,
+    });
+    return {
+      claims,
+      advance: (ms: number) => {
+        now += ms;
+      },
+    };
+  }
+
+  it('adds and removes a question, sends, and the claimant answers a minute later', async () => {
+    const { claims, advance } = clocked();
+    expect((await claims.getReflection(PAUL)).status).toBe('need_review');
+    const added = await claims.addQuestion(PAUL, '  Did you look for work?  ');
+    expect(added).toMatchObject({ text: 'Did you look for work?', origin: 'adjudicator' });
+    // An AI question can't be removed; an added one can.
+    await expect(claims.removeQuestion(PAUL, 'rq-1')).rejects.toMatchObject({ kind: 'conflict' });
+    await claims.removeQuestion(PAUL, added.id);
+    await expect(claims.removeQuestion(PAUL, added.id)).rejects.toMatchObject({
+      kind: 'not_found',
+    });
+
+    const sent = await claims.sendQuestions(PAUL, ['rq-1']);
+    expect(sent).toMatchObject({ status: 'sent', locked: true, currentRound: 1 });
+    expect(sent.lastAudit).toEqual({ action: 'sent', at: NOW.toISOString() });
+    // 48 hours to answer.
+    expect(Date.parse(sent.deadlineAt ?? '') - NOW.getTime()).toBe(48 * 3_600_000);
+    expect(sent.rounds[0]?.questions.map((item) => [item.id, item.state])).toEqual([
+      ['rq-1', 'sent'],
+    ]);
+    expect(sent.suggested.map((item) => item.id)).toEqual(['rq-2']);
+    // Nothing more can be sent, added or skipped while the questions are out.
+    await expect(claims.sendQuestions(PAUL, ['rq-2'])).rejects.toMatchObject({ kind: 'conflict' });
+    await expect(claims.proceedWithout(PAUL)).rejects.toMatchObject({ kind: 'conflict' });
+
+    advance(59_000);
+    expect((await claims.getReflection(PAUL)).status).toBe('sent');
+    advance(1_000);
+    const received = await claims.getReflection(PAUL);
+    expect(received).toMatchObject({
+      status: 'received',
+      locked: false,
+      howProceeded: 'sent_to_claimant',
+      responsesViewed: false,
+    });
+    expect(received.rounds[0]?.questions[0]?.answer).toMatchObject({
+      text: 'Yes, available after discharge on 08/05 with no restrictions.',
+      by: 'Paul Nader',
+      source: 'claimant',
+    });
+    await claims.markResponsesViewed(PAUL);
+    expect((await claims.getReflection(PAUL)).responsesViewed).toBe(true);
+  });
+
+  it('closes the request when the deadline passes with no reply (N10)', async () => {
+    const { claims, advance } = clocked(0);
+    await claims.sendQuestions(PAUL, ['rq-1', 'rq-2']);
+    advance(48 * 3_600_000 - 1);
+    expect((await claims.getReflection(PAUL)).status).toBe('sent');
+    advance(1);
+    expect(await claims.getReflection(PAUL)).toMatchObject({
+      status: 'closed',
+      locked: false,
+      closeReason: 'deadline',
+      howProceeded: 'no_reply',
+      lastAudit: { action: 'closed_deadline' },
+    });
+    setMockScenario('reflection-deadline-passed');
+    expect((await service().getReflection(PAUL)).status).toBe('closed');
+  });
+
+  it('skips the questions (N9); refuses sends that break the rules', async () => {
+    const claims = service();
+    await expect(claims.sendQuestions(PAUL, ['rq-unknown'])).rejects.toMatchObject({
+      kind: 'validation',
+    });
+    expect(await claims.proceedWithout(PAUL)).toMatchObject({
+      status: 'proceeded',
+      locked: false,
+      howProceeded: 'skipped',
+      lastAudit: { action: 'proceeded' },
+    });
+    await expect(claims.addQuestion(PAUL, 'Late question')).rejects.toMatchObject({
+      kind: 'conflict',
+    });
+  });
+
+  it('starts from each scenario and fails on the error scenarios', async () => {
+    setMockScenario('reflection-no-questions');
+    const empty = service();
+    expect(await empty.getReflection(PAUL)).toMatchObject({
+      status: 'no_questions',
+      suggested: [],
+    });
+    // Adding a question opens the step.
+    await empty.addQuestion(PAUL, 'Anything else?');
+    expect((await empty.getReflection(PAUL)).status).toBe('need_review');
+    setMockScenario('reflection-error');
+    await expect(service().getReflection(PAUL)).rejects.toMatchObject({ kind: 'server' });
+    setMockScenario('reflection-save-fails');
+    const failing = service();
+    expect((await failing.getReflection(PAUL)).status).toBe('need_review');
+    await expect(failing.sendQuestions(PAUL, ['rq-1'])).rejects.toMatchObject({ kind: 'server' });
+    await expect(failing.proceedWithout(PAUL)).rejects.toMatchObject({ kind: 'server' });
+  });
+});

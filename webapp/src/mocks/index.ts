@@ -19,6 +19,8 @@ export interface MockSetup {
   readonly resources: readonly ApiResource[];
   readonly scenario: string;
   readonly latencyMs: number;
+  /** How long after Send to Claimant the fictional claimant answers; 0 or absent: never. */
+  readonly reflectionReplyMs?: number;
   readonly now?: () => Date;
   /** Agency time zone for mock dates (default: the configured one). */
   readonly timeZone?: string;
@@ -38,6 +40,7 @@ export function createMockServices(setup: MockSetup): Partial<ApiServices> {
   const options: MockOptions = {
     latencyMs: setup.latencyMs,
     now: setup.now ?? (() => new Date()),
+    reflectionReplyMs: setup.reflectionReplyMs ?? 0,
   };
   const services: Partial<Record<ApiResource, unknown>> = {};
   for (const resource of setup.resources) {

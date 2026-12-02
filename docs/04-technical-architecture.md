@@ -4,8 +4,8 @@
 |---|---|
 | **Product** | DecisionInsights — adjudicator workspace for flagged weekly claims |
 | **Document** | Frontend architecture, frontend / backend responsibilities, state and polling, mock strategy, authentication, security, accessibility and configuration |
-| **Version** | 1.3 — Draft |
-| **Change log** | 0.1 (30 Nov 2026): initial draft · 0.2 (30 Nov 2026): repository decided — the app is in `webapp/` in this repository (`Q27`); mock data rule per A11 · 0.3 (30 Nov 2026): M0 project setup — pinned versions (§4.4), environment variables (§13) · 0.4 (1 Dec 2026): M3 Sign in built — service-level mocks in the browser and MSW in tests (§8), mock switches in use (§8.3, §13), sign-in behaviour as built (§9), packages added (§4.4) · 0.5 (1 Dec 2026): no Demo accounts panel — `mocks/dev/` and its build marker removed (§8.2, §13) · 0.6 (1 Dec 2026): M4 Dashboard built — packages (§4.4: TanStack Query, date-fns, no sonner), Dashboard URL state (§6), query setup (§7.1), expired-session sign-out (§9) · 0.7 (1 Dec 2026): M5a — Radix Popover (§4.4), bundle size over budget by about 11 kB (§4.4), claim queries (§7.1) · 0.8 (1 Dec 2026): M5b — conversation / documents queries (§7.1); bundle size about 15 kB over (§4.4) · 0.9 (1 Dec 2026): M6 — notes query and optimistic save (§7.1); bundle size re-measured · 1.0 (1 Dec 2026): M7 — analysis query and lazy drawer (§7.1); bundle size re-measured · 1.1 (1 Dec 2026): M8a — the rail reads claim, reflection and shared notes (§7.1); bundle re-measured · 1.2 (1 Dec 2026): M8b — history query (§7.1); the previous-week switch (§8.3); bundle re-measured · 1.3 (2 Dec 2026): M8c — react-pdf 11.1.0 / pdfjs-dist 6.5.438 (§4.4), audit note, bundle, document query (§7.1) |
+| **Version** | 1.4 — Draft |
+| **Change log** | 0.1 (30 Nov 2026): initial draft · 0.2 (30 Nov 2026): repository decided — the app is in `webapp/` in this repository (`Q27`); mock data rule per A11 · 0.3 (30 Nov 2026): M0 project setup — pinned versions (§4.4), environment variables (§13) · 0.4 (1 Dec 2026): M3 Sign in built — service-level mocks in the browser and MSW in tests (§8), mock switches in use (§8.3, §13), sign-in behaviour as built (§9), packages added (§4.4) · 0.5 (1 Dec 2026): no Demo accounts panel — `mocks/dev/` and its build marker removed (§8.2, §13) · 0.6 (1 Dec 2026): M4 Dashboard built — packages (§4.4: TanStack Query, date-fns, no sonner), Dashboard URL state (§6), query setup (§7.1), expired-session sign-out (§9) · 0.7 (1 Dec 2026): M5a — Radix Popover (§4.4), bundle size over budget by about 11 kB (§4.4), claim queries (§7.1) · 0.8 (1 Dec 2026): M5b — conversation / documents queries (§7.1); bundle size about 15 kB over (§4.4) · 0.9 (1 Dec 2026): M6 — notes query and optimistic save (§7.1); bundle size re-measured · 1.0 (1 Dec 2026): M7 — analysis query and lazy drawer (§7.1); bundle size re-measured · 1.1 (1 Dec 2026): M8a — the rail reads claim, reflection and shared notes (§7.1); bundle re-measured · 1.2 (1 Dec 2026): M8b — history query (§7.1); the previous-week switch (§8.3); bundle re-measured · 1.3 (2 Dec 2026): M8c — react-pdf 11.1.0 / pdfjs-dist 6.5.438 (§4.4), audit note, bundle, document query (§7.1) · 1.4 (2 Dec 2026): M9a: reflection polling and actions as built (§7.1), VITE_MOCK_REFLECTION_REPLY_MS (§8.3, §13), bundle |
 | **Date** | 30 November 2026 |
 | **Status** | Draft for review — **technical lead review required** |
 | **Based on** | PRD v0.1 §8–§9; Frontend Technical Specification v0.1 §2–§6 (where the PRD does not supersede it); Reading Guide (system and data sources) |
@@ -161,6 +161,7 @@ Agency identity provider ── OIDC SSO with MFA at MVP (JWT login against the 
 - **Bundle size (M8a):** the claim file loads about 288 kB compressed (claim chunk 47 kB with the right rail), **about 38 kB over** the budget; the same proposals apply at M11.
 - **Bundle size (M8b):** the claim file loads about 290 kB compressed (claim chunk 48 kB), **about 40 kB over** the budget. The Claimant History drawer is a separate 8 kB chunk loaded on first use. The same proposals apply at M11.
 - **Bundle size (M8c):** the claim file still loads about 290 kB compressed (claim chunk 47 kB); the View wiring adds almost nothing. The viewer is a separate 3.5 kB chunk loaded on the first View. pdf.js loads only when a PDF is first opened: the PDF view chunk is 193 kB compressed and the worker 370 kB, both outside the initial-route budget.
+- **Bundle size (M9a):** the claim file loads about 300 kB compressed (claim chunk 53 kB with the Decision section and the reflection workflow), **about 50 kB over** the budget; the same proposals apply at M11.
 
 The CSP compatibility of each runtime package (for example sonner and react-pdf) is checked when it is added.
 
@@ -247,6 +248,8 @@ The CSP compatibility of each runtime package (for example sonner and react-pdf)
 *As built at M8b:* `['claimant', id, 'history', filters]` loads while the Claimant History drawer is open. The first answer brings the filter lists and the default view is then applied; afterwards the last list stays on screen (`placeholderData`) while the next one loads. The claimant ID is kept in memory, never in a URL.
 
 *As built at M8c:* `['claim', id, 'document', docId]` fetches a document's file while the viewer is open. It is never refetched while open (`staleTime: Infinity`) and is dropped from memory when the viewer closes (`gcTime: 0`). The transcript reuses the conversation query.
+
+*As built at M9a:* `['claim', id, 'reflection']` now carries the full `ReflectionState` and is polled by `useReflection` (`features/claim-file/hooks/useReflection.ts`): every 30 s while `sent` or `deadline_expired`, once 1 s after `deadlineAt` when that comes sooner, and on window focus; never in the other states. The rail, the notice centre and the Decision section read the same query, so they change together. Each action (add, remove, send, proceed-without, responses-viewed) saves on the server and then puts the returned state in the cache; nothing is shown as done before the server answers, except NEW, which clears at once (the server copy follows). The lock is derived from the server's `decisionLocked` and is never stored. The countdown ticks from `useNow` (a 1 s timer) against the server's `deadlineAt`.
 
 **Mutations:**
 - Each mutation invalidates its related keys: pin, resolve flag, add note, add / remove question, send, log attempt, save responses, skip, add / accept reasoning, save draft, submit issue, complete.
@@ -339,6 +342,7 @@ Every area also has an **error state with Retry and the request ID**. One failed
 | `VITE_API_MOCK_RESOURCES` | e.g. `analysis,history,reflection` | In `real` mode, the resources still mocked (development only) |
 | `VITE_MOCK_SCENARIO` | empty (default) or a named scenario; at M3: `slow`, `offline`, `sign-in-fails`, `sign-in-locked`, `sign-in-rate-limited`. Later pages add theirs, e.g. `deadline-expired`, `call-limit`, `locked-409`, `stale-412` | Scenario for the mock server |
 | `VITE_MOCK_LATENCY_MS` | milliseconds, default 400 | Simulated network delay for mocked calls (added at M3) |
+| `VITE_MOCK_REFLECTION_REPLY_MS` | milliseconds, 0–3600000; default 60000 | Mock only: the fictional claimant answers this long after Send to Claimant; `0` = never (added at M9a, project owner 2 Dec 2026). The page notices the answer through its regular 30 s check. The E2E build uses 3000 |
 | `VITE_FEATURE_PREVIOUS_WEEK_VIEW` | `true` · `false`; empty = on in development, off elsewhere | The read-only previous-week view and its View links (`DI-FR-HI-14`, `Q15`; added at M8b). Not a mock switch: it may be set in any environment |
 
 Switching a resource changes only its module and mapper (`api/<resource>.ts`), never the screens.
@@ -429,7 +433,7 @@ Switching a resource changes only its module and mapper (`api/<resource>.ts`), n
 | `VITE_OIDC_AUTHORITY`, `VITE_OIDC_CLIENT_ID`, `VITE_OIDC_SCOPE` | SSO configuration (MVP) |
 | `VITE_AGENCY_TIME_ZONE` | e.g. `America/New_York` |
 | `VITE_APP_ENV` | `development` / `uat` / `production` (mocks only in `development`) |
-| `VITE_API_MODE`, `VITE_API_MOCK_RESOURCES`, `VITE_MOCK_SCENARIO`, `VITE_MOCK_LATENCY_MS` | Mock switching (names Proposed, §8.3) |
+| `VITE_API_MODE`, `VITE_API_MOCK_RESOURCES`, `VITE_MOCK_SCENARIO`, `VITE_MOCK_LATENCY_MS`, `VITE_MOCK_REFLECTION_REPLY_MS` | Mock switching (names Proposed, §8.3) |
 
 - **In the app since M0:** `VITE_APP_ENV`, `VITE_API_BASE_URL` (HTTPS outside development) and `VITE_AGENCY_TIME_ZONE` (default America/New_York). They are validated at start-up by `webapp/src/config/env.ts` and documented in `webapp/.env.example`. The mock switches arrived with Sign in (M3) and are validated by the same file; OIDC at MVP.
 - **Environments:** Local (MSW or the dev BFF, with a mock IdP), Development, UAT, Production.

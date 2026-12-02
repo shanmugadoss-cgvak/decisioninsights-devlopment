@@ -8,7 +8,7 @@ This repo holds the **DecisionInsights adjudicator frontend** (React), its docum
 
 - **The app is in `webapp/`** (`Q27`, decided 30 Nov 2026).
 - **The app is built page by page** (`docs/10` §2): Sign in (M3) → Dashboard (M4) → the Claim file section by section (M5–M10). Shared pieces are built inside the first page that needs them (M1 and M2 were withdrawn). After each page: all checks, a side-by-side review with the prototype, a commit on its own branch, and the **project owner's OK before the next page** and before merging into `main`.
-- **Status:** M0, M3 Sign in and M4 Dashboard are done (merged and pushed). M5–M7, M8a (right rail) and M8b (Claimant History, with the previous-week view behind a switch, `Q15`) are merged. M8c document viewer (look proposed, no design) is built and awaiting review; M8 is complete with it.
+- **Status:** M0, M3 Sign in and M4 Dashboard are done (merged and pushed). M5–M8 are merged (M8b's previous-week view is behind a switch, `Q15`; the M8c document viewer's look is proposed, with no design). M9 is reviewed in two parts: **M9a** (Decision frame, Reflection Questions send / skip / responses and the lock) is built and awaiting review; **M9b** Call Claimant follows.
 - Project-owner decisions and working assumptions are logged in `docs/01` §10.4 and §9.1. The questions still waiting on NHES, the backend developer and the security team are listed in `docs/01` §10.5.
 
 The repository contains:
@@ -43,7 +43,7 @@ The app is in `webapp/` (Node 24, see `.nvmrc`). Run commands from `webapp/`. Pa
 | Task | Command |
 |---|---|
 | Install | `npm install` (then `npx playwright install chromium` once for E2E; Firefox / WebKit from M11) |
-| Dev server | `npm run dev` (needs `VITE_APP_ENV`: copy `.env.example` to `.env.local`, which Git ignores). Runs on the in-browser mocks by default; switches `VITE_API_MODE`, `VITE_API_MOCK_RESOURCES`, `VITE_MOCK_SCENARIO`, `VITE_MOCK_LATENCY_MS` and the feature switch `VITE_FEATURE_PREVIOUS_WEEK_VIEW` are explained in `.env.example` (`docs/04` §8.3). In mock mode a page reload signs out |
+| Dev server | `npm run dev` (needs `VITE_APP_ENV`: copy `.env.example` to `.env.local`, which Git ignores). Runs on the in-browser mocks by default; switches `VITE_API_MODE`, `VITE_API_MOCK_RESOURCES`, `VITE_MOCK_SCENARIO`, `VITE_MOCK_LATENCY_MS`, `VITE_MOCK_REFLECTION_REPLY_MS` and the feature switch `VITE_FEATURE_PREVIOUS_WEEK_VIEW` are explained in `.env.example` (`docs/04` §8.3). In mock mode a page reload signs out |
 | Build · preview | `npm run build` · `npm run preview` (preview applies the `docs/04` §10.2 security headers) |
 | Type-check · lint · format | `npm run typecheck` · `npm run lint` · `npm run format:check` (`npm run format` to fix) |
 | Unit and component tests | `npm test` · single file: `npx vitest run src/path/File.test.tsx` · coverage: `npm run test:coverage` |

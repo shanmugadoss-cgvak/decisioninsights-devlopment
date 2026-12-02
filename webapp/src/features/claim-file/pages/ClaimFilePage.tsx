@@ -16,10 +16,11 @@ import {
   useClaimFlags,
   useClaimNotes,
   useConversation,
-  useReflectionSummary,
   useResolveFlag,
 } from '../hooks/useClaim';
+import { useReflection } from '../hooks/useReflection';
 import { AnalysisPanel } from '../analysis/AnalysisPanel';
+import { DecisionSection } from '../decision/DecisionSection';
 import { EligibilitySection } from '../eligibility/EligibilitySection';
 import { issueDocuments, issueTurns } from '../eligibility/issueRules';
 import { FactsTable, IssueConclusion, IssueNotes } from '../eligibility/IssuePanels';
@@ -37,23 +38,29 @@ import { RightRail } from '../rail/RightRail';
  * Claim file — `/claims/:claimId` (docs/03 §5–§6; prototype claim-file-process-new.html).
  * Built section by section: M5 has the page layout, the top bar with the notice centre and
  * the Overview (summary and tabs); M6 adds Eligibility Recommendation and M7 its Analysis tab
- * with the trace drawer; M8a the right rail. Claimant History (M8b), the document viewer
- * (M8c), Reflection Questions (M9) and Decision (M10) are added in their steps.
+ * with the trace drawer; M8a the right rail; M8b Claimant History and M8c the document viewer.
+ * M9a adds Decision with the Reflection Questions step (Send to Claimant, Skip, View Responses)
+ * and the issue rows shown locked; Call Claimant comes in 9b and the per-issue decision in M10.
  *
  * `previousWeek` — `/claims/:claimId/view`, a previous week opened from Claimant History
  * (DI-FR-HI-14; behind the previous-week-view switch, Q15): a banner, no notices, and nothing
- * that saves (Resolve, note boxes); Decision is hidden as well once it is built (M10).
+ * that saves (Resolve, note boxes), and no Decision.
  */
 export function ClaimFilePage({ previousWeek = false }: { readonly previousWeek?: boolean }) {
   const { t } = useTranslation();
   const { claimId = '' } = useParams();
   const { user } = useAuth();
   const claim = useClaimFile(claimId);
-  const reflection = useReflectionSummary(claimId);
+  const reflection = useReflection(claimId);
   const flags = useClaimFlags(claimId);
   const documents = useClaimDocuments(claimId);
   const notes = useClaimNotes(claimId);
   const [toast, setToast] = useState<ToastMessage | null>(null);
+  const [decisionOpen, setDecisionOpen] = useState(false);
+  const [revealCount, setRevealCount] = useState(0);
+  const notify = (message: Omit<ToastMessage, 'id'>) => {
+    setToast((previous) => ({ ...message, id: (previous?.id ?? 0) + 1 }));
+  };
   const resolve = useResolveFlag(claimId, {
     onFailed: () => {
       setToast((previous) => ({
@@ -226,11 +233,32 @@ export function ClaimFilePage({ previousWeek = false }: { readonly previousWeek?
                       }
                     }}
                   />
+                  {!previousWeek && (
+                    <DecisionSection
+                      claimId={claimId}
+                      issues={claim.data?.issues}
+                      reflection={reflection.data}
+                      reflectionError={reflection.error}
+                      onRetryReflection={() => void reflection.refetch()}
+                      expanded={decisionOpen}
+                      onExpandedChange={setDecisionOpen}
+                      revealCount={revealCount}
+                      onNotify={notify}
+                    />
+                  )}
                 </div>
                 <RightRail
                   claim={claim.data}
                   reflection={reflection.data}
                   notes={notes.data}
+                  onReviewReflection={
+                    previousWeek
+                      ? undefined
+                      : () => {
+                          setDecisionOpen(true);
+                          setRevealCount((count) => count + 1);
+                        }
+                  }
                   onSaveNote={
                     editable
                       ? (text) => {
