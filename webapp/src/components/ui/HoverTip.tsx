@@ -1,5 +1,5 @@
 import * as RadixPopover from '@radix-ui/react-popover';
-import { useEffect, useRef, useState, type ReactElement } from 'react';
+import { useEffect, useRef, useState, type ReactElement, type Ref } from 'react';
 
 /** How long the tip stays after the pointer leaves, so it can move onto the tip. */
 const CLOSE_DELAY_MS = 150;
@@ -9,6 +9,8 @@ const CLOSE_DELAY_MS = 150;
  * the tip itself) or while `forceOpen` (e.g. the row has keyboard focus); Esc closes it
  * (WCAG 1.4.13). The same text must be available to screen readers in the page itself
  * (e.g. aria-describedby), so the tip is hidden from assistive technology.
+ * `ref` reaches the child, so an outer anchor (e.g. a ConfirmPopover around the tip) is
+ * placed against the child too.
  */
 export function HoverTip({
   text,
@@ -16,6 +18,7 @@ export function HoverTip({
   openOnFocus = false,
   disabled = false,
   children,
+  ref,
 }: {
   readonly text: string;
   readonly forceOpen?: boolean;
@@ -24,6 +27,7 @@ export function HoverTip({
   /** Never shows (the anchor stays the same element, so focus is kept when the tip comes and goes). */
   readonly disabled?: boolean;
   readonly children: ReactElement;
+  readonly ref?: Ref<HTMLDivElement>;
 }) {
   const [hovered, setHovered] = useState(false);
   const [focused, setFocused] = useState(false);
@@ -69,6 +73,7 @@ export function HoverTip({
     <RadixPopover.Root open={open}>
       <RadixPopover.Anchor
         asChild
+        ref={ref}
         onMouseEnter={show}
         onMouseLeave={hideSoon}
         {...(openOnFocus

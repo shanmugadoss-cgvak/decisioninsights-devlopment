@@ -9,6 +9,8 @@ export interface ConfirmPopoverProps {
   /** The element the popover points at (not a trigger: the caller decides when to open). */
   readonly children: ReactElement;
   readonly message: string;
+  /** A second line under the question (prototype .rq-confirm-note, app-new.css 11017, 11178). */
+  readonly note?: string | undefined;
   readonly eyebrow?: string;
   readonly icon: ReactNode;
   readonly confirmLabel?: string;
@@ -27,6 +29,7 @@ export function ConfirmPopover({
   onOpenChange,
   children,
   message,
+  note,
   eyebrow,
   icon,
   confirmLabel,
@@ -35,6 +38,7 @@ export function ConfirmPopover({
 }: ConfirmPopoverProps) {
   const { t } = useTranslation();
   const messageId = useId();
+  const noteId = useId();
 
   return (
     <RadixPopover.Root open={open} onOpenChange={onOpenChange}>
@@ -44,6 +48,7 @@ export function ConfirmPopover({
           role="alertdialog"
           aria-modal="false"
           aria-labelledby={messageId}
+          aria-describedby={note ? noteId : undefined}
           side="top"
           align="end"
           sideOffset={10}
@@ -89,6 +94,14 @@ export function ConfirmPopover({
               >
                 {message}
               </p>
+              {note && (
+                <span
+                  id={noteId}
+                  className="mt-[3px] block max-w-[280px] text-[12.5px] leading-[1.4] text-cf-slate-500"
+                >
+                  {note}
+                </span>
+              )}
             </div>
           </div>
           <div

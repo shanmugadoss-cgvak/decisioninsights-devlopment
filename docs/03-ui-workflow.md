@@ -4,8 +4,8 @@
 |---|---|
 | **Product** | DecisionInsights — adjudicator workspace for flagged weekly claims |
 | **Document** | Page-by-page workflow, every button and interaction, states, messages, validations and responsive behaviour |
-| **Version** | 1.5 — Draft |
-| **Change log** | 0.1 (30 Nov 2026): initial draft · 0.2 (30 Nov 2026): owner answers recorded — brand "DecisionInsights" (`Q2`), only the confirmed Skip ships (`Q29`), desktop-only with a documented reflow exception (`Q28`); Claim Adjudication target per A10 · 0.3 (1 Dec 2026): Sign in as built at M3 (§3.4) — new texts flagged for wording approval; Demo accounts small text recorded (§17.3) · 0.4 (1 Dec 2026): Demo accounts panel removed (project owner, M3 review) — §3, §3.4, §15, §17.3 · 0.5 (1 Dec 2026): Dashboard as built at M4 (§4.5): differences from the prototype, new texts for wording approval, findings; §17.3 rows · 0.6 (1 Dec 2026): M4 approved and merged (§4.5); Claim file 5a as built (§6.7) — differences, new texts, contrast findings (§17.3) · 0.7 (1 Dec 2026): M5a approved; Overview tabs as built (§6.8); §6.4 prototype note corrected; contrast findings for the green chip and dimmed answers (§17.3) · 0.8 (1 Dec 2026): M6 Eligibility Recommendation as built (§7.3): differences from the prototype, new texts, Verify item; §17.3 Able Deny vs conclusion · 0.9 (1 Dec 2026): M7 Analysis tab and trace drawer as built (§8.3): differences, new texts, sample-data notes; §17.3 dimmed trace steps · 1.0 (1 Dec 2026): M8a right rail as built (§12.1): differences, new texts, sample-data notes; §17.3 faded skipped questions · 1.1 (1 Dec 2026): M8b Claimant History as built (§13.1): differences, new texts, sample-data notes; §17.3 dimmed history issues · 1.2 (2 Dec 2026): M8c document viewer as built (§14.3, look proposed, to approve) · 1.3 (2 Dec 2026): M8c approved; M9a Decision frame and Reflection Questions as built (§9.6): differences, new texts; §17.3 locked fade · 1.4 (2 Dec 2026): M9a approved; M9b Call Claimant as built (§9.7): differences, new texts; §17.3 attempt chip contrast · 1.5 (2 Dec 2026): M10 split into 10a / 10b (project owner); §10.4 as built (M10a): rows, Accept cards, reasoning, determination text, Submit, autosave, differences and new texts |
+| **Version** | 1.6 — Draft |
+| **Change log** | 0.1 (30 Nov 2026): initial draft · 0.2 (30 Nov 2026): owner answers recorded — brand "DecisionInsights" (`Q2`), only the confirmed Skip ships (`Q29`), desktop-only with a documented reflow exception (`Q28`); Claim Adjudication target per A10 · 0.3 (1 Dec 2026): Sign in as built at M3 (§3.4) — new texts flagged for wording approval; Demo accounts small text recorded (§17.3) · 0.4 (1 Dec 2026): Demo accounts panel removed (project owner, M3 review) — §3, §3.4, §15, §17.3 · 0.5 (1 Dec 2026): Dashboard as built at M4 (§4.5): differences from the prototype, new texts for wording approval, findings; §17.3 rows · 0.6 (1 Dec 2026): M4 approved and merged (§4.5); Claim file 5a as built (§6.7) — differences, new texts, contrast findings (§17.3) · 0.7 (1 Dec 2026): M5a approved; Overview tabs as built (§6.8); §6.4 prototype note corrected; contrast findings for the green chip and dimmed answers (§17.3) · 0.8 (1 Dec 2026): M6 Eligibility Recommendation as built (§7.3): differences from the prototype, new texts, Verify item; §17.3 Able Deny vs conclusion · 0.9 (1 Dec 2026): M7 Analysis tab and trace drawer as built (§8.3): differences, new texts, sample-data notes; §17.3 dimmed trace steps · 1.0 (1 Dec 2026): M8a right rail as built (§12.1): differences, new texts, sample-data notes; §17.3 faded skipped questions · 1.1 (1 Dec 2026): M8b Claimant History as built (§13.1): differences, new texts, sample-data notes; §17.3 dimmed history issues · 1.2 (2 Dec 2026): M8c document viewer as built (§14.3, look proposed, to approve) · 1.3 (2 Dec 2026): M8c approved; M9a Decision frame and Reflection Questions as built (§9.6): differences, new texts; §17.3 locked fade · 1.4 (2 Dec 2026): M9a approved; M9b Call Claimant as built (§9.7): differences, new texts; §17.3 attempt chip contrast · 1.5 (2 Dec 2026): M10 split into 10a / 10b (project owner); §10.4 as built (M10a): rows, Accept cards, reasoning, determination text, Submit, autosave, differences and new texts · 1.6 (2 Dec 2026): §11.1 as built (M10b): Adjudicator Notes, Complete, the read-only claim; M10a approved and merged |
 | **Date** | 1 December 2026 |
 | **Status** | Draft for review |
 | **Based on** | Claim File Design Document v1.3 (§4 wireframes, §7 Elements and behavior, §8 States and messages, D1), approved prototype (`poc-reference/`), PRD v0.1 §6 |
@@ -739,7 +739,7 @@ M10 is reviewed in two parts (project owner, 2 Dec 2026): **10a** the decision f
 - **Autosave:** 800 ms after the last change, with "Saving…" / "Saved" at the end of the hint line (announced politely). A `412` fetches the latest draft and applies the edit on top once (N13). A `409` shows "The decision changed elsewhere. The latest status is shown." and refreshes the draft and the lock (N12). Any other failure shows "Not saved. Retry" there and a toast; the edits stay on screen.
 - **Submit:** saves any waiting edit first; no confirmation. The issue then locks and closes, focus goes back to its row, the Overview chip ("n issues resolved of 3") updates, and the notice centre shows the §10.3 message: green and cleared after 6 s, or amber and kept after the last issue.
 - **While locked:** the rows can be opened and read; every control is unavailable, and Submit gives "Adjudication process locked" on hover and keyboard focus.
-- **Not yet:** Adjudicator Notes and Complete still open the later-step note, now pointing to M10b.
+- **Adjudicator Notes and Complete** were built in M10b ([§11.1](#111-as-built-m10b-2-dec-2026)); 10a was approved and merged on 2 Dec 2026.
 
 **Differences from the prototype:**
 
@@ -769,6 +769,30 @@ M10 is reviewed in two parts (project owner, 2 Dec 2026): **10a** the decision f
 | Completed, no note | "Decision completed — Able: Allowed · Available: Cleared · Work Refusal: Cleared." (green) | The button shows "Completed"; controls locked; claim read-only on later visits |
 | Completed, with note | "… Adjudicator note added to the claim." (green) | The note appears in the Notes widget tagged Decision |
 | Open High flags | A warning in the confirmation (Should, `Q6`) | Does not block |
+
+### 11.1 As built (M10b, 2 Dec 2026)
+
+Built on `feature/m10b-complete` and compared side by side with the prototype at 1440, 1280 and 1024 px (screenshots `26`, `26a`; the notes panel, Complete, the confirmation's place and the completed footer within 4 px).
+
+**What is built:**
+
+- **Adjudicator Notes:** a labelled box (≤ 2,000 characters) with a live counter "n / 2000 characters", linked to the box. Unavailable while the decision is locked ("Adjudication process locked") or once completed ("Decision submitted"), on hover and keyboard focus.
+- **Complete, too early (N14):** no issue submitted → "No decisions yet. Submit each issue's decision before completing."; some pending → "Able is still pending. Submit its decision before completing." / "Available, Work Refusal are still pending. Submit their decision before completing." (amber, in the notice centre). The first pending issue opens, scrolls into view and gets focus; nothing is saved.
+- **Confirmation:** "Please confirm" · "Are you sure you want to complete this decision?" with Cancel / Confirm. With open High flags it adds "1 high-severity flag is still open." / "n high-severity flags are still open." (**Proposed** wording; `Q6` working answer: it never blocks).
+- **Completed:** "Decision completed — Able: Denied · Available: Cleared · Work Refusal: Cleared." (green, 12 s, as in the prototype), plus " Adjudicator note added to the claim." when a note was given. The note appears once in the Notes widget tagged Decision; the box empties and its counter reads "0 / 2000 characters • Saved"; the button reads **Completed** (grey). Issue names are the short names (Able, Available, Work Refusal), as in the design.
+- **One determination (N15):** one `Idempotency-Key` per confirmed attempt, reused if the same attempt is retried; Confirm is ignored while a request is in flight.
+- **Read-only (N16; project owner decision, 2 Dec 2026):** a completed claim — right after Complete and on any later visit, e.g. from the Dashboard's Completed tab — has every decision control unavailable with "Decision submitted", no Resolve on flags and no note boxes (rail and issue Notes tabs). The rows are not faded and can still be opened and read.
+- **Dashboard:** after Complete the claim shows under Completed and "Completed today" goes up (the queue queries are refreshed).
+- **Errors:** 409 → "The decision changed elsewhere. The latest status is shown." and the claim, decision and reflection are fetched again; 422 → the draft is fetched again and the pending message shown; any other failure → "The decision could not be saved. Your changes are still here — please try again." with the note kept.
+
+**Differences from the prototype:**
+
+- The confirmation shows the full question, as every confirmation since M9 (the prototype shortens it to "Complete this decision?"), and the optional High-flag line (the prototype has none).
+- The whole claim becomes read-only (project owner decision); in the prototype the rail note box still works after Complete (`26a`).
+- Complete and the notes box stay focusable while unavailable and give their reason on hover and keyboard focus (the prototype disables them with a mouse-only `title`).
+- The completed state comes from the server (`readOnly`), so it survives a reload (the prototype loses it).
+
+**New texts (wording to approve):** the High-flag line; "Decision submitted" as a tooltip and description (prototype wording); "• Saved" on the counter (prototype wording).
 
 ## 12. Right rail
 

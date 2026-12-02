@@ -279,11 +279,12 @@ describe('Reflection Questions — reply, View Responses and NEW (DI-FR-RQ-19, -
     expect(screen.getByRole('button', { name: 'View Responses' })).not.toHaveTextContent('New');
     expect(within(decision()).queryByRole('region', { name: /^Reflection Question/ })).toBeNull();
 
-    // Unlocked: Complete leads to the M10b note for now.
+    // Unlocked: Complete with nothing submitted says so, and the first issue opens (M10b).
     await user.click(complete);
-    expect(await screen.findByRole('dialog', { name: 'Decision' })).toHaveTextContent(
-      'milestone M10b',
-    );
+    expect(
+      await screen.findByText("No decisions yet. Submit each issue's decision before completing."),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole('alertdialog')).toBeNull();
   });
 
   it('closes on its own when the deadline passes; the page learns it from its check', async () => {

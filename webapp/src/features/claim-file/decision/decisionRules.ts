@@ -4,6 +4,7 @@
  */
 import type {
   DecisionDraft,
+  Flag,
   Issue,
   IssueDraft,
   IssueDraftEdit,
@@ -105,4 +106,47 @@ export function toggleAccept(
 /** How many issues are still to be submitted once this draft is saved. */
 export function issuesLeft(draft: DecisionDraft): number {
   return draft.issues.filter((issue) => issue.submittedAt === null).length;
+}
+
+/**
+ * What Complete finds (DI-FR-CP-02 … -05; prototype-new.js 1758–1777): no issue submitted,
+ * some still pending (in screen order), or every issue submitted.
+ */
+export type CompleteCheck =
+  | { readonly kind: 'none'; readonly first: Issue }
+  | { readonly kind: 'pending'; readonly issues: readonly Issue[] }
+  | { readonly kind: 'ready' };
+
+export function completeCheck(issues: readonly Issue[], draft: DecisionDraft): CompleteCheck {
+  const submitted = (issue: Issue) =>
+    draft.issues.find((item) => item.area === issue.area)?.submittedAt != null;
+  const pending = issues.filter((issue) => !submitted(issue));
+  const [first] = pending;
+  if (!first) return { kind: 'ready' };
+  if (pending.length === issues.length) return { kind: 'none', first };
+  return { kind: 'pending', issues: pending };
+}
+
+/** Each issue's saved outcome, for the "Decision completed — …" message (DI-FR-CP-06). */
+export function completedOutcomes(
+  issues: readonly Issue[],
+  draft: DecisionDraft,
+): {
+  readonly name: string;
+  readonly outcome: IssueDraft['outcome'];
+  readonly override: boolean;
+}[] {
+  return issues.map((issue) => {
+    const saved = draft.issues.find((item) => item.area === issue.area);
+    return {
+      name: issue.shortLabel,
+      outcome: saved?.outcome ?? null,
+      override: saved?.override ?? false,
+    };
+  });
+}
+
+/** Open High-severity flags: a warning in the confirmation, never a block (DI-FR-CP-08, Q6). */
+export function openHighFlags(flags: readonly Flag[] | undefined): number {
+  return (flags ?? []).filter((flag) => flag.severity === 'high' && flag.state === 'open').length;
 }

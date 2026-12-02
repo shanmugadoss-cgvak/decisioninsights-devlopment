@@ -4,8 +4,8 @@
 |---|---|
 | **Product** | DecisionInsights — adjudicator workspace for flagged weekly claims |
 | **Document** | API data shapes, frontend (UI) models, enumerations, mappings, validation rules, data classification, browser storage and display formats |
-| **Version** | 0.4 — Draft |
-| **Change log** | 0.1 (30 Nov 2026): initial draft · 0.2 (2 Dec 2026): M9a: ReflectionState as built (§1.1) · 0.3 (2 Dec 2026): M9b: ReflectionState callBackBy and maxCallAttempts, call request bodies (§1.1) · 0.4 (2 Dec 2026): §1.1 DecisionDraft as built (M10a); the M9a / M9b notes moved below the table |
+| **Version** | 0.5 — Draft |
+| **Change log** | 0.1 (30 Nov 2026): initial draft · 0.2 (2 Dec 2026): M9a: ReflectionState as built (§1.1) · 0.3 (2 Dec 2026): M9b: ReflectionState callBackBy and maxCallAttempts, call request bodies (§1.1) · 0.4 (2 Dec 2026): §1.1 DecisionDraft as built (M10a); the M9a / M9b notes moved below the table · 0.5 (2 Dec 2026): M10b: CompleteResult, readOnly in use, LocalNotice.ms |
 | **Date** | 30 November 2026 |
 | **Status** | Draft for review — **backend developer review required** |
 | **Based on** | Frontend Technical Specification v0.1 §5.2; PRD v0.1 §11 and §6; Reading Guide (G1–G11 proposed data); prototype scripts |
@@ -170,6 +170,7 @@ The PRD §11 entity list and the Reading Guide go beyond the Spec types. Each ad
 *As built at M9b:* `ReflectionState` adds `callBackBy: string | null` and `maxCallAttempts: number` (PLACEHOLDER, G10). `reflectionRules.ts` adds the `ReflectionView` helpers `missedCalls`, `currentAttempt`, `attemptLimitReached` and `callWindowOpen`. Request bodies (strict): contact attempt `{ outcome: 'no_answer', message_left: true, note? }` (note at most 300 characters) and call answers `{ answers: [{ question_id, answer }] }` (at least one; each answer 1–2,000 characters, Proposed). The typed answers and notes stay in the component's memory until saved; nothing goes to browser storage or the URL.
 
 *As built at M10a (PLACEHOLDER, G7):* in `webapp/src/types/models.ts`, `DecisionDraft` is `{ version, issues: IssueDraft[], updatedAt }`. `IssueDraft` extends the editable part, `IssueDraftEdit` (`acceptSubtype`, `acceptDecision`, `subtype: { code, label } | null`, `decision: 'allow' | 'deny' | 'clear' | null`, `yourReasoning`, `determinationText`), with `area`, `aiDeterminationText`, `subtypeOptions`, `reasoningAccepted`, `reasoningAdditions [{ id, text, author, at }]`, `submittedAt`, `outcome: 'allowed' | 'denied' | 'cleared' | null` and `override`. The planned `IssueDecisionEdit` view is `IssueDraftEdit` (kept in the issue row until saved) plus `issueChoice()` in `features/claim-file/decision/decisionRules.ts`, which gives what Submit saves, whether it is an override, and `missing[]`. Limits: your reasoning 2,000 (Design); determination text 4,000 and each added reasoning 2,000 (Proposed). Nothing goes to browser storage or the URL.
+*As built at M10b (PLACEHOLDER, G8):* `CompleteResult` is `{ determinationId, issuedAt, claimStatus: 'completed' }`. `ClaimFile.readOnly` (already in the claim) now drives the read-only claim. The notice centre's `LocalNotice` gains an optional `ms` (how long a green message stays: 6 s after Submit, 12 s after Complete). The Adjudicator note limit is `DECISION_NOTE_MAX` = 2,000.
 
 ## 2. Enumerations
 

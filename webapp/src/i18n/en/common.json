@@ -181,10 +181,6 @@
   },
   "claimFile": {
     "pageTitle": "Claim file | DecisionInsights",
-    "laterStep": {
-      "body": "This part is built in a later step (milestone {{milestone}}).",
-      "close": "Close"
-    },
     "topBar": {
       "back": "Back to dashboard",
       "weekEnding": "Week Ending",
@@ -798,9 +794,23 @@
         "label": "Adjudicator Notes",
         "optional": "Optional",
         "count": "{{count}} / {{max}} characters",
+        "countSaved": "{{count}} / {{max}} characters • Saved",
         "placeholder": "Add note..."
       },
-      "complete": "Complete"
+      "complete": "Complete",
+      "completed": "Completed",
+      "submittedTip": "Decision submitted",
+      "completeConfirm": "Are you sure you want to complete this decision?",
+      "highFlags_one": "{{count}} high-severity flag is still open.",
+      "highFlags_other": "{{count}} high-severity flags are still open.",
+      "completeNotices": {
+        "none": "No decisions yet. Submit each issue's decision before completing.",
+        "pending_one": "{{issues}} is still pending. Submit its decision before completing.",
+        "pending_other": "{{issues}} are still pending. Submit their decision before completing.",
+        "completed": "Decision completed — {{outcomes}}.",
+        "completedWithNote": "Decision completed — {{outcomes}}. Adjudicator note added to the claim.",
+        "outcome": "{{issue}}: {{outcome}}{{override}}"
+      }
     },
     "reflection": {
       "title": "Reflection Questions",

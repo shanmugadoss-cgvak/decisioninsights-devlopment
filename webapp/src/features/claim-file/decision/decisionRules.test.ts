@@ -1,11 +1,14 @@
 import { describe, expect, it } from 'vitest';
-import type { DecisionDraft, IssueDraft, IssueDraftEdit } from '@/types/models';
+import type { DecisionDraft, Flag, Issue, IssueDraft, IssueDraftEdit } from '@/types/models';
 import {
   aiValues,
+  completeCheck,
+  completedOutcomes,
   editOf,
   issueChoice,
   issuesLeft,
   joinSteps,
+  openHighFlags,
   toggleAccept,
   type AiValues,
 } from './decisionRules';
@@ -189,5 +192,84 @@ describe('the draft', () => {
       issues: [issue('ABLE', '2026-09-04T14:00:00Z'), issue('AVAILABLE', null), issue('X', null)],
     };
     expect(issuesLeft(draft)).toBe(2);
+  });
+});
+
+describe('Complete (DI-FR-CP-02 … -08)', () => {
+  const issueOf = (area: string, shortLabel: string) => ({ area, shortLabel }) as Issue;
+  const ISSUES = [
+    issueOf('ABLE', 'Able'),
+    issueOf('AVAILABLE', 'Available'),
+    issueOf('REFUSAL', 'Work Refusal'),
+  ];
+  const draftOf = (
+    ...saved: (null | { outcome: IssueDraft['outcome']; override?: boolean })[]
+  ): DecisionDraft => ({
+    version: '3',
+    updatedAt: '2026-09-04T14:00:00Z',
+    issues: ISSUES.map((issue, index) => {
+      const entry = saved[index] ?? null;
+      return {
+        ...ACCEPTED,
+        area: issue.area,
+        aiDeterminationText: 'AI text',
+        subtypeOptions: [SUBTYPE],
+        reasoningAccepted: false,
+        reasoningAdditions: [],
+        submittedAt: entry ? '2026-09-04T14:00:00Z' : null,
+        outcome: entry?.outcome ?? null,
+        override: entry?.override ?? false,
+      };
+    }),
+  });
+
+  it('finds nothing submitted, and names the first issue to open', () => {
+    expect(completeCheck(ISSUES, draftOf(null, null, null))).toEqual({
+      kind: 'none',
+      first: ISSUES[0],
+    });
+  });
+
+  it('lists the pending issues in screen order', () => {
+    const check = completeCheck(ISSUES, draftOf({ outcome: 'allowed' }, null, null));
+    expect(check).toEqual({ kind: 'pending', issues: [ISSUES[1], ISSUES[2]] });
+  });
+
+  it('is ready once every issue is submitted', () => {
+    const draft = draftOf({ outcome: 'allowed' }, { outcome: 'cleared' }, { outcome: 'cleared' });
+    expect(completeCheck(ISSUES, draft)).toEqual({ kind: 'ready' });
+  });
+
+  it('gives each issue its outcome and override for the completed message', () => {
+    const draft = draftOf(
+      { outcome: 'allowed', override: true },
+      { outcome: 'cleared' },
+      { outcome: 'cleared' },
+    );
+    expect(completedOutcomes(ISSUES, draft)).toEqual([
+      { name: 'Able', outcome: 'allowed', override: true },
+      { name: 'Available', outcome: 'cleared', override: false },
+      { name: 'Work Refusal', outcome: 'cleared', override: false },
+    ]);
+  });
+
+  it('counts only the open High-severity flags (a warning, never a block)', () => {
+    const flag = (severity: Flag['severity'], state: Flag['state']): Flag => ({
+      id: severity + state,
+      severity,
+      title: 'Flag',
+      text: 'Text',
+      state,
+      resolution: null,
+    });
+    expect(
+      openHighFlags([
+        flag('high', 'open'),
+        flag('high', 'resolved'),
+        flag('medium', 'open'),
+        flag('high', 'open'),
+      ]),
+    ).toBe(2);
+    expect(openHighFlags(undefined)).toBe(0);
   });
 });

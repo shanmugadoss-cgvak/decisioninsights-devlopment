@@ -11,6 +11,7 @@ import { createMockAuthService } from './services/auth.mock';
 import { createMockClaimsService } from './services/claims.mock';
 import { createMockQueueService } from './services/queue.mock';
 import type { MockOptions } from './simulate';
+import { createMockQueueStore, type MockQueueStore } from './store';
 
 /** Marker string the production bundle check looks for. Do not remove. */
 export const MOCK_LAYER_MARKER = 'decisioninsights-mock-layer';
@@ -26,12 +27,16 @@ export interface MockSetup {
   readonly timeZone?: string;
 }
 
-type Factory<K extends ApiResource> = (options: MockOptions, timeZone: string) => ApiServices[K];
+type Factory<K extends ApiResource> = (
+  options: MockOptions,
+  timeZone: string,
+  store: MockQueueStore,
+) => ApiServices[K];
 
 const factories: { [K in ApiResource]: Factory<K> } = {
   auth: (options) => createMockAuthService(options),
-  queue: (options, timeZone) => createMockQueueService({ ...options, timeZone }),
-  claims: (options, timeZone) => createMockClaimsService({ ...options, timeZone }),
+  queue: (options, timeZone, store) => createMockQueueService({ ...options, timeZone, store }),
+  claims: (options, timeZone, store) => createMockClaimsService({ ...options, timeZone, store }),
 };
 
 /** Builds mock services for the given resources. */
@@ -42,9 +47,12 @@ export function createMockServices(setup: MockSetup): Partial<ApiServices> {
     now: setup.now ?? (() => new Date()),
     reflectionReplyMs: setup.reflectionReplyMs ?? 0,
   };
+  const timeZone = setup.timeZone ?? config.agencyTimeZone;
+  // One set of Dashboard rows for the queue and the claims (a completed claim shows on both).
+  const store = createMockQueueStore(options.now, timeZone);
   const services: Partial<Record<ApiResource, unknown>> = {};
   for (const resource of setup.resources) {
-    services[resource] = factories[resource](options, setup.timeZone ?? config.agencyTimeZone);
+    services[resource] = factories[resource](options, timeZone, store);
   }
   // Makes mock mode visible to developers and E2E tests (no data, no PII).
   document.documentElement.dataset.apiMode = MOCK_LAYER_MARKER;

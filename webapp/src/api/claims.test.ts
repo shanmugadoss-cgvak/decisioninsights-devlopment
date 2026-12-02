@@ -14,6 +14,7 @@ import {
   toAddQuestionBody,
   toAddReasoningBody,
   toCallAnswersBody,
+  toCompleteBody,
   toContactAttemptBody,
   toHistoryParams,
   toIssueDraftBody,
@@ -769,6 +770,61 @@ describe('real claims service (PROVISIONAL / PLACEHOLDER contract, docs/06 §4.3
       ),
     );
     await expect(claims().getDecision('c1')).rejects.toMatchObject({ kind: 'contract' });
+  });
+
+  it('completes with the Idempotency-Key and the trimmed note, left out when empty (G8)', async () => {
+    const calls: [string | null, unknown][] = [];
+    server.use(
+      http.post(`${BASE}/claims/:id/determination`, async ({ request, params }) => {
+        expect(params.id).toBe('c 1');
+        calls.push([request.headers.get('Idempotency-Key'), await request.json()]);
+        return HttpResponse.json(
+          {
+            determination_id: 'det-1',
+            issued_at: '2026-09-04T14:10:00Z',
+            claim_status: 'completed',
+          },
+          { status: 201 },
+        );
+      }),
+    );
+    await expect(
+      claims().completeDecision('c 1', { note: '  Able allowed.  ' }, 'key-1'),
+    ).resolves.toEqual({
+      determinationId: 'det-1',
+      issuedAt: '2026-09-04T14:10:00Z',
+      claimStatus: 'completed',
+    });
+    await claims().completeDecision('c 1', { note: '   ' }, 'key-2');
+    expect(calls).toEqual([
+      ['key-1', { note: 'Able allowed.' }],
+      ['key-2', {}],
+    ]);
+    expect(() => toCompleteBody({ note: 'x'.repeat(2001) })).toThrow();
+
+    for (const [status, kind] of [
+      [409, 'conflict'],
+      [422, 'validation'],
+      [500, 'server'],
+    ] as const) {
+      server.use(
+        http.post(`${BASE}/claims/:id/determination`, () =>
+          HttpResponse.json({ detail: 'No' }, { status }),
+        ),
+      );
+      await expect(claims().completeDecision('c1', { note: '' }, 'key-3')).rejects.toMatchObject({
+        kind,
+        status,
+      });
+    }
+    server.use(
+      http.post(`${BASE}/claims/:id/determination`, () =>
+        HttpResponse.json({ determination_id: 'det-1', claim_status: 'open' }, { status: 201 }),
+      ),
+    );
+    await expect(claims().completeDecision('c1', { note: '' }, 'key-4')).rejects.toMatchObject({
+      kind: 'contract',
+    });
   });
 
   it('rejects a claim file that breaks the contract', async () => {

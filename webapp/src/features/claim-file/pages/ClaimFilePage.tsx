@@ -35,7 +35,7 @@ import { DocumentsTab } from '../overview/DocumentsTab';
 import { OverviewSection } from '../overview/OverviewSection';
 import { RightRail } from '../rail/RightRail';
 
-/** How long a green Submit message stays in the notice centre (prototype-new.js 3802). */
+/** How long a green Submit message stays in the notice centre unless it says otherwise (prototype-new.js 3802). */
 const LOCAL_NOTICE_MS = 6000;
 
 /**
@@ -44,7 +44,8 @@ const LOCAL_NOTICE_MS = 6000;
  * the Overview (summary and tabs); M6 adds Eligibility Recommendation and M7 its Analysis tab
  * with the trace drawer; M8a the right rail; M8b Claimant History and M8c the document viewer.
  * M9a adds Decision with the Reflection Questions step (Send to Claimant, Skip, View Responses)
- * and the issue rows shown locked; Call Claimant comes in 9b and the per-issue decision in M10.
+ * and the issue rows shown locked; M9b Call Claimant; M10a the per-issue decision and M10b
+ * Adjudicator Notes and Complete. A completed claim (`readOnly`) opens read-only.
  *
  * `previousWeek` — `/claims/:claimId/view`, a previous week opened from Claimant History
  * (DI-FR-HI-14; behind the previous-week-view switch, Q15): a banner, no notices, and nothing
@@ -69,7 +70,7 @@ export function ClaimFilePage({ previousWeek = false }: { readonly previousWeek?
     if (localNotice?.tone !== 'success') return undefined;
     const timer = window.setTimeout(() => {
       setLocalNotice((current) => (current === localNotice ? null : current));
-    }, LOCAL_NOTICE_MS);
+    }, localNotice.ms ?? LOCAL_NOTICE_MS);
     return () => {
       window.clearTimeout(timer);
     };
@@ -103,7 +104,9 @@ export function ClaimFilePage({ previousWeek = false }: { readonly previousWeek?
     addNote.mutate({ tag, text });
   };
 
-  const editable = !previousWeek;
+  // A previous week, or a completed claim (DI-FR-CP-07; project owner decision, 2 Dec 2026),
+  // can be read but not changed: no Resolve and no note boxes.
+  const editable = !previousWeek && claim.data?.readOnly !== true;
   const weekEnding = claim.data ? formatDate(claim.data.weekEnding) : '';
   useEffect(() => {
     document.title =
@@ -265,6 +268,8 @@ export function ClaimFilePage({ previousWeek = false }: { readonly previousWeek?
                       revealCount={revealCount}
                       onNotify={notify}
                       onLocalNotice={setLocalNotice}
+                      readOnly={claim.data?.readOnly ?? false}
+                      flags={flags.data}
                     />
                   )}
                 </div>

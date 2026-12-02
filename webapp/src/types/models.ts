@@ -285,6 +285,13 @@ export interface DecisionDraft {
   readonly updatedAt: string;
 }
 
+/** The answer to Complete (POST …/determination; PLACEHOLDER, G8). */
+export interface CompleteResult {
+  readonly determinationId: string;
+  readonly issuedAt: string;
+  readonly claimStatus: 'completed';
+}
+
 export type FlagSeverity = 'high' | 'medium' | 'low';
 export type FlagState = 'open' | 'resolved' | 'no_resolution_needed';
 

@@ -2,7 +2,7 @@ import { useMutation, useQuery, useQueryClient, type QueryClient } from '@tansta
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { api, type AppError } from '@/api';
 import { queryKeys } from '@/constants/queryKeys';
-import type { DecisionDraft, IssueDraftEdit } from '@/types/models';
+import type { CompleteResult, DecisionDraft, IssueDraftEdit } from '@/types/models';
 
 /** The autosave waits this long after the last change (DI-FR-DC-18). */
 export const AUTOSAVE_MS = 800;
@@ -221,6 +221,57 @@ export function useReasoningAction<TInput>(
       if (error.status === 409) {
         onConflict();
         void queryClient.invalidateQueries({ queryKey: key });
+        void queryClient.invalidateQueries({ queryKey: queryKeys.claimReflection(claimId) });
+        return;
+      }
+      onFailed(error);
+    },
+  });
+}
+
+/**
+ * Complete (DI-FR-CP-06; PLACEHOLDER, G8): one Idempotency-Key per confirmed attempt, kept for
+ * a retry of that attempt, so a repeated request makes one determination (N15). Waits for any
+ * draft write still in flight. On success the claim (read-only from now on), the decision,
+ * the notes and the Dashboard are refreshed.
+ */
+export function useCompleteDecision(
+  claimId: string,
+  {
+    onConflict,
+    onFailed,
+    onIncomplete,
+  }: DecisionCallbacks & {
+    /** 422: an issue is not submitted on the server; the draft is fetched again. */
+    readonly onIncomplete: () => void;
+  },
+) {
+  const queryClient = useQueryClient();
+  const attemptKey = useRef<string | null>(null);
+  return useMutation<CompleteResult, AppError, { readonly note: string }>({
+    mutationFn: ({ note }) =>
+      inTurn(claimId, () => {
+        attemptKey.current ??= crypto.randomUUID();
+        return api.claims.completeDecision(claimId, { note }, attemptKey.current);
+      }),
+    onSuccess: () => {
+      attemptKey.current = null;
+      void queryClient.invalidateQueries({ queryKey: queryKeys.claim(claimId), exact: true });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.claimDecision(claimId) });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.claimNotes(claimId) });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.queue });
+    },
+    onError: (error) => {
+      if (error.status === 409 || error.status === 422) {
+        // The attempt is over: a new Complete gets a new key.
+        attemptKey.current = null;
+        void queryClient.invalidateQueries({ queryKey: queryKeys.claimDecision(claimId) });
+        if (error.status === 422) {
+          onIncomplete();
+          return;
+        }
+        onConflict();
+        void queryClient.invalidateQueries({ queryKey: queryKeys.claim(claimId), exact: true });
         void queryClient.invalidateQueries({ queryKey: queryKeys.claimReflection(claimId) });
         return;
       }

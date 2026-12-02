@@ -2,6 +2,7 @@ import type {
   ClaimDocumentDto,
   ClaimFileDto,
   ClaimantHistoryDto,
+  CompleteDecisionDto,
   DecisionDraftDto,
   FlagDto,
   IssueAnalysisDto,
@@ -14,6 +15,7 @@ import type {
   ClaimDocument,
   ClaimFile,
   ClaimantHistory,
+  CompleteResult,
   DecisionDraft,
   Flag,
   IssueAnalysis,
@@ -307,5 +309,13 @@ export function toDecisionDraft(dto: DecisionDraftDto): DecisionDraft {
       outcome: issue.outcome,
       override: issue.override,
     })),
+  };
+}
+
+export function toCompleteResult(dto: CompleteDecisionDto): CompleteResult {
+  return {
+    determinationId: dto.determination_id,
+    issuedAt: dto.issued_at,
+    claimStatus: dto.claim_status,
   };
 }

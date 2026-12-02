@@ -2,8 +2,9 @@ import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Locator, type Page } from '@playwright/test';
 
 /**
- * Claim file (M5–M10a): page layout, top bar, notice centre, Overview, Eligibility, Analysis, the right rail, Claimant History
- * and the Decision section with the Reflection Questions step and the per-issue decision —
+ * Claim file (M5–M10b): page layout, top bar, notice centre, Overview, Eligibility, Analysis, the right rail, Claimant History
+ * and the Decision section with the Reflection Questions step, the per-issue decision and
+ * Complete (the golden path) —
  * journey, CSP, accessibility, storage and layout parity with the prototype
  * (docs/09 §4, §6, §12; DI-FR-SH-02 … 08, DI-FR-OV-01 … 10). Runs on the mock layer.
  */
@@ -1418,6 +1419,227 @@ test.describe('Decision: one issue at a time (M10a)', () => {
       pocAble.locator('.decision-status'),
       'status',
     );
+    await poc.close();
+  });
+});
+
+test.describe('Complete and the golden path (M10b)', () => {
+  const issue = (section: Locator, name: string) => section.getByRole('article', { name });
+  const head = (row: Locator) => row.getByRole('button').first();
+  const completedCard = (page: Page) =>
+    page.locator('article').filter({ hasText: 'Completed today' });
+
+  /** Opens the issue and submits it with the AI's choice. */
+  async function submit(section: Locator, name: string) {
+    const row = issue(section, name);
+    await head(row).click();
+    await row.getByRole('button', { name: /^Submit / }).click();
+    await expect(head(row)).toHaveAttribute('aria-expanded', 'false');
+  }
+
+  async function signIn(page: Page) {
+    await page.goto('/login');
+    await page.getByLabel('Email address').fill('sarah.johnson@localhost.com');
+    await page.getByLabel('Password', { exact: true }).fill('adjudicatordemo');
+    await page.getByRole('button', { name: 'Sign in', exact: true }).click();
+    await expect(page).toHaveURL(/\/dashboard$/);
+  }
+
+  test('golden path: sign in, Dashboard, claim, skip, three submits, note, Complete, read-only', async ({
+    page,
+  }) => {
+    test.setTimeout(90_000);
+    await signIn(page);
+    await expect(completedCard(page)).toContainText('Completed today');
+    const before = (await completedCard(page).textContent()) ?? '';
+    await page.getByRole('link', { name: 'Open Paul Nader claim' }).click();
+    await expect(page.getByText('Childcare evidence not collected')).toBeVisible();
+
+    await page.getByRole('button', { name: 'Expand Decision' }).click();
+    await page.getByRole('button', { name: 'Skip Questions' }).click();
+    await page.getByRole('button', { name: 'Confirm' }).click();
+    const section = page.locator('section[aria-labelledby=decision-title]');
+    const notices = page.getByRole('status', { name: 'Notifications' });
+    const complete = section.getByRole('button', { name: /^Complete/ });
+
+    // Complete too early (N14): nothing saved, the first issue opens.
+    await complete.click();
+    await expect(notices).toContainText(
+      "No decisions yet. Submit each issue's decision before completing.",
+    );
+    await expect(head(issue(section, 'Able To Work'))).toHaveAttribute('aria-expanded', 'true');
+    await head(issue(section, 'Able To Work')).click();
+
+    await submit(section, 'Able To Work');
+    await submit(section, 'Available For Work');
+    await submit(section, 'Work Refusal');
+    await expect(notices).toContainText('All issues are decided.');
+
+    const notes = section.getByRole('textbox', { name: /^Adjudicator Notes/ });
+    await notes.fill('Able denied after the hospital stay.');
+    await expect(section.getByText('36 / 2000 characters')).toBeVisible();
+    await complete.click();
+    const confirm = page.getByRole('alertdialog', {
+      name: 'Are you sure you want to complete this decision?',
+    });
+    await expect(confirm).toContainText('1 high-severity flag is still open.');
+    await confirm.getByRole('button', { name: 'Confirm' }).click();
+
+    await expect(notices).toContainText(
+      'Decision completed — Able: Denied · Available: Cleared · Work Refusal: Cleared. Adjudicator note added to the claim.',
+    );
+    await expect(complete).toHaveText('Completed');
+    await expect(complete).toHaveAttribute('aria-disabled', 'true');
+    await expect(section.getByText('0 / 2000 characters • Saved')).toBeVisible();
+    await expect(
+      page
+        .getByRole('list', { name: 'Notes on this claim' })
+        .getByText('Able denied after the hospital stay.'),
+    ).toBeVisible();
+    await expect(page.getByRole('textbox', { name: 'New note' })).toHaveCount(0);
+    await expect(page.getByRole('button', { name: /^Resolve: / })).toHaveCount(0);
+    expect(await axeIssues(page)).toEqual([]);
+
+    // The Dashboard shows it completed, and Completed today went up.
+    await page
+      .getByRole('navigation', { name: 'Adjudicator navigation' })
+      .getByRole('link', { name: 'Dashboard' })
+      .click();
+    await expect(page).toHaveURL(/\/dashboard/);
+    await expect(completedCard(page)).not.toHaveText(before);
+    await page.getByRole('tab', { name: /^Completed/ }).click();
+    await page.getByRole('link', { name: 'Open Paul Nader claim' }).click();
+
+    // Opened again: read-only (N16).
+    await expect(page.getByText('Childcare evidence not collected')).toBeVisible();
+    await page.getByRole('button', { name: 'Expand Decision' }).click();
+    await expect(section.getByRole('button', { name: /^Complete/ })).toHaveText('Completed');
+    await expect(head(issue(section, 'Able To Work'))).toContainText('Denied');
+    await expect(page.getByRole('textbox', { name: 'New note' })).toHaveCount(0);
+  });
+
+  test('a completed Dashboard row opens read-only (N16)', async ({ page }) => {
+    await signIn(page);
+    await page.getByRole('tab', { name: /^Completed/ }).click();
+    await page.getByRole('link', { name: 'Open Nina Patel claim' }).click();
+    await expect(page.getByText('Childcare evidence not collected')).toBeVisible();
+    await page.getByRole('button', { name: 'Expand Decision' }).click();
+    const section = page.locator('section[aria-labelledby=decision-title]');
+    const complete = section.getByRole('button', { name: /^Complete/ });
+    await expect(complete).toHaveText('Completed');
+    await complete.hover();
+    // The tip is visual only; screen readers get the same text as the button's description.
+    await expect(page.getByText('Decision submitted', { exact: true }).last()).toBeVisible();
+    await expect(complete).toHaveAccessibleDescription('Decision submitted');
+    await expect(page.getByRole('button', { name: /^Resolve: / })).toHaveCount(0);
+    expect(await axeIssues(page)).toEqual([]);
+  });
+
+  test('the confirmation and the completed footer sit where the prototype puts them', async ({
+    page,
+    browser,
+  }, testInfo) => {
+    test.setTimeout(90_000);
+    const poc = await browser.newPage({ viewport: { width: 1440, height: 1300 } });
+    await poc.goto(POC_CLAIM);
+    await poc.waitForLoadState('networkidle');
+    const pocToggle = poc.locator('[data-section-toggle=adjudicator]');
+    if ((await pocToggle.getAttribute('aria-expanded')) === 'false') await pocToggle.click();
+    await poc.locator('[data-rq-head-mode=proceed]').click();
+    await poc.getByRole('button', { name: 'Confirm' }).last().click();
+    const pocCard = poc.locator('[data-decision-card]');
+    for (const name of ['able', 'available', 'refusal']) {
+      const card = pocCard.locator(`.issue-card[data-issue=${name}]`);
+      await card.locator('[data-issue-toggle]').click();
+      await card.locator('[data-issue-submit]').click();
+    }
+
+    await page.setViewportSize({ width: 1440, height: 1300 });
+    await openClaim(page);
+    await page.getByRole('button', { name: 'Expand Decision' }).click();
+    await page.getByRole('button', { name: 'Skip Questions' }).click();
+    await page.getByRole('button', { name: 'Confirm' }).click();
+    const section = page.locator('section[aria-labelledby=decision-title]');
+    for (const name of ['Able To Work', 'Available For Work', 'Work Refusal']) {
+      await submit(section, name);
+    }
+    await page.evaluate(() => document.fonts.ready);
+
+    const near = async (
+      name: string,
+      [ours, oursIn]: [Locator, Locator],
+      [theirs, theirsIn]: [Locator, Locator],
+      skip: string[] = [],
+    ) => {
+      const [s, t] = [await oursIn.boundingBox(), await theirsIn.boundingBox()];
+      const [a, b] = [await ours.first().boundingBox(), await theirs.first().boundingBox()];
+      if (!a || !b || !s || !t) throw new Error(`${name} not visible.`);
+      const diffs = {
+        x: a.x - s.x - (b.x - t.x),
+        y: a.y - s.y - (b.y - t.y),
+        width: a.width - b.width,
+        height: a.height - b.height,
+      };
+      for (const [key, diff] of Object.entries(diffs)) {
+        if (skip.includes(key)) continue;
+        expect(Math.abs(diff), `${name} ${key}`).toBeLessThanOrEqual(4);
+      }
+    };
+    const notes = section.getByRole('textbox', { name: /^Adjudicator Notes/ });
+    const footer = section.locator('[data-decision-footer]');
+    const pocFooter = poc.locator('.adjudicator-notes-panel');
+    const complete = section.getByRole('button', { name: /^Complete/ });
+    const pocComplete = poc.locator('[data-submit-decision-notes]');
+    await near('notes panel', [footer, section], [pocFooter, pocCard], ['y']);
+    await near('notes box', [notes, footer], [poc.locator('[data-adjudicator-notes]'), pocFooter]);
+    await near('Complete', [complete, footer], [pocComplete, pocFooter]);
+
+    // The confirmation, placed against the button.
+    await notes.fill('Able denied.');
+    await poc.locator('[data-adjudicator-notes]').fill('Able denied.');
+    await complete.click();
+    await pocComplete.click();
+    const confirm = page.getByRole('alertdialog');
+    const pocConfirm = poc.locator('[data-confirm-popover]');
+    await expect(confirm).toBeVisible();
+    await expect(pocConfirm).toBeVisible();
+    await testInfo.attach('react-confirm', {
+      body: await page.screenshot(),
+      contentType: 'image/png',
+    });
+    await testInfo.attach('prototype-confirm', {
+      body: await poc.screenshot(),
+      contentType: 'image/png',
+    });
+    // Our question is the full sentence (as in every confirmation since M9) and adds the
+    // High-flag line; the prototype shortens it to "Complete this decision?". So only the gap
+    // between the popover and the button, and the popover's side, are compared.
+    const gap = async (pop: Locator, button: Locator) => {
+      const [p, b] = [await pop.boundingBox(), await button.boundingBox()];
+      if (!p || !b) throw new Error('confirmation not visible');
+      return { gap: b.y - (p.y + p.height) };
+    };
+    const [ours, theirs] = [await gap(confirm, complete), await gap(pocConfirm, pocComplete)];
+    expect(Math.abs(ours.gap - theirs.gap), 'confirmation gap').toBeLessThanOrEqual(4);
+    expect(ours.gap, 'confirmation above the button').toBeGreaterThan(0);
+    await confirm.getByRole('button', { name: 'Confirm' }).click();
+    await pocConfirm.locator('[data-pop-ok]').click();
+
+    await expect(complete).toHaveText('Completed');
+    await near('Completed', [complete, footer], [pocComplete, pocFooter]);
+    await near(
+      'counter',
+      [section.getByText('0 / 2000 characters • Saved'), footer],
+      [poc.locator('[data-decision-char-count]'), pocFooter],
+    );
+    await testInfo.attach('react-completed', {
+      body: await footer.screenshot(),
+      contentType: 'image/png',
+    });
+    await testInfo.attach('prototype-completed', {
+      body: await pocFooter.screenshot(),
+      contentType: 'image/png',
+    });
     await poc.close();
   });
 });

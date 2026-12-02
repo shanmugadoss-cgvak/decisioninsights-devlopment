@@ -14,12 +14,20 @@
  * version (If-Match; 412 when stale), a write answers 409 while the reflection step locks the
  * decision or once the issue is submitted, and Submit answers 422 when a choice is missing.
  * A submitted issue shows as decided in the claim the Overview reads.
+ *
+ * Complete (POST …/determination, PLACEHOLDER G8) answers 409 while the decision is locked or
+ * once the claim is completed under another Idempotency-Key (the same key replays the first
+ * answer, N15), and 422 while an issue is not submitted. It adds the note tagged Decision and
+ * marks the Dashboard row completed in the store the queue mock shares, so the claim opens
+ * read-only from then on. A completed Dashboard row opens with the questions skipped, every
+ * issue submitted with the AI's choice, and every write answering 409.
  */
 import type { ClaimsService } from '@/api/claims';
 import {
   toAddQuestionBody,
   toAddReasoningBody,
   toCallAnswersBody,
+  toCompleteBody,
   toContactAttemptBody,
   toIssueDraftBody,
   toNoteBody,
@@ -30,6 +38,7 @@ import {
   toClaimDocument,
   toClaimFile,
   toClaimantHistory,
+  toCompleteResult,
   toDecisionDraft,
   toFlag,
   toIssueAnalysis,
@@ -40,6 +49,7 @@ import {
 } from '@/api/mappers/claims';
 import type {
   ClaimFileDto,
+  CompleteDecisionDto,
   DecisionDraftDto,
   FlagDto,
   IssueDraftDto,
@@ -63,12 +73,14 @@ import {
 } from '../fixtures/provisional/reflection';
 import { decisionDraft } from '../fixtures/provisional/decision';
 import { claimDocuments } from '../fixtures/provisional/documents';
-import { queueClaims } from '../fixtures/provisional/queue';
 import { getMockScenario } from '../scenario';
+import { createMockQueueStore, type MockQueueStore } from '../store';
 import { mockHttpError, simulate, type MockOptions } from '../simulate';
 
 export interface MockClaimsOptions extends MockOptions {
   readonly timeZone: string;
+  /** The Dashboard rows shared with the queue mock (Complete marks a row completed). */
+  readonly store?: MockQueueStore;
 }
 
 const DAY = 24 * 60 * 60 * 1000;
@@ -107,7 +119,9 @@ function aiDecision(issue: IssueDto): 'allow' | 'deny' | 'clear' | null {
 
 export function createMockClaimsService(options: MockClaimsOptions): ClaimsService {
   // Created at the first call, so "today" matches the Dashboard's mock claims.
-  let rows: ReturnType<typeof queueClaims> | null = null;
+  const store = options.store ?? createMockQueueStore(options.now, options.timeZone);
+  /** Complete per claim: the key it was made with and its answer (replayed for that key). */
+  const completions = new Map<string, { key: string; result: CompleteDecisionDto }>();
   const flagsByClaim = new Map<string, FlagDto[]>();
   const notesByClaim = new Map<string, NoteDto[]>();
   const reflectionByClaim = new Map<string, MockReflection>();
@@ -118,7 +132,7 @@ export function createMockClaimsService(options: MockClaimsOptions): ClaimsServi
   let questionCount = 0;
 
   function row(claimId: string) {
-    rows ??= queueClaims(options.now(), options.timeZone);
+    const rows = store.claims();
     const paul = rows[0];
     if (!paul) throw mockHttpError(404);
     // A previous week from Claimant History: Paul's sample with that week's dates, completed
@@ -136,9 +150,16 @@ export function createMockClaimsService(options: MockClaimsOptions): ClaimsServi
         filed_at: new Date(weekEnding.getTime() + DAY).toISOString(),
       };
     }
-    if (!rows.some(({ item }) => item.claim_id === claimId)) throw mockHttpError(404);
-    // Every claim opens Paul Nader's sample; its dates come from his Dashboard row.
-    return { ...paul.item, claim_id: claimId };
+    const own = rows.find(({ item }) => item.claim_id === claimId);
+    if (!own) throw mockHttpError(404);
+    // Every claim opens Paul Nader's sample; its dates come from his Dashboard row, and its
+    // status from its own row (a completed row opens read-only).
+    return { ...paul.item, claim_id: claimId, status: own.item.status };
+  }
+
+  /** The claim is completed (its Dashboard row, or a previous week). */
+  function completed(claimId: string): boolean {
+    return row(claimId).status === 'completed';
   }
 
   function failIfScenario() {
@@ -152,7 +173,12 @@ export function createMockClaimsService(options: MockClaimsOptions): ClaimsServi
     let record = reflectionByClaim.get(claimId);
     if (!record) {
       record = {
-        state: reflectionState(getMockScenario(), options.now(), options.timeZone),
+        // A completed claim went through the step: shown as skipped (unlocked).
+        state: reflectionState(
+          completed(claimId) ? 'reflection-skipped' : getMockScenario(),
+          options.now(),
+          options.timeZone,
+        ),
         replyAt: null,
       };
       reflectionByClaim.set(claimId, record);
@@ -234,9 +260,24 @@ export function createMockClaimsService(options: MockClaimsOptions): ClaimsServi
   function decision(claimId: string): DecisionDraftDto {
     const existing = decisionByClaim.get(claimId);
     if (existing) return existing;
-    const fresh = decisionDraft(claimFile(row(claimId)).issues, options.now());
-    decisionByClaim.set(claimId, fresh);
-    return fresh;
+    const issues = claimFile(row(claimId)).issues;
+    const fresh = decisionDraft(issues, options.now());
+    // A completed claim: every issue submitted with the AI's choice.
+    const draft: DecisionDraftDto = completed(claimId)
+      ? {
+          ...fresh,
+          issues: fresh.issues.map((item) => {
+            const ai = issues.find((issue) => issue.area === item.area);
+            return {
+              ...item,
+              submitted_at: options.now().toISOString(),
+              outcome: OUTCOME[(ai ? aiDecision(ai) : null) ?? 'clear'],
+            };
+          }),
+        }
+      : fresh;
+    decisionByClaim.set(claimId, draft);
+    return draft;
   }
 
   /**
@@ -254,7 +295,7 @@ export function createMockClaimsService(options: MockClaimsOptions): ClaimsServi
     if (scenario === 'decision-save-fails') throw mockHttpError(500);
     if (scenario === 'decision-locked') throw mockHttpError(409);
     const draft = decision(claimId);
-    if (reflection(claimId).state.decision_locked) throw mockHttpError(409);
+    if (completed(claimId) || reflection(claimId).state.decision_locked) throw mockHttpError(409);
     const target = draft.issues.find((item) => item.area === area);
     const ai = claimFile(row(claimId)).issues.find((item) => item.area === area);
     if (!target || !ai) throw mockHttpError(404);
@@ -278,6 +319,24 @@ export function createMockClaimsService(options: MockClaimsOptions): ClaimsServi
     return next;
   }
 
+  /** Adds a note by the signed-in adjudicator, newest first, as the API returns them. */
+  function addClaimNote(claimId: string, tag: string, text: string): NoteDto {
+    const adjudicator = demoAccounts.find((account) => account.kind === 'adjudicator');
+    noteCount += 1;
+    const note: NoteDto = {
+      id: `note-${String(noteCount)}`,
+      tag,
+      text,
+      author: {
+        name: adjudicator?.user.name ?? 'Adjudicator',
+        initials: adjudicator?.user.initials ?? 'AD',
+      },
+      created_at: options.now().toISOString(),
+    };
+    notesByClaim.set(claimId, [note, ...(notesByClaim.get(claimId) ?? [])]);
+    return note;
+  }
+
   function flags(claimId: string): FlagDto[] {
     const existing = flagsByClaim.get(claimId);
     if (existing) return existing;
@@ -292,7 +351,7 @@ export function createMockClaimsService(options: MockClaimsOptions): ClaimsServi
         failIfScenario();
         const file = claimFile(row(claimId));
         // A submitted issue shows as decided (Overview, decided count).
-        const draft = decisionByClaim.get(claimId);
+        const draft = completed(claimId) ? decision(claimId) : decisionByClaim.get(claimId);
         return toClaimFile({
           ...file,
           issues: file.issues.map((issue) => ({
@@ -497,7 +556,8 @@ export function createMockClaimsService(options: MockClaimsOptions): ClaimsServi
     resolveFlag: (claimId, flagId, input) =>
       simulate(options, () => {
         if (getMockScenario() === 'flag-resolve-fails') throw mockHttpError(500);
-        row(claimId);
+        // A completed claim is read-only (project owner decision, 2 Dec 2026).
+        if (completed(claimId)) throw mockHttpError(409);
         const body = toResolveBody(input);
         const list = flags(claimId);
         const index = list.findIndex((flag) => flag.id === flagId);
@@ -551,23 +611,10 @@ export function createMockClaimsService(options: MockClaimsOptions): ClaimsServi
     addNote: (claimId, input) =>
       simulate(options, () => {
         if (getMockScenario() === 'note-save-fails') throw mockHttpError(500);
-        row(claimId);
+        // A completed claim is read-only (project owner decision, 2 Dec 2026).
+        if (completed(claimId)) throw mockHttpError(409);
         const body = toNoteBody(input);
-        const adjudicator = demoAccounts.find((account) => account.kind === 'adjudicator');
-        noteCount += 1;
-        const note: NoteDto = {
-          id: `note-${String(noteCount)}`,
-          tag: body.tag,
-          text: body.text,
-          author: {
-            name: adjudicator?.user.name ?? 'Adjudicator',
-            initials: adjudicator?.user.initials ?? 'AD',
-          },
-          created_at: options.now().toISOString(),
-        };
-        // Newest first, as the API returns them.
-        notesByClaim.set(claimId, [note, ...(notesByClaim.get(claimId) ?? [])]);
-        return toNote(note);
+        return toNote(addClaimNote(claimId, body.tag, body.text));
       }),
     getDocumentContent: (claimId, documentId) =>
       simulate(options, async () => {
@@ -671,5 +718,38 @@ export function createMockClaimsService(options: MockClaimsOptions): ClaimsServi
           ),
         ),
       ),
+    completeDecision: (claimId, input, idempotencyKey) =>
+      simulate(options, () => {
+        failIfScenario();
+        if (getMockScenario() === 'complete-fails') throw mockHttpError(500);
+        if (getMockScenario() === 'decision-locked') throw mockHttpError(409);
+        const body = toCompleteBody(input);
+        const done = completions.get(claimId);
+        // The same key replays the first answer: one determination (N15).
+        if (done) {
+          if (done.key === idempotencyKey) return toCompleteResult(done.result);
+          throw mockHttpError(409);
+        }
+        if (completed(claimId) || reflection(claimId).state.decision_locked) {
+          throw mockHttpError(409);
+        }
+        if (decision(claimId).issues.some((item) => item.submitted_at === null)) {
+          throw mockHttpError(422);
+        }
+        const now = options.now().toISOString();
+        if (body.note !== undefined) addClaimNote(claimId, 'decision', body.note);
+        store.update(claimId, (entry) => ({
+          ...entry,
+          item: { ...entry.item, status: 'completed' },
+          completedAt: now,
+        }));
+        const result: CompleteDecisionDto = {
+          determination_id: `det-${claimId}`,
+          issued_at: now,
+          claim_status: 'completed',
+        };
+        completions.set(claimId, { key: idempotencyKey, result });
+        return toCompleteResult(result);
+      }),
   };
 }

@@ -44,9 +44,11 @@ export const MOCK_SCENARIOS = {
   'decision-stale':
     'Claim file: the first draft save answers 412 (changed elsewhere); the latest draft is fetched and the edits applied again (N13).',
   'decision-locked':
-    'Claim file: every decision write (save, reasoning, Submit) answers 409; the latest state is shown (N12).',
+    'Claim file: every decision write (save, reasoning, Submit, Complete) answers 409; the latest state is shown (N12).',
   'decision-save-fails':
     'Claim file: every decision write (save, reasoning, Submit) fails with 500; the edits stay on screen.',
+  'complete-fails':
+    'Claim file: Complete fails with 500; nothing is completed and the Adjudicator note stays in its box.',
   'session-expired': 'Every data call fails with 401 after the refresh failed (N4).',
 } as const;
 

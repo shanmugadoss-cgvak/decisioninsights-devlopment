@@ -364,6 +364,26 @@ export const AddReasoningRequestSchema = z.strictObject({
 });
 export type AddReasoningRequestDto = z.infer<typeof AddReasoningRequestSchema>;
 
+/** Adjudicator Notes, at most 2,000 characters (DI-FR-CP-01). */
+export const DECISION_NOTE_MAX = 2000;
+
+/**
+ * Complete (POST …/determination, with Idempotency-Key) — PLACEHOLDER (G8, Q21): the issues
+ * are already submitted, so the body only carries the optional note, which the server adds to
+ * the claim's notes tagged Decision. An empty note is left out.
+ */
+export const CompleteDecisionRequestSchema = z.strictObject({
+  note: z.string().trim().min(1).max(DECISION_NOTE_MAX).optional(),
+});
+export type CompleteDecisionRequestDto = z.infer<typeof CompleteDecisionRequestSchema>;
+
+export const CompleteDecisionSchema = z.object({
+  determination_id: z.string().min(1),
+  issued_at: z.string(),
+  claim_status: z.literal('completed'),
+});
+export type CompleteDecisionDto = z.infer<typeof CompleteDecisionSchema>;
+
 export const FlagSchema = z.object({
   id: z.string().min(1),
   severity: z.enum(['high', 'medium', 'low']),

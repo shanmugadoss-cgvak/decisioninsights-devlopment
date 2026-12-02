@@ -3,6 +3,8 @@ import { setMockScenario } from '../scenario';
 import { EMPTY_FILTERS } from '@/features/claim-file/history/historyRules';
 import { callBackDeadline } from '../fixtures/provisional/reflection';
 import { createMockClaimsService } from './claims.mock';
+import { createMockQueueService } from './queue.mock';
+import { createMockQueueStore } from '../store';
 
 const NOW = new Date('2026-09-04T14:00:00Z');
 const service = () =>
@@ -723,6 +725,96 @@ describe('mock decision server (docs/06 §4.6, PLACEHOLDER G7; docs/03 §10)', (
     const failing = await unlocked();
     await expect(failing.saveIssueDraft(PAUL, 'ABLE', EDIT, '1')).rejects.toMatchObject({
       kind: 'server',
+    });
+  });
+});
+
+describe('mock Complete (docs/06 §4.6, PLACEHOLDER G8; docs/03 §11)', () => {
+  const NINA = 'CLM-2024-0517-001141';
+
+  /** A shared store, a queue and a claims mock on it, with the decision unlocked. */
+  async function setup() {
+    const store = createMockQueueStore(() => NOW, 'America/New_York');
+    const options = { latencyMs: 0, now: () => NOW, timeZone: 'America/New_York', store };
+    const claims = createMockClaimsService(options);
+    const queue = createMockQueueService(options);
+    await claims.proceedWithout(PAUL);
+    return { claims, queue, store };
+  }
+
+  async function submitAll(claims: ReturnType<typeof service>) {
+    let draft = await claims.getDecision(PAUL);
+    for (const issue of draft.issues) {
+      draft = await claims.submitIssue(PAUL, issue.area, draft.version);
+    }
+  }
+
+  it('refuses while an issue is not submitted (422) or the decision is locked (409)', async () => {
+    await expect(service().completeDecision(PAUL, { note: '' }, 'key-1')).rejects.toMatchObject({
+      kind: 'conflict',
+    });
+    const { claims } = await setup();
+    await expect(claims.completeDecision(PAUL, { note: '' }, 'key-1')).rejects.toMatchObject({
+      kind: 'validation',
+    });
+  });
+
+  it('completes once: the note tagged Decision, the claim read-only, the row completed', async () => {
+    const { claims, queue } = await setup();
+    await submitAll(claims);
+    const result = await claims.completeDecision(PAUL, { note: '  Able allowed.  ' }, 'key-1');
+    expect(result).toEqual({
+      determinationId: `det-${PAUL}`,
+      issuedAt: NOW.toISOString(),
+      claimStatus: 'completed',
+    });
+    expect((await claims.listNotes(PAUL))[0]).toMatchObject({
+      tag: 'decision',
+      text: 'Able allowed.',
+    });
+    expect(await claims.get(PAUL)).toMatchObject({ status: 'completed', readOnly: true });
+    const page = await queue.list({ tab: 'completed', page: 1 });
+    expect(page.rows.map((row) => row.claimId)).toContain(PAUL);
+    expect((await queue.getSummary()).completedToday).toBeGreaterThan(0);
+
+    // The same key replays the first answer (N15); another key is refused.
+    await expect(claims.completeDecision(PAUL, { note: '' }, 'key-1')).resolves.toEqual(result);
+    await expect(claims.completeDecision(PAUL, { note: '' }, 'key-2')).rejects.toMatchObject({
+      kind: 'conflict',
+    });
+    // Read-only: no more notes or decision writes.
+    await expect(claims.addNote(PAUL, { tag: 'general', text: 'Later' })).rejects.toMatchObject({
+      kind: 'conflict',
+    });
+    await expect(claims.acceptReasoning(PAUL, 'ABLE')).rejects.toMatchObject({
+      kind: 'conflict',
+    });
+  });
+
+  it('adds no note when none was given, and fails with complete-fails', async () => {
+    const { claims } = await setup();
+    await submitAll(claims);
+    setMockScenario('complete-fails');
+    await expect(claims.completeDecision(PAUL, { note: '' }, 'key-1')).rejects.toMatchObject({
+      kind: 'server',
+    });
+    setMockScenario('');
+    await claims.completeDecision(PAUL, { note: '   ' }, 'key-1');
+    expect(await claims.listNotes(PAUL)).toEqual([]);
+  });
+
+  it('opens a completed Dashboard row read-only, decided and unlocked (N16)', async () => {
+    const claims = service();
+    expect(await claims.get(NINA)).toMatchObject({ status: 'completed', readOnly: true });
+    expect((await claims.getReflection(NINA)).locked).toBe(false);
+    const draft = await claims.getDecision(NINA);
+    expect(draft.issues.every((issue) => issue.submittedAt !== null)).toBe(true);
+    expect(draft.issues.map((issue) => issue.outcome)).toEqual(['denied', 'cleared', 'cleared']);
+    await expect(claims.completeDecision(NINA, { note: '' }, 'key-1')).rejects.toMatchObject({
+      kind: 'conflict',
+    });
+    await expect(claims.resolveFlag(NINA, 'f-1', { outcome: 'resolved' })).rejects.toMatchObject({
+      kind: 'conflict',
     });
   });
 });

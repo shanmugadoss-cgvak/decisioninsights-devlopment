@@ -8,8 +8,9 @@ import { toQueueParams, type QueueService } from '@/api/queue';
 import { toQueuePage, toQueueSummary } from '@/api/mappers/queue';
 import type { QueueItemDto, QueuePageDto, QueueQueryDto } from '@/types/api/queue';
 import { agencyDate, agencyDayDifference, formatConfidence } from '@/utils/format';
-import { queueClaims, type MockQueueClaim } from '../fixtures/provisional/queue';
+import type { MockQueueClaim } from '../fixtures/provisional/queue';
 import { getMockScenario } from '../scenario';
+import { createMockQueueStore, type MockQueueStore } from '../store';
 import { mockHttpError, simulate, type MockOptions } from '../simulate';
 
 const PRIORITY_ORDER = { high: 3, medium: 2, low: 1 } as const;
@@ -20,6 +21,8 @@ const STATUS_LABEL = { new: 'New', in_progress: 'In Progress', completed: 'Compl
 export interface MockQueueOptions extends MockOptions {
   /** Agency time zone for "today" and the date filters. */
   readonly timeZone: string;
+  /** The rows shared with the claims mock (a completed claim shows here). */
+  readonly store?: MockQueueStore;
 }
 
 function contains(haystack: string, needle: string | undefined): boolean {
@@ -142,12 +145,8 @@ export function summarise(claims: readonly MockQueueClaim[], now: Date, timeZone
 }
 
 export function createMockQueueService(options: MockQueueOptions): QueueService {
-  // The claims are created once, at the first call, so "today" matches the first load.
-  let claims: MockQueueClaim[] | null = null;
-  const all = () => {
-    claims ??= queueClaims(options.now(), options.timeZone);
-    return claims;
-  };
+  const store = options.store ?? createMockQueueStore(options.now, options.timeZone);
+  const all = () => store.claims();
 
   function failIfScenario() {
     const scenario = getMockScenario();
@@ -158,11 +157,11 @@ export function createMockQueueService(options: MockQueueOptions): QueueService 
 
   function setPinned(claimId: string, pinned: boolean) {
     if (getMockScenario() === 'pin-fails') throw mockHttpError(500);
-    const claim = all().find(({ item }) => item.claim_id === claimId);
-    if (!claim) throw mockHttpError(404);
-    claims = all().map((entry) =>
-      entry === claim ? { ...entry, item: { ...entry.item, pinned } } : entry,
-    );
+    const found = store.update(claimId, (entry) => ({
+      ...entry,
+      item: { ...entry.item, pinned },
+    }));
+    if (found === 'missing') throw mockHttpError(404);
   }
 
   return {

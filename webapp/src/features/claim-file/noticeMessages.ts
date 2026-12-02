@@ -13,6 +13,8 @@ export interface LocalNotice {
   readonly id: string;
   readonly tone: 'success' | 'warning';
   readonly text: string;
+  /** A green message clears after this many milliseconds; an amber one stays. */
+  readonly ms?: number;
 }
 
 export type NoticeChoice =

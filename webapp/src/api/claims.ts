@@ -10,6 +10,8 @@ import {
   ClaimDocumentListSchema,
   ClaimFileSchema,
   ClaimantHistorySchema,
+  CompleteDecisionRequestSchema,
+  CompleteDecisionSchema,
   ContactAttemptRequestSchema,
   ConversationSchema,
   CreateNoteRequestSchema,
@@ -29,6 +31,7 @@ import type {
   ClaimDocument,
   ClaimFile,
   ClaimantHistory,
+  CompleteResult,
   DecisionDraft,
   Flag,
   HistoryFilters,
@@ -43,6 +46,7 @@ import {
   toClaimDocument,
   toClaimFile,
   toClaimantHistory,
+  toCompleteResult,
   toDecisionDraft,
   toFlag,
   toIssueAnalysis,
@@ -114,6 +118,16 @@ export interface ClaimsService {
   acceptReasoning(claimId: string, area: string): Promise<DecisionDraft>;
   /** Submit one issue (DI-FR-DC-15): If-Match; the issue locks. 409 locked, 412 stale, 422 incomplete. */
   submitIssue(claimId: string, area: string, version: string): Promise<DecisionDraft>;
+  /**
+   * Complete (DI-FR-CP-06; PLACEHOLDER, G8): every issue must be submitted. The same
+   * Idempotency-Key replays the first answer, so a double submit makes one determination
+   * (N15). 409 locked or already completed, 422 an issue not submitted.
+   */
+  completeDecision(
+    claimId: string,
+    input: { readonly note: string },
+    idempotencyKey: string,
+  ): Promise<CompleteResult>;
 }
 
 /**
@@ -189,6 +203,12 @@ export function toIssueDraftBody(edit: IssueDraftEdit) {
 /** The request body for Add to Reasoning: trimmed text only. */
 export function toAddReasoningBody(text: string) {
   return buildRequest(AddReasoningRequestSchema, { text: text.trim() });
+}
+
+/** The request body for Complete: the trimmed note, left out when empty. */
+export function toCompleteBody(input: { readonly note: string }) {
+  const note = input.note.trim();
+  return buildRequest(CompleteDecisionRequestSchema, note === '' ? {} : { note });
 }
 
 /** The request body for Send to Claimant: the ticked question IDs only. */
@@ -319,6 +339,12 @@ export function createRealClaimsService(http: AxiosInstance): ClaimsService {
         headers: { 'If-Match': version },
       });
       return toDecisionDraft(parseResponse(DecisionDraftSchema, response.data));
+    },
+    async completeDecision(claimId, input, idempotencyKey) {
+      const response = await http.post(`${claim(claimId)}/determination`, toCompleteBody(input), {
+        headers: { 'Idempotency-Key': idempotencyKey },
+      });
+      return toCompleteResult(parseResponse(CompleteDecisionSchema, response.data));
     },
   };
 }
