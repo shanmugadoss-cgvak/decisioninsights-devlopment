@@ -2,6 +2,7 @@ import { Check, MessageCircleQuestion, Trash2, User } from 'lucide-react';
 import { useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ConfirmPopover } from '@/components/ui/ConfirmPopover';
+import { CALL_ANSWER_MAX } from '@/types/api/claims';
 import type { RqQuestion } from '@/types/models';
 import { cn } from '@/utils/cn';
 import { formatDateTime } from '@/utils/format';
@@ -30,8 +31,9 @@ export function OriginBadge({ origin }: { readonly origin: RqQuestion['origin'] 
 
 /**
  * The questions row (docs/03 §9.1 #5–#6; prototype `.rq-question-list`, app-new.css 6603–6911,
- * 10544, 10576). A read-only preview until Send to Claimant is open; then tick boxes, and a
- * trash button on unsent questions the adjudicator added (red confirmation first).
+ * 10544, 10576). A read-only preview until Send to Claimant or Call Claimant is open; then tick
+ * boxes, and a trash button on unsent questions the adjudicator added (red confirmation first).
+ * In Call Claimant each ticked question gets a box for the claimant's answer (docs/03 §9.3 #10).
  */
 export function QuestionList({
   questions,
@@ -40,6 +42,8 @@ export function QuestionList({
   onTick,
   onRemove,
   busy,
+  answers,
+  divided = false,
 }: {
   readonly questions: readonly RqQuestion[];
   readonly selectable: boolean;
@@ -47,11 +51,18 @@ export function QuestionList({
   readonly onTick: (id: string, ticked: boolean) => void;
   readonly onRemove: (id: string) => void;
   readonly busy: boolean;
+  /** Call Claimant: the typed answers; a box shows under each ticked question. */
+  readonly answers?: {
+    readonly values: Readonly<Record<string, string>>;
+    readonly onChange: (id: string, text: string) => void;
+  };
+  /** A dashed line above, when the Call claimant row comes first. */
+  readonly divided?: boolean;
 }) {
   const { t } = useTranslation();
   const labelId = useId();
   return (
-    <div className={rqRow}>
+    <div className={cn(rqRow, divided && 'border-t')}>
       <span className={rqLabel} id={labelId}>
         {t('claimFile.reflection.questions')}
       </span>
@@ -75,6 +86,16 @@ export function QuestionList({
                 onRemove(question.id);
               }}
               busy={busy}
+              answer={
+                answers && selectable && ticked.has(question.id)
+                  ? {
+                      value: answers.values[question.id] ?? '',
+                      onChange: (text: string) => {
+                        answers.onChange(question.id, text);
+                      },
+                    }
+                  : null
+              }
             />
           ))}
         </ul>
@@ -90,6 +111,7 @@ function QuestionRow({
   onTick,
   onRemove,
   busy,
+  answer,
 }: {
   readonly question: RqQuestion;
   readonly selectable: boolean;
@@ -97,6 +119,7 @@ function QuestionRow({
   readonly onTick: (ticked: boolean) => void;
   readonly onRemove: () => void;
   readonly busy: boolean;
+  readonly answer: { readonly value: string; readonly onChange: (text: string) => void } | null;
 }) {
   const { t } = useTranslation();
   const [confirming, setConfirming] = useState(false);
@@ -174,6 +197,24 @@ function QuestionRow({
           </button>
         </ConfirmPopover>
       )}
+      {answer && (
+        // The prototype's response box (app-new.css 9131–9135, 9721): under the question text.
+        <label className="col-start-2 col-end-[-1] mt-1 grid gap-[5px] text-[11px] leading-[1.5] font-bold tracking-[0.04em] text-cf-slate-600 uppercase">
+          <span aria-hidden="true">{t('claimFile.reflection.call.response')}</span>
+          <textarea
+            value={answer.value}
+            maxLength={CALL_ANSWER_MAX}
+            rows={2}
+            disabled={busy}
+            aria-label={t('claimFile.reflection.call.responseFor', { question: question.text })}
+            placeholder={t('claimFile.reflection.call.responsePlaceholder')}
+            onChange={(event) => {
+              answer.onChange(event.target.value);
+            }}
+            className="min-h-[60px] w-full resize-y rounded-[8px] border border-cf-slate-300 bg-card px-2.5 py-2 text-[12.5px] leading-[1.5] font-medium tracking-normal text-cf-slate-900 normal-case placeholder:text-muted focus:border-[var(--pv-rq-answer-focus)] focus:shadow-[var(--pv-rq-answer-focus-ring)] focus:outline-none"
+          />
+        </label>
+      )}
     </li>
   );
 }
@@ -207,7 +248,9 @@ export function RecordItem({
           <p className="m-0 ml-[19px] flex flex-wrap items-center gap-1.5 text-[11px] leading-[1.5] text-cf-slate-500">
             <span className="inline-flex items-center gap-1">
               <User aria-hidden="true" className="size-[11px]" />
-              {answer.by}
+              {answer.onBehalfOf
+                ? t('claimFile.reflection.via', { by: answer.by, adjudicator: answer.onBehalfOf })
+                : answer.by}
             </span>
             <span>{t('claimFile.reflection.answeredBy', { date: formatDateTime(answer.at) })}</span>
           </p>

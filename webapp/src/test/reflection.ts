@@ -11,6 +11,8 @@ export function reflectionOf(overrides: Partial<ReflectionState> = {}): Reflecti
     sentAt: null,
     deadlineAt: null,
     callWindowEndsAt: null,
+    callBackBy: null,
+    maxCallAttempts: 2,
     suggested: [],
     rounds: [],
     contactAttempts: [],

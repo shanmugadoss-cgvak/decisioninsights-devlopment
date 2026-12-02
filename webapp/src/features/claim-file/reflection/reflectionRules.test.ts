@@ -1,12 +1,17 @@
 import { describe, expect, it } from 'vitest';
 import { reflectionOf } from '@/test/reflection';
 import type { RqQuestion } from '@/types/models';
+import type { ContactAttempt } from '@/types/models';
 import {
+  attemptLimitReached,
+  callWindowOpen,
+  currentAttempt,
   decisionLock,
   formatTimeLeft,
   hasAnswers,
   isNewResponse,
   isOpen,
+  missedCalls,
   POLL_MS,
   reflectionPollMs,
   responsesTitleKey,
@@ -104,5 +109,61 @@ describe('reflection rules (docs/03 §9)', () => {
     expect(reflectionPollMs(reflectionOf(), now)).toBe(false);
     expect(reflectionPollMs(reflectionOf({ status: 'received' }), now)).toBe(false);
     expect(reflectionPollMs(undefined, now)).toBe(false);
+  });
+
+  it('counts the unanswered calls against the server limit (DI-FR-RQ-11)', () => {
+    const call = (outcome: ContactAttempt['outcome'], at: string): ContactAttempt => ({
+      type: 'call',
+      outcome,
+      messageLeft: outcome === 'no_answer',
+      note: null,
+      at,
+    });
+    const none = reflectionOf();
+    expect(missedCalls(none)).toEqual([]);
+    expect(currentAttempt(none)).toBe(1);
+    expect(attemptLimitReached(none)).toBe(false);
+
+    const one = reflectionOf({
+      callWindowEndsAt: '2026-12-05T05:00:00Z',
+      contactAttempts: [
+        call('no_answer', '2026-12-02T10:00:00Z'),
+        {
+          type: 'email',
+          outcome: 'sent',
+          messageLeft: false,
+          note: null,
+          at: '2026-12-02T11:00:00Z',
+        },
+      ],
+    });
+    expect(missedCalls(one)).toHaveLength(1);
+    expect(currentAttempt(one)).toBe(2);
+    expect(attemptLimitReached(one)).toBe(false);
+    expect(callWindowOpen(one)).toBe(true);
+
+    const two = {
+      ...one,
+      contactAttempts: [...one.contactAttempts, call('no_answer', '2026-12-02T12:00:00Z')],
+    };
+    expect(currentAttempt(two)).toBe(2);
+    expect(attemptLimitReached(two)).toBe(true);
+    // The limit comes from the server (G10).
+    expect(attemptLimitReached({ ...two, maxCallAttempts: 3 })).toBe(false);
+    expect(currentAttempt({ ...two, maxCallAttempts: 3 })).toBe(3);
+
+    // Only an open step has a call window running.
+    expect(callWindowOpen({ ...one, status: 'sent' })).toBe(false);
+    expect(callWindowOpen({ ...one, callWindowEndsAt: null })).toBe(false);
+  });
+
+  it('checks every 30 s while a call window is open, and once just after it ends', () => {
+    const now = Date.parse('2026-12-02T10:00:00Z');
+    const open = reflectionOf({ callWindowEndsAt: '2026-12-05T05:00:00Z' });
+    expect(reflectionPollMs(open, now)).toBe(POLL_MS);
+    expect(
+      reflectionPollMs({ ...open, callWindowEndsAt: new Date(now + 5_000).toISOString() }, now),
+    ).toBe(6_000);
+    expect(reflectionPollMs({ ...open, status: 'handled' }, now)).toBe(false);
   });
 });

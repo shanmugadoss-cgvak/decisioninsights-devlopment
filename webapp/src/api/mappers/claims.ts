@@ -117,6 +117,8 @@ export function toReflectionState(dto: ReflectionStateDto): ReflectionState {
     sentAt: dto.sent_at,
     deadlineAt: dto.deadline_at,
     callWindowEndsAt: dto.call_window_ends_at,
+    callBackBy: dto.call_back_by,
+    maxCallAttempts: dto.max_call_attempts,
     suggested: dto.suggested.map(toRqQuestion),
     rounds: dto.rounds.map((round) => ({
       round: round.round,

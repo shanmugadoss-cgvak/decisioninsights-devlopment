@@ -294,7 +294,7 @@ describe('Reflection Questions — reply, View Responses and NEW (DI-FR-RQ-19, -
   });
 });
 
-describe('Reflection Questions — Skip, Call, states', () => {
+describe('Reflection Questions — Skip and states', () => {
   it('Skip Questions asks first, then unlocks', async () => {
     const { user } = await openDecision();
     await user.click(within(step()).getByRole('button', { name: 'Skip Questions' }));
@@ -317,14 +317,6 @@ describe('Reflection Questions — Skip, Call, states', () => {
     expect(screen.queryByRole('button', { name: /Responses/ })).toBeNull();
   });
 
-  it('Call Claimant opens the later-step note (9b)', async () => {
-    const { user } = await openDecision();
-    await user.click(within(step()).getByRole('button', { name: 'Call Claimant' }));
-    expect(await screen.findByRole('dialog', { name: 'Call Claimant' })).toHaveTextContent(
-      'milestone M9b',
-    );
-  });
-
   it('shows the empty text when there are no questions, and stays locked', async () => {
     await openDecision({ scenario: 'reflection-no-questions' });
     expect(
@@ -345,4 +337,236 @@ describe('Reflection Questions — Skip, Call, states', () => {
       await within(decision()).findByText('Resolve before making a decision'),
     ).toBeInTheDocument();
   }, 15_000);
+});
+
+/** A date and time as the app shows them (agency time zone). */
+const DATE = String.raw`\d{2}/\d{2}/\d{4}, \d{2}:\d{2} [AP]M`;
+const footer = (card: HTMLElement) => {
+  const element = card.querySelector('footer');
+  if (!element) throw new Error('No footer');
+  return element;
+};
+const checked = (card: HTMLElement, role: 'checkbox' | 'radio') =>
+  within(card)
+    .getAllByRole(role)
+    .map((box) => (box as HTMLInputElement).checked);
+const FIRST = 'Was Paul available after discharge?';
+const SECOND = 'Did Paul refuse suitable work?';
+
+describe('Reflection Questions — Call Claimant (DI-FR-RQ-10 … 15, -17)', () => {
+  it('Call answered: ticking picks it; Save Responses records the answers (N6)', async () => {
+    const { container, user } = await openDecision();
+    const card = step();
+    const call = within(card).getByRole('button', { name: 'Call Claimant' });
+    await user.click(call);
+    expect(call).toHaveAttribute('aria-pressed', 'true');
+    const outcome = within(card).getByRole('radiogroup', { name: 'Call outcome' });
+    const answered = within(outcome).getByRole('radio', { name: 'Call answered' });
+    expect(checked(card, 'radio')).toEqual([false, false]);
+    expect(within(card).getByText('Call attempt 1 of 2')).toBeInTheDocument();
+
+    const save = within(card).getByRole('button', { name: 'Save Responses' });
+    expect(save).toHaveAttribute('aria-disabled', 'true');
+    expect(save).toHaveAccessibleDescription('Select a question and enter the claimant response');
+    await user.click(save);
+    expect(step()).toBe(card);
+
+    // Ticking a question picks Call answered and opens its response box.
+    await user.click(within(card).getByRole('checkbox', { name: FIRST }));
+    expect(answered).toBeChecked();
+    const response = within(card).getByRole('textbox', {
+      name: `Claimant response to: ${FIRST}`,
+    });
+    expect(response).toHaveAttribute(
+      'placeholder',
+      'Enter the claimant response to this question...',
+    );
+    expect(save).toHaveAttribute('aria-disabled', 'true');
+    await user.type(response, 'Yes, from 08/05.');
+    expect(save).not.toHaveAttribute('aria-disabled');
+    await expectNoAxeViolations(container);
+    await user.click(save);
+
+    expect(
+      await screen.findByText(/^Reflection questions answered on a call with the claimant · /),
+    ).toBeInTheDocument();
+    expect(within(decision()).queryByRole('region', { name: /^Reflection Questions/ })).toBeNull();
+    expect(within(decision()).getByRole('button', { name: 'Complete' })).not.toHaveAttribute(
+      'aria-disabled',
+    );
+    const rail = screen.getByRole('complementary', { name: 'Claim details' });
+    expect(within(rail).getByText('Called claimant')).toBeInTheDocument();
+    // Typed by the adjudicator: nothing new to see.
+    const view = screen.getByRole('button', { name: 'View Responses' });
+    expect(view).not.toHaveTextContent('New');
+    await user.click(view);
+    const record = within(decision()).getByRole('region', {
+      name: /^Record of Reflection Questions/,
+    });
+    expect(record).toHaveTextContent('Responses captured on behalf of the claimant');
+    expect(record).toHaveTextContent('Yes, from 08/05.');
+    expect(record).toHaveTextContent('Paul Nader (via Sarah Johnson)');
+  }, 20_000);
+
+  it('No answer: Log attempt saves the call and the message left; the window shows (N7)', async () => {
+    const { container, user } = await openDecision();
+    const card = step();
+    await user.click(within(card).getByRole('button', { name: 'Call Claimant' }));
+    await user.click(within(card).getByRole('radio', { name: 'No answer' }));
+    // Nothing to tick on an unanswered call.
+    expect(within(card).queryByRole('checkbox', { name: FIRST })).toBeNull();
+    expect(within(card).queryByRole('textbox', { name: 'Add question' })).toBeNull();
+    const message = within(card).getByRole('checkbox', {
+      name: new RegExp(`^I left a message asking the claimant to call back before ${DATE}\\.$`),
+    });
+    const log = within(card).getByRole('button', { name: 'Log attempt' });
+    expect(log).toHaveAttribute('aria-disabled', 'true');
+    expect(log).toHaveAccessibleDescription('Tick the message you left for the claimant first');
+    await user.click(message);
+    await user.type(
+      within(card).getByRole('textbox', { name: 'Additional message (optional)' }),
+      'Voicemail on mobile.',
+    );
+    await expectNoAxeViolations(container);
+    await user.click(log);
+
+    // Back to the preview, still locked, with the call window in the status line.
+    expect(
+      await within(card).findByText(new RegExp(`^1 unanswered call · call window ends ${DATE}$`)),
+    ).toBeInTheDocument();
+    expect(within(card).queryByRole('radiogroup')).toBeNull();
+    expect(within(decision()).getByRole('button', { name: 'Complete' })).toHaveAttribute(
+      'aria-disabled',
+      'true',
+    );
+    await user.click(within(card).getByRole('button', { name: 'Call Claimant' }));
+    const items = within(within(card).getByRole('list', { name: 'Contact attempts' })).getAllByRole(
+      'listitem',
+    );
+    expect(items).toHaveLength(1);
+    expect(at(items, 0)).toHaveTextContent('Call 1 · No answer');
+    expect(at(items, 0)).toHaveTextContent('Voicemail on mobile.');
+    expect(within(card).getByText('Call attempt 2 of 2')).not.toHaveClass('text-cf-red-700');
+  }, 20_000);
+
+  it('at the limit both outcomes lock and only Cancel stays', async () => {
+    const { container, user } = await openDecision({ scenario: 'reflection-call-limit' });
+    const card = step();
+    expect(
+      within(card).getByText(new RegExp(`^2 unanswered calls · call window ends ${DATE}$`)),
+    ).toBeInTheDocument();
+    await user.click(within(card).getByRole('button', { name: 'Call Claimant' }));
+    for (const radio of within(card).getAllByRole('radio')) expect(radio).toBeDisabled();
+    expect(within(card).getByText('Call attempt 2 of 2')).toHaveClass('text-cf-red-700');
+    expect(
+      within(within(card).getByRole('list', { name: 'Contact attempts' })).getAllByRole('listitem'),
+    ).toHaveLength(2);
+    expect(footer(card)).toHaveTextContent(
+      'Call attempt limit reached (2 of 2). Choose Send to Claimant to send the questions to the claimant portal, or proceed without.',
+    );
+    expect(
+      within(footer(card))
+        .getAllByRole('button')
+        .map((button) => button.textContent),
+    ).toEqual(['Cancel']);
+    expect(within(card).queryByRole('checkbox')).toBeNull();
+    await expectNoAxeViolations(container);
+    await user.click(within(footer(card)).getByRole('button', { name: 'Cancel' }));
+    expect(within(card).queryByRole('radiogroup')).toBeNull();
+  });
+
+  it('closes when the call window ends; the page learns it from its check (N7)', async () => {
+    await openDecision({ scenario: 'reflection-call-window-passed' });
+    expect(
+      await screen.findByText(/^Claimant not reached by phone — closed to decision · /),
+    ).toBeInTheDocument();
+    expect(within(decision()).queryByRole('region', { name: /^Reflection Questions/ })).toBeNull();
+    expect(within(decision()).getByRole('button', { name: 'Complete' })).not.toHaveAttribute(
+      'aria-disabled',
+    );
+    const rail = screen.getByRole('complementary', { name: 'Claim details' });
+    expect(within(rail).getByText('No contact on call')).toBeInTheDocument();
+  });
+
+  it('switching Send and Call clears what was entered and keeps the logged calls', async () => {
+    const { user } = await openDecision({ scenario: 'reflection-call-logged' });
+    const card = step();
+    await user.click(within(card).getByRole('button', { name: 'Send to Claimant' }));
+    await user.type(within(card).getByRole('textbox', { name: 'Add question' }), 'Extra?');
+    await user.click(within(card).getByRole('button', { name: 'Add' }));
+    await within(card).findByRole('checkbox', { name: 'Extra?' });
+    await user.click(within(card).getByRole('checkbox', { name: FIRST }));
+
+    // To Call, without asking: the added question goes and the ticks clear.
+    await user.click(within(card).getByRole('button', { name: 'Call Claimant' }));
+    expect(screen.queryByRole('alertdialog')).toBeNull();
+    await waitFor(() => {
+      expect(within(card).queryByRole('checkbox', { name: 'Extra?' })).toBeNull();
+    });
+    expect(checked(card, 'checkbox')).toEqual([false, false]);
+    expect(checked(card, 'radio')).toEqual([false, false]);
+    expect(
+      within(within(card).getByRole('list', { name: 'Contact attempts' })).getAllByRole('listitem'),
+    ).toHaveLength(1);
+
+    // And back to Send: the response typed on the call goes too.
+    await user.click(within(card).getByRole('checkbox', { name: SECOND }));
+    await user.type(
+      within(card).getByRole('textbox', { name: `Claimant response to: ${SECOND}` }),
+      'No.',
+    );
+    await user.click(within(card).getByRole('button', { name: 'Send to Claimant' }));
+    expect(within(card).queryByRole('textbox', { name: /^Claimant response/ })).toBeNull();
+    expect(within(card).queryByRole('radiogroup')).toBeNull();
+    expect(checked(card, 'checkbox')).toEqual([false, false]);
+  }, 20_000);
+
+  it('Send to Claimant after missed calls runs the 48 hours from the send (N8)', async () => {
+    const { user } = await openDecision({ scenario: 'reflection-call-limit' });
+    const card = step();
+    await user.click(within(card).getByRole('button', { name: 'Send to Claimant' }));
+    await user.click(at(within(card).getAllByRole('checkbox'), 0));
+    await user.click(at(within(card).getAllByRole('button', { name: 'Send to Claimant' }), 1));
+    expect(
+      await within(step()).findByText(
+        new RegExp(`^Sent ${DATE} · response due in (48h 00m|47h 59m)$`),
+      ),
+    ).toBeInTheDocument();
+  });
+
+  it('Cancel asks first once something was entered on the call', async () => {
+    const { user } = await openDecision();
+    const card = step();
+    await user.click(within(card).getByRole('button', { name: 'Call Claimant' }));
+    await user.click(within(card).getByRole('radio', { name: 'No answer' }));
+    await user.click(within(card).getByRole('checkbox', { name: /^I left a message/ }));
+    await user.click(within(card).getByRole('button', { name: 'Cancel' }));
+    const confirm = await screen.findByRole('alertdialog', {
+      name: 'Are you sure you want to cancel? Everything you entered will be cleared.',
+    });
+    await user.click(within(confirm).getByRole('button', { name: 'Confirm' }));
+    expect(within(card).queryByRole('radiogroup')).toBeNull();
+    await user.click(within(card).getByRole('button', { name: 'Call Claimant' }));
+    expect(checked(card, 'radio')).toEqual([false, false]);
+  });
+
+  it('keeps the typed responses when a save fails', async () => {
+    const { user } = await openDecision();
+    const card = step();
+    await user.click(within(card).getByRole('button', { name: 'Call Claimant' }));
+    await user.click(within(card).getByRole('checkbox', { name: FIRST }));
+    const response = within(card).getByRole('textbox', { name: /^Claimant response to/ });
+    await user.type(response, 'Yes.');
+    setMockScenario('reflection-save-fails');
+    await user.click(within(card).getByRole('button', { name: 'Save Responses' }));
+    expect(
+      await screen.findByText("We couldn't save this change. Please try again."),
+    ).toBeInTheDocument();
+    expect(response).toHaveValue('Yes.');
+    expect(within(card).getByRole('radio', { name: 'Call answered' })).toBeChecked();
+    expect(within(decision()).getByRole('button', { name: 'Complete' })).toHaveAttribute(
+      'aria-disabled',
+      'true',
+    );
+  });
 });

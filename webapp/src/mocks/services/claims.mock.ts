@@ -5,11 +5,20 @@
  *
  * The reflection step is kept per claim and moves on like the server's (docs/03 §9;
  * docs/06 §4.5): need_review → sent → received (the fictional claimant answers
- * `reflectionReplyMs` after sending) or closed (the 48-hour deadline passes); or proceeded.
+ * `reflectionReplyMs` after sending) or closed (the 48-hour deadline passes); need_review →
+ * handled (answers saved on a call) or closed (an unanswered call's call-back window ends);
+ * or proceeded.
  * The state moves on when it is read, so a test clock drives it.
  */
 import type { ClaimsService } from '@/api/claims';
-import { toAddQuestionBody, toNoteBody, toResolveBody, toSendBody } from '@/api/claims';
+import {
+  toAddQuestionBody,
+  toCallAnswersBody,
+  toContactAttemptBody,
+  toNoteBody,
+  toResolveBody,
+  toSendBody,
+} from '@/api/claims';
 import {
   toClaimDocument,
   toClaimFile,
@@ -29,7 +38,13 @@ import { sampleDocumentFile } from '../fixtures/placeholder/documentFiles';
 import { claimantHistory, historyWeekOf } from '../fixtures/placeholder/history';
 import { conversation } from '../fixtures/placeholder/conversation';
 import { claimFile, claimFlags } from '../fixtures/provisional/claim-file';
-import { answered, reflectionState, RESPONSE_WINDOW_MS } from '../fixtures/provisional/reflection';
+import {
+  answered,
+  callBackDeadline,
+  CLAIMANT,
+  reflectionState,
+  RESPONSE_WINDOW_MS,
+} from '../fixtures/provisional/reflection';
 import { claimDocuments } from '../fixtures/provisional/documents';
 import { queueClaims } from '../fixtures/provisional/queue';
 import { getMockScenario } from '../scenario';
@@ -94,7 +109,10 @@ export function createMockClaimsService(options: MockClaimsOptions): ClaimsServi
   function reflection(claimId: string): MockReflection {
     let record = reflectionByClaim.get(claimId);
     if (!record) {
-      record = { state: reflectionState(getMockScenario(), options.now()), replyAt: null };
+      record = {
+        state: reflectionState(getMockScenario(), options.now(), options.timeZone),
+        replyAt: null,
+      };
       reflectionByClaim.set(claimId, record);
     }
     const { state } = record;
@@ -132,6 +150,31 @@ export function createMockClaimsService(options: MockClaimsOptions): ClaimsServi
         };
       }
     }
+    const windowEnd = record.state.call_window_ends_at;
+    if (
+      record.state.status === 'need_review' &&
+      windowEnd !== null &&
+      options.now().getTime() >= Date.parse(windowEnd)
+    ) {
+      // The call-back window ended with no contact: the server closes the request (DI-FR-RQ-17).
+      record.state = {
+        ...record.state,
+        status: 'closed',
+        decision_locked: false,
+        last_audit: { action: 'closed_call_window', at: windowEnd },
+        how_proceeded: 'no_contact',
+        close_reason: 'call_window',
+      };
+    }
+    // The deadline the next unanswered call would set; the browser never works it out (G10).
+    record.state = {
+      ...record.state,
+      call_back_by:
+        record.state.status === 'need_review'
+          ? (record.state.call_window_ends_at ??
+            callBackDeadline(options.now(), options.timeZone).toISOString())
+          : null,
+    };
     return record;
   }
 
@@ -221,7 +264,10 @@ export function createMockClaimsService(options: MockClaimsOptions): ClaimsServi
           last_audit: { action: 'sent', at: sentAt },
           current_round: round,
           sent_at: sentAt,
+          // After missed calls the 48 hours run from the send time (DI-FR-RQ-09, N8).
           deadline_at: new Date(now.getTime() + RESPONSE_WINDOW_MS).toISOString(),
+          call_window_ends_at: null,
+          call_back_by: null,
           suggested: state.suggested.filter((item) => !body.question_ids.includes(item.id)),
           rounds: [
             ...state.rounds,
@@ -246,6 +292,92 @@ export function createMockClaimsService(options: MockClaimsOptions): ClaimsServi
           decision_locked: false,
           last_audit: { action: 'proceeded', at: options.now().toISOString() },
           how_proceeded: 'skipped',
+        };
+        return toReflectionState(record.state);
+      }),
+    logContactAttempt: (claimId, input) =>
+      simulate(options, () => {
+        const body = toContactAttemptBody(input);
+        const record = openReflection(claimId);
+        const { state } = record;
+        const missed = state.contact_attempts.filter((item) => item.outcome === 'no_answer');
+        if (missed.length >= state.max_call_attempts) throw mockHttpError(409);
+        const now = options.now();
+        const at = now.toISOString();
+        // The first unanswered call opens the call-back window; later ones keep it (DI-FR-RQ-11).
+        const windowEnd =
+          state.call_window_ends_at ?? callBackDeadline(now, options.timeZone).toISOString();
+        record.state = {
+          ...state,
+          status: 'need_review',
+          last_audit: { action: 'contact_attempt', at },
+          call_window_ends_at: windowEnd,
+          call_back_by: windowEnd,
+          contact_attempts: [
+            ...state.contact_attempts,
+            {
+              type: 'call',
+              outcome: body.outcome,
+              message_left: body.message_left,
+              note: body.note ?? null,
+              at,
+            },
+          ],
+        };
+        return toReflectionState(record.state);
+      }),
+    saveCallAnswers: (claimId, answers) =>
+      simulate(options, () => {
+        const body = toCallAnswersBody(answers);
+        const record = openReflection(claimId);
+        const { state } = record;
+        if (state.current_round >= state.max_rounds) throw mockHttpError(409);
+        const ids = body.answers.map((item) => item.question_id);
+        const picked = state.suggested.filter((item) => ids.includes(item.id));
+        if (picked.length !== ids.length) throw mockHttpError(422);
+        const at = options.now().toISOString();
+        const adjudicator = demoAccounts.find((account) => account.kind === 'adjudicator');
+        const round = state.current_round + 1;
+        record.state = {
+          ...state,
+          status: 'handled',
+          decision_locked: false,
+          last_audit: { action: 'handled', at },
+          current_round: round,
+          call_window_ends_at: null,
+          call_back_by: null,
+          suggested: state.suggested.filter((item) => !ids.includes(item.id)),
+          rounds: [
+            ...state.rounds,
+            {
+              round,
+              channel: 'phone',
+              sent_at: at,
+              questions: body.answers.map((item) => {
+                const question = picked.find((candidate) => candidate.id === item.question_id);
+                if (!question) throw mockHttpError(422);
+                return {
+                  ...question,
+                  state: 'answered' as const,
+                  answer: {
+                    text: item.answer,
+                    at,
+                    by: CLAIMANT,
+                    on_behalf_of: adjudicator?.user.name ?? 'Adjudicator',
+                    source: 'call' as const,
+                    documents: [],
+                  },
+                };
+              }),
+            },
+          ],
+          contact_attempts: [
+            ...state.contact_attempts,
+            { type: 'call', outcome: 'answered', message_left: false, note: null, at },
+          ],
+          how_proceeded: 'called_claimant',
+          // The adjudicator typed the answers, so there is nothing new to see (DI-FR-RQ-20).
+          responses_viewed: true,
         };
         return toReflectionState(record.state);
       }),

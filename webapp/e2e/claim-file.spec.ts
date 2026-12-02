@@ -2,7 +2,7 @@ import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Locator, type Page } from '@playwright/test';
 
 /**
- * Claim file (M5–M9a): page layout, top bar, notice centre, Overview, Eligibility, Analysis, the right rail, Claimant History
+ * Claim file (M5–M9b): page layout, top bar, notice centre, Overview, Eligibility, Analysis, the right rail, Claimant History
  * and the Decision section with the Reflection Questions step —
  * journey, CSP, accessibility, storage and layout parity with the prototype
  * (docs/09 §4, §6, §12; DI-FR-SH-02 … 08, DI-FR-OV-01 … 10). Runs on the mock layer.
@@ -162,8 +162,15 @@ test.describe('layout parity with the prototype claim file (DI-UI-01)', () => {
 });
 
 // Known prototype colours, reported to the project owner (docs/03 §17.3); #059669 is the
-// Available For Work chip text.
-const knownColours = ['#748197', '#94a3b8', '#d97706', '#059669'];
+// Available For Work chip text. The Call attempt chip (#64748b) is skipped only on its own
+// #f1f5f9 background (4.3:1).
+const knownColours = [
+  '#748197',
+  '#94a3b8',
+  '#d97706',
+  '#059669',
+  '#64748b, background color: #f1f5f9',
+];
 async function axeIssues(page: Page) {
   const results = await new AxeBuilder({ page })
     .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
@@ -1006,6 +1013,192 @@ test.describe('Decision and Reflection Questions (M9a)', () => {
       contentType: 'image/png',
     });
     await testInfo.attach('prototype-decision', {
+      body: await pocCard.screenshot(),
+      contentType: 'image/png',
+    });
+    await poc.close();
+  });
+});
+
+test.describe('Reflection Questions: Call Claimant (M9b)', () => {
+  async function openCall(page: Page) {
+    await openClaim(page);
+    await page.getByRole('button', { name: 'Expand Decision' }).click();
+    const card = page.locator('#decision-rq-card');
+    await card.getByRole('button', { name: 'Call Claimant' }).click();
+    await expect(card.getByRole('radiogroup', { name: 'Call outcome' })).toBeVisible();
+    return card;
+  }
+  async function logAttempt(card: Locator) {
+    await card.getByRole('radio', { name: 'No answer' }).check();
+    await card.getByRole('checkbox', { name: /^I left a message/ }).check();
+    await card.getByRole('button', { name: 'Log attempt' }).click();
+    await expect(card.getByRole('radiogroup')).toHaveCount(0);
+  }
+
+  test('Call answered saves the responses, unlocks, and the Record shows them, with no axe violations', async ({
+    page,
+  }) => {
+    const card = await openCall(page);
+    const save = card.getByRole('button', { name: 'Save Responses' });
+    await expect(save).toHaveAttribute('aria-disabled', 'true');
+    await save.focus();
+    await expect(
+      page.getByText('Select a question and enter the claimant response', { exact: true }).last(),
+    ).toBeVisible();
+    await card.getByRole('checkbox', { name: 'Was Paul available after discharge?' }).check();
+    await expect(card.getByRole('radio', { name: 'Call answered' })).toBeChecked();
+    await card
+      .getByRole('textbox', { name: 'Claimant response to: Was Paul available after discharge?' })
+      .fill('Yes, from 08/05.');
+    expect(await axeIssues(page)).toEqual([]);
+    await save.click();
+
+    await expect(
+      page.getByText(/^Reflection questions answered on a call with the claimant/).first(),
+    ).toBeVisible();
+    await expect(page.locator('#decision-rq-card')).toHaveCount(0);
+    await expect(page.getByRole('button', { name: 'Complete' })).not.toHaveAttribute(
+      'aria-disabled',
+    );
+    await page.getByRole('button', { name: 'View Responses' }).click();
+    const record = page.getByRole('region', { name: /^Record of Reflection Questions/ });
+    await expect(record).toContainText('Yes, from 08/05.');
+    await expect(record).toContainText('Paul Nader (via Sarah Johnson)');
+    expect(await axeIssues(page)).toEqual([]);
+  });
+
+  test('No answer logs the calls; at the limit the outcomes lock, with no axe violations', async ({
+    page,
+  }) => {
+    const card = await openCall(page);
+    await card.getByRole('radio', { name: 'No answer' }).check();
+    expect(await axeIssues(page)).toEqual([]);
+    await card.getByRole('radio', { name: 'Call answered' }).check();
+    await logAttempt(card);
+    await expect(card).toContainText(/1 unanswered call · call window ends \d\d\/\d\d\/\d{4}/);
+    await card.getByRole('button', { name: 'Call Claimant' }).click();
+    await logAttempt(card);
+    await expect(card).toContainText(/2 unanswered calls · call window ends/);
+    await card.getByRole('button', { name: 'Call Claimant' }).click();
+    await expect(card.getByRole('radio', { name: 'No answer' })).toBeDisabled();
+    await expect(card).toContainText('Call attempt limit reached (2 of 2).');
+    await expect(
+      card.getByRole('list', { name: 'Contact attempts' }).getByRole('listitem'),
+    ).toHaveCount(2);
+    await expect(page.getByRole('button', { name: 'Complete' })).toHaveAttribute(
+      'aria-disabled',
+      'true',
+    );
+    expect(await axeIssues(page)).toEqual([]);
+  });
+
+  test('the Call row, both outcomes and the limit view sit where the prototype puts them', async ({
+    page,
+    browser,
+  }, testInfo) => {
+    const poc = await browser.newPage({ viewport: { width: 1440, height: 1300 } });
+    await poc.goto(POC_CLAIM);
+    await poc.waitForLoadState('networkidle');
+    await page.setViewportSize({ width: 1440, height: 1300 });
+    const pocToggle = poc.locator('[data-section-toggle=adjudicator]');
+    if ((await pocToggle.getAttribute('aria-expanded')) === 'false') await pocToggle.click();
+    const card = await openCall(page);
+    await page.evaluate(() => document.fonts.ready);
+    const pocCard = poc.locator('#decision-rq-card');
+    await poc.locator('[data-rq-head-mode=handle]').click();
+    // Positions are compared inside the card.
+    const near = async (name: string, ours: Locator, theirs: Locator) => {
+      const [s, t] = [await card.boundingBox(), await pocCard.boundingBox()];
+      const [a, b] = [await ours.first().boundingBox(), await theirs.first().boundingBox()];
+      if (!a || !b || !s || !t) throw new Error(`${name} not visible.`);
+      const diffs = {
+        x: a.x - s.x - (b.x - t.x),
+        y: a.y - s.y - (b.y - t.y),
+        width: a.width - b.width,
+        height: a.height - b.height,
+      };
+      for (const [key, diff] of Object.entries(diffs)) {
+        expect(Math.abs(diff), `${name} ${key}`).toBeLessThanOrEqual(4);
+      }
+    };
+    const answered = card.locator('label').filter({ has: page.locator('input[value=answered]') });
+    const missed = card.locator('label').filter({ has: page.locator('input[value=no_answer]') });
+    const chip = card.getByText(/^Call attempt/);
+
+    // The Call view.
+    await near('call view', card, pocCard);
+    await near('Call answered', answered, poc.locator('[data-rq-call-opt=answered]'));
+    await near('No answer', missed, poc.locator('[data-rq-call-opt=no-answer]'));
+    await near('attempt chip', chip, poc.locator('[data-rq-attempt-count]'));
+
+    // Call answered, with both responses.
+    for (const box of await card.getByRole('checkbox').all()) await box.check();
+    for (const box of await pocCard.locator('[data-rq-question]').all()) await box.check();
+    await near('answered workspace', card, pocCard);
+    const responses = card.getByRole('textbox', { name: /^Claimant response to/ });
+    const pocResponses = poc.locator('[data-handle-answer]');
+    await near('first response', responses.nth(0), pocResponses.nth(0));
+    await near('second response', responses.nth(1), pocResponses.nth(1));
+    await near(
+      'Save Responses',
+      card.getByRole('button', { name: 'Save Responses' }),
+      poc.locator('[data-send-rq]'),
+    );
+
+    // No answer, with the message ticked.
+    await missed.click();
+    await poc.locator('[data-rq-call-opt=no-answer]').click();
+    await card.getByRole('checkbox', { name: /^I left a message/ }).check();
+    await poc.locator('[data-rq-call-ack]').check();
+    await near('no-answer workspace', card, pocCard);
+    await near(
+      'message left',
+      card.locator('label').filter({ hasText: /^I left a message/ }),
+      poc.locator('.rq-call-ack'),
+    );
+    await near(
+      'additional message',
+      card.getByRole('textbox', { name: 'Additional message (optional)' }),
+      poc.locator('[data-rq-call-note]'),
+    );
+    await near(
+      'Log attempt',
+      card.getByRole('button', { name: 'Log attempt' }),
+      poc.locator('[data-rq-call-log-btn]'),
+    );
+
+    // Two unanswered calls: the limit view.
+    await card.getByRole('button', { name: 'Log attempt' }).click();
+    await poc.locator('[data-rq-call-log-btn]').click();
+    await expect(card.getByRole('radiogroup')).toHaveCount(0);
+    await card.getByRole('button', { name: 'Call Claimant' }).click();
+    await poc.locator('[data-rq-head-mode=handle]').click();
+    await logAttempt(card);
+    await poc.locator('[data-rq-call-opt=no-answer]').click();
+    await poc.locator('[data-rq-call-ack]').check();
+    await poc.locator('[data-rq-call-log-btn]').click();
+    await card.getByRole('button', { name: 'Call Claimant' }).click();
+    await poc.locator('[data-rq-head-mode=handle]').click();
+    await expect(card).toContainText('Call attempt limit reached');
+    await near('limit view', card, pocCard);
+    await near('limit chip', chip, poc.locator('[data-rq-attempt-count]'));
+    const calls = card.getByRole('list', { name: 'Contact attempts' }).getByRole('listitem');
+    const pocCalls = poc.locator('[data-rq-call-log] li');
+    await near('first call', calls.nth(0), pocCalls.nth(0));
+    await near('second call', calls.nth(1), pocCalls.nth(1));
+    await near('limit message', card.locator('footer p'), poc.locator('[data-rq-status]'));
+    await near(
+      'Cancel',
+      card.getByRole('button', { name: 'Cancel' }),
+      poc.locator('[data-rq-cancel]'),
+    );
+
+    await testInfo.attach('react-call-limit', {
+      body: await card.screenshot(),
+      contentType: 'image/png',
+    });
+    await testInfo.attach('prototype-call-limit', {
       body: await pocCard.screenshot(),
       contentType: 'image/png',
     });

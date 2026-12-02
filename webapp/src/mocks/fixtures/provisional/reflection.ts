@@ -5,6 +5,7 @@
 // The prototype's two AI questions and its sample answers (prototype-new.js 3376–3390, 3218),
 // in each state a mock scenario starts from. The mock "server" (claims.mock.ts) moves the state
 // on from there with the rules below.
+import { TZDate } from '@date-fns/tz';
 import type { ReflectionStateDto, RqQuestionDto } from '@/types/api/claims';
 import type { MockScenario } from '../../scenario';
 
@@ -14,6 +15,31 @@ const HOUR = 60 * MINUTE;
 export const RESPONSE_WINDOW_MS = 48 * HOUR;
 /** An initial round and one follow-up round (Q10 — working answer). */
 export const MAX_ROUNDS = 2;
+/** Unanswered calls allowed per request, a single server setting (Q5 — working answer). */
+export const MAX_CALL_ATTEMPTS = 2;
+/** The call-back window: full business days from 12 AM tonight (Q5 — working answer). */
+export const CALL_WINDOW_BUSINESS_DAYS = 2;
+
+/**
+ * The call-back deadline the server sets after an unanswered call (prototype-new.js 1914–1926):
+ * `businessDays` full business days counted from the next 12 AM in the agency time zone,
+ * Saturday and Sunday skipped; holidays are not (Q5). E.g. Tuesday 10/27 → Friday 10/30, 12 AM.
+ */
+export function callBackDeadline(
+  from: Date,
+  timeZone: string,
+  businessDays = CALL_WINDOW_BUSINESS_DAYS,
+): Date {
+  const local = new TZDate(from.getTime(), timeZone);
+  const day = new TZDate(local.getFullYear(), local.getMonth(), local.getDate() + 1, timeZone);
+  let counted = 0;
+  while (counted < businessDays) {
+    const weekday = day.getDay();
+    if (weekday !== 0 && weekday !== 6) counted += 1;
+    day.setDate(day.getDate() + 1);
+  }
+  return new Date(day.getTime());
+}
 
 const QUESTIONS = [
   {
@@ -33,7 +59,7 @@ const QUESTIONS = [
 
 /** The fictional claimant's answer to a question the adjudicator added. */
 const ADDED_QUESTION_ANSWER = 'Sample answer from the claimant portal (fictional).';
-const CLAIMANT = 'Paul Nader';
+export const CLAIMANT = 'Paul Nader';
 
 function question(
   index: number,
@@ -78,6 +104,9 @@ function initial(): ReflectionStateDto {
     sent_at: null,
     deadline_at: null,
     call_window_ends_at: null,
+    // The mock server fills this in when the state is read (claims.mock.ts).
+    call_back_by: null,
+    max_call_attempts: MAX_CALL_ATTEMPTS,
     suggested: QUESTIONS.map((_, index) => question(index, 'suggested')),
     rounds: [],
     contact_attempts: [],
@@ -88,8 +117,28 @@ function initial(): ReflectionStateDto {
 }
 
 /** The reflection state of Paul Nader's sample claim for a mock scenario. */
-export function reflectionState(scenario: MockScenario, now: Date): ReflectionStateDto {
+export function reflectionState(
+  scenario: MockScenario,
+  now: Date,
+  timeZone = 'America/New_York',
+): ReflectionStateDto {
   const at = (minutesAgo: number) => new Date(now.getTime() - minutesAgo * MINUTE).toISOString();
+  /** Unanswered calls, the first `minutesAgo[0]` minutes ago; its call-back window stays. */
+  const missedCalls = (...minutesAgo: number[]): ReflectionStateDto => ({
+    ...initial(),
+    last_audit: { action: 'contact_attempt', at: at(minutesAgo.at(-1) ?? 0) },
+    call_window_ends_at: callBackDeadline(
+      new Date(now.getTime() - (minutesAgo[0] ?? 0) * MINUTE),
+      timeZone,
+    ).toISOString(),
+    contact_attempts: minutesAgo.map((ago, index) => ({
+      type: 'call' as const,
+      outcome: 'no_answer' as const,
+      message_left: true,
+      note: index === 0 ? 'Voicemail left on mobile.' : null,
+      at: at(ago),
+    })),
+  });
   const sent = (minutesAgo: number): ReflectionStateDto => ({
     ...initial(),
     status: 'sent',
@@ -159,6 +208,13 @@ export function reflectionState(scenario: MockScenario, now: Date): ReflectionSt
         last_audit: { action: 'proceeded', at: at(15) },
         how_proceeded: 'skipped',
       };
+    case 'reflection-call-logged':
+      return missedCalls(90);
+    case 'reflection-call-limit':
+      return missedCalls(90, 30);
+    // The first call was a week ago, so its call-back window has ended; the server closes it when read.
+    case 'reflection-call-window-passed':
+      return missedCalls(7 * 24 * 60);
     case 'reflection-no-questions':
       return { ...initial(), status: 'no_questions', suggested: [] };
     default:

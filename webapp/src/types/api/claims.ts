@@ -228,6 +228,14 @@ export const ReflectionStateSchema = z.object({
   deadline_at: z.string().nullable(),
   /** The call-back deadline after an unanswered call (Call Claimant, M9b). */
   call_window_ends_at: z.string().nullable(),
+  /**
+   * PLACEHOLDER (G10): the call-back deadline the next unanswered call would set — the open
+   * window's end once there is one. The server works out the business days (Q5), so the browser
+   * never does.
+   */
+  call_back_by: z.string().nullable(),
+  /** PLACEHOLDER (G10): the call attempt limit, a single server setting (2, Q5). */
+  max_call_attempts: z.number().int().positive(),
   suggested: z.array(RqQuestionSchema),
   rounds: z.array(
     z.object({
@@ -269,6 +277,31 @@ export const SendQuestionsRequestSchema = z.strictObject({
   question_ids: z.array(z.string().min(1)).min(1),
 });
 export type SendQuestionsRequestDto = z.infer<typeof SendQuestionsRequestSchema>;
+
+/** The longest additional message on an unanswered call (DI-FR-RQ-11). */
+export const CALL_NOTE_MAX = 300;
+/** Log attempt (DI-FR-RQ-12): an unanswered call with the standard message left. */
+export const ContactAttemptRequestSchema = z.strictObject({
+  outcome: z.literal('no_answer'),
+  message_left: z.literal(true),
+  note: z.string().trim().min(1).max(CALL_NOTE_MAX).optional(),
+});
+export type ContactAttemptRequestDto = z.infer<typeof ContactAttemptRequestSchema>;
+
+/** The longest claimant response typed on a call (Proposed, docs/03 §9.6). */
+export const CALL_ANSWER_MAX = 2000;
+/** Save Responses (DI-FR-RQ-14): every ticked question with the claimant's answer. */
+export const CallAnswersRequestSchema = z.strictObject({
+  answers: z
+    .array(
+      z.strictObject({
+        question_id: z.string().min(1),
+        answer: z.string().trim().min(1).max(CALL_ANSWER_MAX),
+      }),
+    )
+    .min(1),
+});
+export type CallAnswersRequestDto = z.infer<typeof CallAnswersRequestSchema>;
 
 export const FlagSchema = z.object({
   id: z.string().min(1),

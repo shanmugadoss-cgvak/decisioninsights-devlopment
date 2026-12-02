@@ -4,8 +4,8 @@
 |---|---|
 | **Product** | DecisionInsights — adjudicator workspace for flagged weekly claims |
 | **Document** | API data shapes, frontend (UI) models, enumerations, mappings, validation rules, data classification, browser storage and display formats |
-| **Version** | 0.2 — Draft |
-| **Change log** | 0.1 (30 Nov 2026): initial draft · 0.2 (2 Dec 2026): M9a: ReflectionState as built (§1.1) |
+| **Version** | 0.3 — Draft |
+| **Change log** | 0.1 (30 Nov 2026): initial draft · 0.2 (2 Dec 2026): M9a: ReflectionState as built (§1.1) · 0.3 (2 Dec 2026): M9b: ReflectionState callBackBy and maxCallAttempts, call request bodies (§1.1) |
 | **Date** | 30 November 2026 |
 | **Status** | Draft for review — **backend developer review required** |
 | **Based on** | Frontend Technical Specification v0.1 §5.2; PRD v0.1 §11 and §6; Reading Guide (G1–G11 proposed data); prototype scripts |
@@ -160,6 +160,8 @@ The PRD §11 entity list and the Reading Guide go beyond the Spec types. Each ad
 | `ReflectionState` | `responsesViewed`, `howProceeded`, close reason (`deadline` / `call_window`), `contactAttempts[].messageLeft` | PRD §11, §6.7 | G10 |
 
 *As built at M9a:* `ReflectionState` in `webapp/src/types/models.ts` has every field above plus `howProceeded`, `responsesViewed` and `closeReason`; contact attempts carry `messageLeft`. Each question is `{ id, text, origin, followUp, state, answer }`, where `answer` is `{ text, at, by, onBehalfOf, source, documents }` or `null`. The `ReflectionView` helpers live in `features/claim-file/reflection/reflectionRules.ts`.
+
+*As built at M9b:* `ReflectionState` adds `callBackBy: string | null` and `maxCallAttempts: number` (PLACEHOLDER, G10). `reflectionRules.ts` adds the `ReflectionView` helpers `missedCalls`, `currentAttempt`, `attemptLimitReached` and `callWindowOpen`. Request bodies (strict): contact attempt `{ outcome: 'no_answer', message_left: true, note? }` (note at most 300 characters) and call answers `{ answers: [{ question_id, answer }] }` (at least one; each answer 1–2,000 characters, Proposed). The typed answers and notes stay in the component's memory until saved; nothing goes to browser storage or the URL.
 
 | `DecisionDraft.issues[]` | `acceptSubtype`, `acceptDecision`, `subtype` (override), `decision` incl. **`clear`**, `yourReasoning`, `submittedAt`, `override` | PRD §11, RG G8 | G7 |
 | `ClaimFile.readiness` | Per-issue inputs: facts established / needed, documents received / expected, questions answered / asked | PRD §6.4, RG G11 | G4 |

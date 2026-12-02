@@ -645,7 +645,8 @@ async function openAnalysis(user: ReturnType<typeof userEvent.setup>, name = 'Ab
   return { card, panel };
 }
 
-describe('Analysis tab (DI-FR-AN-01 … 07)', () => {
+// Four drawer journeys with axe: close to the 5 s default on a busy machine.
+describe('Analysis tab (DI-FR-AN-01 … 07)', { timeout: 15_000 }, () => {
   it('shows the summary chips, the facts and the findings', async () => {
     const { user } = await openClaim();
     const { card, panel } = await openAnalysis(user);

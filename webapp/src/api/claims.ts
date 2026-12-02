@@ -5,9 +5,11 @@
 import type { AxiosInstance } from 'axios';
 import {
   AddQuestionRequestSchema,
+  CallAnswersRequestSchema,
   ClaimDocumentListSchema,
   ClaimFileSchema,
   ClaimantHistorySchema,
+  ContactAttemptRequestSchema,
   ConversationSchema,
   CreateNoteRequestSchema,
   NoteListSchema,
@@ -45,6 +47,12 @@ import {
 } from './mappers/claims';
 import { buildRequest, parseResponse } from './parse';
 
+/** One answer typed on a call (Save Responses). */
+export interface CallAnswer {
+  readonly questionId: string;
+  readonly answer: string;
+}
+
 export interface ResolveFlagInput {
   readonly outcome: 'resolved' | 'no_resolution_needed';
   /** Optional; ignored for "no resolution needed". */
@@ -64,6 +72,10 @@ export interface ClaimsService {
   proceedWithout(claimId: string): Promise<ReflectionState>;
   /** The adjudicator opened the claimant's answers (DI-FR-RQ-20, Q13). */
   markResponsesViewed(claimId: string): Promise<void>;
+  /** Log attempt (DI-FR-RQ-11, -12): the first one opens the call-back window; 409 at the limit. */
+  logContactAttempt(claimId: string, input: { readonly note: string }): Promise<ReflectionState>;
+  /** Save Responses (DI-FR-RQ-14): the answers given on the call; the step becomes handled. */
+  saveCallAnswers(claimId: string, answers: readonly CallAnswer[]): Promise<ReflectionState>;
   listFlags(claimId: string): Promise<Flag[]>;
   resolveFlag(claimId: string, flagId: string, input: ResolveFlagInput): Promise<Flag>;
   /** PLACEHOLDER shape (G5). */
@@ -124,6 +136,23 @@ export function toAddQuestionBody(text: string) {
   return buildRequest(AddQuestionRequestSchema, { text: text.trim() });
 }
 
+/** The request body for Log attempt: the additional message only when not blank. */
+export function toContactAttemptBody(input: { readonly note: string }) {
+  const note = input.note.trim();
+  return buildRequest(ContactAttemptRequestSchema, {
+    outcome: 'no_answer',
+    message_left: true,
+    ...(note === '' ? {} : { note }),
+  });
+}
+
+/** The request body for Save Responses: each ticked question with its trimmed answer. */
+export function toCallAnswersBody(answers: readonly CallAnswer[]) {
+  return buildRequest(CallAnswersRequestSchema, {
+    answers: answers.map((item) => ({ question_id: item.questionId, answer: item.answer.trim() })),
+  });
+}
+
 /** The request body for Send to Claimant: the ticked question IDs only. */
 export function toSendBody(questionIds: readonly string[]) {
   return buildRequest(SendQuestionsRequestSchema, { question_ids: [...questionIds] });
@@ -163,6 +192,20 @@ export function createRealClaimsService(http: AxiosInstance): ClaimsService {
     },
     async markResponsesViewed(claimId) {
       await http.post(`${claim(claimId)}/reflection/responses-viewed`);
+    },
+    async logContactAttempt(claimId, input) {
+      const response = await http.post(
+        `${claim(claimId)}/reflection/contact-attempts`,
+        toContactAttemptBody(input),
+      );
+      return toReflectionState(parseResponse(ReflectionStateSchema, response.data));
+    },
+    async saveCallAnswers(claimId, answers) {
+      const response = await http.post(
+        `${claim(claimId)}/reflection/handled`,
+        toCallAnswersBody(answers),
+      );
+      return toReflectionState(parseResponse(ReflectionStateSchema, response.data));
     },
     async listFlags(claimId) {
       const response = await http.get(`${claim(claimId)}/flags`);

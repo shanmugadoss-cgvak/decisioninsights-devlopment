@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { setMockScenario } from '../scenario';
 import { EMPTY_FILTERS } from '@/features/claim-file/history/historyRules';
+import { callBackDeadline } from '../fixtures/provisional/reflection';
 import { createMockClaimsService } from './claims.mock';
 
 const NOW = new Date('2026-09-04T14:00:00Z');
@@ -457,5 +458,131 @@ describe('mock reflection server (docs/06 §4.5; docs/03 §9)', () => {
     expect((await failing.getReflection(PAUL)).status).toBe('need_review');
     await expect(failing.sendQuestions(PAUL, ['rq-1'])).rejects.toMatchObject({ kind: 'server' });
     await expect(failing.proceedWithout(PAUL)).rejects.toMatchObject({ kind: 'server' });
+  });
+
+  it('counts the call-back window in business days from the next 12 AM (Q5 working answer)', () => {
+    const zone = 'America/New_York';
+    const end = (iso: string) => callBackDeadline(new Date(iso), zone).toISOString();
+    // Thursday 10/15 → Tuesday 10/20, 12 AM (Friday and Monday count).
+    expect(end('2026-10-15T15:00:00Z')).toBe('2026-10-20T04:00:00.000Z');
+    // Tuesday 10/27 → Friday 10/30, 12 AM.
+    expect(end('2026-10-27T15:00:00Z')).toBe('2026-10-30T04:00:00.000Z');
+    // Saturday 10/17 → Wednesday 10/21, 12 AM: the weekend does not count.
+    expect(end('2026-10-17T15:00:00Z')).toBe('2026-10-21T04:00:00.000Z');
+    // Late on Tuesday in New York is still Tuesday (it is already Wednesday in UTC).
+    expect(end('2026-10-28T02:00:00Z')).toBe('2026-10-30T04:00:00.000Z');
+  });
+
+  it('logs unanswered calls up to the limit; the window stays as the first call set it (N7)', async () => {
+    const { claims, advance } = clocked();
+    const before = await claims.getReflection(PAUL);
+    // The deadline the next call would set comes from the server (G10).
+    expect(before).toMatchObject({
+      callBackBy: '2026-09-09T04:00:00.000Z',
+      callWindowEndsAt: null,
+      maxCallAttempts: 2,
+    });
+    const first = await claims.logContactAttempt(PAUL, { note: '  Voicemail on mobile.  ' });
+    expect(first).toMatchObject({
+      status: 'need_review',
+      locked: true,
+      callWindowEndsAt: '2026-09-09T04:00:00.000Z',
+      callBackBy: '2026-09-09T04:00:00.000Z',
+      lastAudit: { action: 'contact_attempt', at: NOW.toISOString() },
+      contactAttempts: [
+        { type: 'call', outcome: 'no_answer', messageLeft: true, note: 'Voicemail on mobile.' },
+      ],
+    });
+    advance(24 * 3_600_000);
+    const second = await claims.logContactAttempt(PAUL, { note: '' });
+    expect(second.callWindowEndsAt).toBe('2026-09-09T04:00:00.000Z');
+    expect(second.contactAttempts.map((item) => item.note)).toEqual(['Voicemail on mobile.', null]);
+    await expect(claims.logContactAttempt(PAUL, { note: '' })).rejects.toMatchObject({
+      kind: 'conflict',
+    });
+
+    // The window ends with no contact: the next read finds the step closed, unlocked.
+    advance(Date.parse('2026-09-09T04:00:00Z') - NOW.getTime() - 24 * 3_600_000 - 1);
+    expect((await claims.getReflection(PAUL)).status).toBe('need_review');
+    advance(1);
+    expect(await claims.getReflection(PAUL)).toMatchObject({
+      status: 'closed',
+      locked: false,
+      closeReason: 'call_window',
+      howProceeded: 'no_contact',
+      callBackBy: null,
+      lastAudit: { action: 'closed_call_window', at: '2026-09-09T04:00:00.000Z' },
+    });
+    setMockScenario('reflection-call-window-passed');
+    expect((await service().getReflection(PAUL)).closeReason).toBe('call_window');
+  });
+
+  it('saves the answers given on a call as a phone round (N6)', async () => {
+    const claims = service();
+    await claims.logContactAttempt(PAUL, { note: '' });
+    await expect(
+      claims.saveCallAnswers(PAUL, [{ questionId: 'rq-unknown', answer: 'Yes' }]),
+    ).rejects.toMatchObject({ kind: 'validation' });
+    const handled = await claims.saveCallAnswers(PAUL, [
+      { questionId: 'rq-2', answer: ' No, he did not refuse work. ' },
+    ]);
+    expect(handled).toMatchObject({
+      status: 'handled',
+      locked: false,
+      howProceeded: 'called_claimant',
+      responsesViewed: true,
+      callWindowEndsAt: null,
+      callBackBy: null,
+      currentRound: 1,
+      lastAudit: { action: 'handled', at: NOW.toISOString() },
+    });
+    expect(handled.suggested.map((item) => item.id)).toEqual(['rq-1']);
+    expect(handled.rounds[0]).toMatchObject({ round: 1, channel: 'phone' });
+    expect(handled.rounds[0]?.questions[0]).toMatchObject({
+      id: 'rq-2',
+      state: 'answered',
+      answer: {
+        text: 'No, he did not refuse work.',
+        by: 'Paul Nader',
+        onBehalfOf: 'Sarah Johnson',
+        source: 'call',
+      },
+    });
+    expect(handled.contactAttempts.map((item) => item.outcome)).toEqual(['no_answer', 'answered']);
+    // The step is resolved: no more calls.
+    await expect(claims.logContactAttempt(PAUL, { note: '' })).rejects.toMatchObject({
+      kind: 'conflict',
+    });
+  });
+
+  it('starts the 48-hour deadline from the send time after missed calls (N8)', async () => {
+    setMockScenario('reflection-call-limit');
+    const { claims } = clocked(0);
+    const limit = await claims.getReflection(PAUL);
+    expect(limit.contactAttempts).toHaveLength(2);
+    expect(limit.callWindowEndsAt).not.toBeNull();
+    await expect(claims.logContactAttempt(PAUL, { note: '' })).rejects.toMatchObject({
+      kind: 'conflict',
+    });
+    const sent = await claims.sendQuestions(PAUL, ['rq-1']);
+    expect(sent).toMatchObject({ status: 'sent', callWindowEndsAt: null, callBackBy: null });
+    expect(Date.parse(sent.deadlineAt ?? '') - NOW.getTime()).toBe(48 * 3_600_000);
+    // The calls stay on the record.
+    expect(sent.contactAttempts).toHaveLength(2);
+  });
+
+  it('starts from the call scenarios and fails on reflection-save-fails', async () => {
+    setMockScenario('reflection-call-logged');
+    const logged = await service().getReflection(PAUL);
+    expect(logged.contactAttempts).toHaveLength(1);
+    expect(logged.callWindowEndsAt).toBe(logged.callBackBy);
+    setMockScenario('reflection-save-fails');
+    const failing = service();
+    await expect(failing.logContactAttempt(PAUL, { note: '' })).rejects.toMatchObject({
+      kind: 'server',
+    });
+    await expect(
+      failing.saveCallAnswers(PAUL, [{ questionId: 'rq-1', answer: 'Yes' }]),
+    ).rejects.toMatchObject({ kind: 'server' });
   });
 });

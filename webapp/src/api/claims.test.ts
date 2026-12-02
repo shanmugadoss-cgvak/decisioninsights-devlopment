@@ -11,6 +11,8 @@ import { queueClaims } from '@/mocks/fixtures/provisional/queue';
 import {
   createRealClaimsService,
   toAddQuestionBody,
+  toCallAnswersBody,
+  toContactAttemptBody,
   toHistoryParams,
   toNoteBody,
   toResolveBody,
@@ -44,6 +46,8 @@ const stateDto = (overrides: Record<string, unknown> = {}) => ({
   sent_at: null,
   deadline_at: null,
   call_window_ends_at: null,
+  call_back_by: null,
+  max_call_attempts: 2,
   suggested: [],
   rounds: [],
   contact_attempts: [],
@@ -133,6 +137,8 @@ describe('real claims service (PROVISIONAL / PLACEHOLDER contract, docs/06 §4.3
       sentAt: '2026-09-04T13:30:00Z',
       deadlineAt: '2026-09-06T13:30:00Z',
       callWindowEndsAt: null,
+      callBackBy: null,
+      maxCallAttempts: 2,
       suggested: [],
       rounds: [],
       contactAttempts: [
@@ -300,6 +306,97 @@ describe('real claims service (PROVISIONAL / PLACEHOLDER contract, docs/06 §4.3
     await expect(claims().sendQuestions('c1', ['rq-1'])).rejects.toMatchObject({
       kind: 'conflict',
     });
+  });
+
+  it('logs an unanswered call and saves the answers given on a call (PLACEHOLDER G10)', async () => {
+    const bodies: Record<string, unknown> = {};
+    server.use(
+      http.post(`${BASE}/claims/:id/reflection/contact-attempts`, async ({ request }) => {
+        bodies[new URL(request.url).pathname] = await request.json();
+        return HttpResponse.json(
+          stateDto({
+            call_window_ends_at: '2026-12-05T05:00:00Z',
+            call_back_by: '2026-12-05T05:00:00Z',
+            contact_attempts: [
+              {
+                type: 'call',
+                outcome: 'no_answer',
+                message_left: true,
+                note: null,
+                at: '2026-12-02T15:00:00Z',
+              },
+            ],
+          }),
+        );
+      }),
+      http.post(`${BASE}/claims/:id/reflection/handled`, async ({ request }) => {
+        bodies[new URL(request.url).pathname] = await request.json();
+        return HttpResponse.json(
+          stateDto({
+            status: 'handled',
+            decision_locked: false,
+            how_proceeded: 'called_claimant',
+            responses_viewed: true,
+          }),
+        );
+      }),
+    );
+    const logged = await claims().logContactAttempt('c 1', { note: '   ' });
+    expect(logged).toMatchObject({
+      callWindowEndsAt: '2026-12-05T05:00:00Z',
+      callBackBy: '2026-12-05T05:00:00Z',
+      maxCallAttempts: 2,
+      contactAttempts: [{ type: 'call', outcome: 'no_answer', messageLeft: true }],
+    });
+    const saved = await claims().saveCallAnswers('c 1', [
+      { questionId: 'rq-1', answer: '  Yes, from 08/05.  ' },
+    ]);
+    expect(saved).toMatchObject({
+      status: 'handled',
+      locked: false,
+      howProceeded: 'called_claimant',
+    });
+    expect(bodies).toEqual({
+      // A blank additional message is left out.
+      '/api/v1/adjudicator/claims/c%201/reflection/contact-attempts': {
+        outcome: 'no_answer',
+        message_left: true,
+      },
+      '/api/v1/adjudicator/claims/c%201/reflection/handled': {
+        answers: [{ question_id: 'rq-1', answer: 'Yes, from 08/05.' }],
+      },
+    });
+
+    server.use(
+      http.post(`${BASE}/claims/:id/reflection/contact-attempts`, () =>
+        HttpResponse.json({ detail: 'Call attempt limit reached' }, { status: 409 }),
+      ),
+      http.post(`${BASE}/claims/:id/reflection/handled`, () =>
+        HttpResponse.json({ detail: 'boom' }, { status: 500 }),
+      ),
+    );
+    await expect(claims().logContactAttempt('c1', { note: '' })).rejects.toMatchObject({
+      kind: 'conflict',
+    });
+    await expect(
+      claims().saveCallAnswers('c1', [{ questionId: 'rq-1', answer: 'Yes' }]),
+    ).rejects.toMatchObject({ kind: 'server' });
+  });
+
+  it('builds the call bodies within their limits', () => {
+    expect(toContactAttemptBody({ note: ' Left voicemail ' })).toEqual({
+      outcome: 'no_answer',
+      message_left: true,
+      note: 'Left voicemail',
+    });
+    expect(toContactAttemptBody({ note: 'x'.repeat(300) }).note).toHaveLength(300);
+    expect(() => toContactAttemptBody({ note: 'x'.repeat(301) })).toThrow();
+    expect(() => toCallAnswersBody([])).toThrow();
+    expect(() => toCallAnswersBody([{ questionId: 'rq-1', answer: '   ' }])).toThrow();
+    expect(() => toCallAnswersBody([{ questionId: 'rq-1', answer: 'x'.repeat(2001) }])).toThrow();
+    expect(
+      toCallAnswersBody([{ questionId: 'rq-1', answer: 'x'.repeat(2000) }]).answers,
+    ).toHaveLength(1);
   });
 
   it('posts a resolve with only the documented fields', async () => {

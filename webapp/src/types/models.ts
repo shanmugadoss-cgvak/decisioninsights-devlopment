@@ -226,6 +226,9 @@ export interface ReflectionState {
   readonly sentAt: string | null;
   readonly deadlineAt: string | null;
   readonly callWindowEndsAt: string | null;
+  /** The call-back deadline the next unanswered call would set (server, PLACEHOLDER G10). */
+  readonly callBackBy: string | null;
+  readonly maxCallAttempts: number;
   readonly suggested: readonly RqQuestion[];
   readonly rounds: readonly RqRound[];
   readonly contactAttempts: readonly ContactAttempt[];

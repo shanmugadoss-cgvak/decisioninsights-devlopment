@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
 import { api, type AppError } from '@/api';
+import type { CallAnswer } from '@/api/claims';
 import { queryKeys } from '@/constants/queryKeys';
 import type { ReflectionState, RqQuestion } from '@/types/models';
 import { reflectionPollMs } from '../reflection/reflectionRules';
@@ -82,6 +83,26 @@ export function useSendQuestions(claimId: string, failure: Failure) {
   return useReflectionAction<readonly string[], ReflectionState>(
     claimId,
     (questionIds) => api.claims.sendQuestions(claimId, questionIds),
+    (_state, next) => next,
+    failure,
+  );
+}
+
+/** Log attempt (DI-FR-RQ-11, -12): an unanswered call with the message left. */
+export function useLogContactAttempt(claimId: string, failure: Failure) {
+  return useReflectionAction<{ readonly note: string }, ReflectionState>(
+    claimId,
+    (input) => api.claims.logContactAttempt(claimId, input),
+    (_state, next) => next,
+    failure,
+  );
+}
+
+/** Save Responses (DI-FR-RQ-14): the answers given on the call. */
+export function useSaveCallAnswers(claimId: string, failure: Failure) {
+  return useReflectionAction<readonly CallAnswer[], ReflectionState>(
+    claimId,
+    (answers) => api.claims.saveCallAnswers(claimId, answers),
     (_state, next) => next,
     failure,
   );

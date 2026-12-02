@@ -775,7 +775,29 @@
           "subtitle": "Responses captured on behalf of the claimant"
         },
         "listLabel": "Answers"
-      }
+      },
+      "call": {
+        "label": "Call claimant",
+        "outcome": "Call outcome",
+        "answered": "Call answered",
+        "noAnswer": "No answer",
+        "attempt": "Call attempt {{current}} of {{max}}",
+        "messageLeft": "I left a message asking the claimant to call back before {{date}}.",
+        "note": "Additional message (optional)",
+        "attempts": "Contact attempts",
+        "missed": "Call {{n}} · No answer",
+        "limit": "Call attempt limit reached ({{max}} of {{max}}). Choose Send to Claimant to send the questions to the claimant portal, or proceed without.",
+        "log": "Log attempt",
+        "logHint": "Tick the message you left for the claimant first",
+        "save": "Save Responses",
+        "saveHint": "Select a question and enter the claimant response",
+        "response": "Claimant response",
+        "responseFor": "Claimant response to: {{question}}",
+        "responsePlaceholder": "Enter the claimant response to this question...",
+        "window_one": "{{count}} unanswered call · call window ends {{date}}",
+        "window_other": "{{count}} unanswered calls · call window ends {{date}}"
+      },
+      "via": "{{by}} (via {{adjudicator}})"
     }
   },
   "errors": {

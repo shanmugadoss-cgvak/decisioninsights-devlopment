@@ -2,7 +2,7 @@
  * Reflection Questions rules (docs/03 §2.5, §9; DI-FR-RQ-*). Pure functions over the server's
  * state: the browser shows the status, deadlines and lock; it never decides them (docs/04 §7.3).
  */
-import type { ReflectionState, RqQuestion } from '@/types/models';
+import type { ContactAttempt, ReflectionState, RqQuestion } from '@/types/models';
 
 /** The regular check while the questions are out (DI-FR-RQ-09). */
 export const POLL_MS = 30_000;
@@ -46,6 +46,31 @@ export function decisionLock(state: ReflectionState | undefined): { readonly loc
   return { locked: state?.locked ?? true };
 }
 
+/** The unanswered calls logged so far, oldest first (DI-FR-RQ-13). */
+export function missedCalls(state: ReflectionState): ContactAttempt[] {
+  return state.contactAttempts.filter(
+    (attempt) => attempt.type === 'call' && attempt.outcome === 'no_answer',
+  );
+}
+
+/** Every allowed call was made without an answer (DI-FR-RQ-10, -15). */
+export function attemptLimitReached(state: ReflectionState): boolean {
+  return missedCalls(state).length >= state.maxCallAttempts;
+}
+
+/**
+ * The attempt the chip names: "Call attempt n of 2" counts the call about to be made, and stays
+ * at the limit once it is reached (prototype-new.js 2678–2681).
+ */
+export function currentAttempt(state: ReflectionState): number {
+  return Math.min(missedCalls(state).length + 1, state.maxCallAttempts);
+}
+
+/** A call-back window is open: an unanswered call was logged and the step is still open. */
+export function callWindowOpen(state: ReflectionState): boolean {
+  return state.status === 'need_review' && state.callWindowEndsAt !== null;
+}
+
 /**
  * Time left as the prototype shows it (prototype-new.js fmtLeft): "47h 59m", then "59m 30s"
  * under an hour, then "30s". Never below zero.
@@ -75,12 +100,16 @@ export function spokenTimeLeft(ms: number): {
 }
 
 /**
- * When to check the server next: every 30 s while the questions are out, and once just after
- * the deadline so a closed request shows at once (DI-FR-RQ-09, -17). False: no polling.
+ * When to check the server next: every 30 s while the questions are out or a call-back window is
+ * open, and once just after the deadline or the window's end so a closed request shows at once
+ * (DI-FR-RQ-09, -17). False: no polling.
  */
 export function reflectionPollMs(state: ReflectionState | undefined, now: number): number | false {
-  if (!state || (state.status !== 'sent' && state.status !== 'deadline_expired')) return false;
-  const deadline = state.deadlineAt === null ? Number.NaN : Date.parse(state.deadlineAt);
+  if (!state) return false;
+  const waiting = state.status === 'sent' || state.status === 'deadline_expired';
+  if (!waiting && !callWindowOpen(state)) return false;
+  const end = waiting ? state.deadlineAt : state.callWindowEndsAt;
+  const deadline = end === null ? Number.NaN : Date.parse(end);
   const left = deadline - now;
   if (Number.isFinite(left) && left > 0 && left < POLL_MS) return left + 1_000;
   return POLL_MS;

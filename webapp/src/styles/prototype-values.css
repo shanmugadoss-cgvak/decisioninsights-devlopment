@@ -205,6 +205,16 @@
   --pv-rq-remove-hover: #b42318; /* 6734 */
   --pv-rq-check-border: #b7c3d5; /* checkbox border */
   --pv-rq-check-on: #3565bd; /* checked box */
+  /* Call Claimant (app-new.css 9131–9135, 9783–9807, 11358–11362). */
+  --pv-rq-call-opt-border: #e2e8f0; /* 9783 */
+  --pv-rq-call-opt-hover: #f8fbff; /* 9784 */
+  --pv-rq-call-opt-on-border: #3b82f6; /* 9789 */
+  --pv-rq-call-answered: #15803d; /* 9787, 9803 */
+  --pv-rq-call-missed: #dc2626; /* 9788, 9802 */
+  --pv-rq-call-focus: #3b82f6; /* 11362 */
+  --pv-rq-call-focus-ring: 0 0 0 3px rgba(59, 130, 246, 0.12); /* 11362 */
+  --pv-rq-answer-focus: #2563eb; /* 9135 */
+  --pv-rq-answer-focus-ring: 0 0 0 3px rgba(37, 99, 235, 0.14); /* 9135 */
 
   /* Decision section (app-new.css 8631–8638, 8888–8970, 9591–9592, 11369, 11421–11445, 11657–11664). */
   --pv-dec-notes-bg: linear-gradient(180deg, #f8fafc 0%, #ffffff 100%); /* 8893 */

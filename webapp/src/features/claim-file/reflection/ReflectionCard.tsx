@@ -1,4 +1,4 @@
-import { ArrowRight, Phone, Send, X } from 'lucide-react';
+import { ArrowRight, Phone, PhoneMissed, Send, X } from 'lucide-react';
 import { useId, useState, type ReactElement, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { AppError } from '@/api';
@@ -10,14 +10,24 @@ import { cn } from '@/utils/cn';
 import { formatDateTime } from '@/utils/format';
 import {
   useAddQuestion,
+  useLogContactAttempt,
   useNow,
   useProceedWithout,
   useRemoveQuestion,
+  useSaveCallAnswers,
   useSendQuestions,
 } from '../hooks/useReflection';
+import { CallRow, type CallOutcome } from './CallRow';
 import { AddQuestionForm } from './AddQuestionForm';
 import { QuestionList, RecordItem } from './QuestionList';
-import { formatTimeLeft, sentQuestions, spokenTimeLeft } from './reflectionRules';
+import {
+  attemptLimitReached,
+  callWindowOpen,
+  formatTimeLeft,
+  missedCalls,
+  sentQuestions,
+  spokenTimeLeft,
+} from './reflectionRules';
 import { RqCard, rqStatusLine } from './RqCard';
 
 export const RQ_CARD_ID = 'decision-rq-card';
@@ -35,7 +45,7 @@ const unavailable =
 
 /**
  * The Reflection Questions card in Decision while the step is open or awaiting a reply
- * (docs/03 §9.1–§9.4; DI-FR-RQ-01 … -09, -16, -17). What was entered in Send to Claimant (ticks,
+ * (docs/03 §9.1–§9.4; DI-FR-RQ-01 … -17). What was entered in Send or Call (ticks, answers,
  * a typed question) lives only here until it is sent; added questions are saved at once.
  * The server owns the status, the deadline and the lock (docs/04 §7.3).
  */
@@ -43,15 +53,12 @@ export function ReflectionCard({
   claimId,
   state,
   revealCount,
-  onCall,
   onNotify,
 }: {
   readonly claimId: string;
   readonly state: ReflectionState;
   /** Raised by the rail's Review link: the card opens again if it was collapsed. */
   readonly revealCount: number;
-  /** Call Claimant (built in 9b). */
-  readonly onCall: () => void;
   readonly onNotify: Notify;
 }) {
   const { t } = useTranslation();
@@ -102,14 +109,17 @@ export function ReflectionCard({
       bodyId={bodyId}
       collapsed={collapsed}
       setCollapsed={setCollapsed}
-      onCall={onCall}
       onNotify={onNotify}
       failure={failure}
     />
   );
 }
 
-/** Not yet reviewed: the preview, the three options, and the Send to Claimant workspace. */
+/**
+ * Not yet reviewed: the preview, the three options, and the Send to Claimant and Call Claimant
+ * workspaces (docs/03 §9.1–§9.3). Switching between Send and Call clears what was entered,
+ * without asking; logged calls are records on the server and stay (DI-FR-RQ-04).
+ */
 function OpenCard({
   claimId,
   state,
@@ -117,7 +127,6 @@ function OpenCard({
   bodyId,
   collapsed,
   setCollapsed,
-  onCall,
   onNotify,
   failure,
 }: {
@@ -127,40 +136,211 @@ function OpenCard({
   readonly bodyId: string;
   readonly collapsed: boolean;
   readonly setCollapsed: (collapsed: boolean) => void;
-  readonly onCall: () => void;
   readonly onNotify: Notify;
   readonly failure: { readonly onFailed: (error: AppError) => void };
 }) {
   const { t } = useTranslation();
   const hintId = useId();
-  const [sending, setSending] = useState(false);
+  const [mode, setMode] = useState<'send' | 'call' | null>(null);
   const [ticked, setTicked] = useState<ReadonlySet<string>>(new Set());
   const [added, setAdded] = useState<readonly string[]>([]);
   const [draft, setDraft] = useState('');
+  const [outcome, setOutcome] = useState<CallOutcome | null>(null);
+  const [answers, setAnswers] = useState<Readonly<Record<string, string>>>({});
+  const [messageLeft, setMessageLeft] = useState(false);
+  const [note, setNote] = useState('');
   const [confirm, setConfirm] = useState<'skip' | 'cancel' | null>(null);
 
   const add = useAddQuestion(claimId, failure);
   const remove = useRemoveQuestion(claimId, failure);
   const send = useSendQuestions(claimId, failure);
   const skip = useProceedWithout(claimId, failure);
-  const busy = add.isPending || remove.isPending || send.isPending || skip.isPending;
+  const logAttempt = useLogContactAttempt(claimId, failure);
+  const saveAnswers = useSaveCallAnswers(claimId, failure);
+  const busy =
+    add.isPending ||
+    remove.isPending ||
+    send.isPending ||
+    skip.isPending ||
+    logAttempt.isPending ||
+    saveAnswers.isPending;
 
   const questions = state.suggested;
   const picked = questions.filter((question) => ticked.has(question.id)).map((q) => q.id);
-  const dirty = picked.length > 0 || added.length > 0 || draft.trim() !== '';
-  const workspace = sending && !collapsed;
+  const typed = (id: string) => (answers[id] ?? '').trim() !== '';
+  const limit = attemptLimitReached(state);
+  const workspace = mode !== null && !collapsed;
+  const calling = workspace && mode === 'call';
+  // No answer and the limit hide the questions: there is nothing to tick (prototype syncRqMode).
+  const showQuestions = !calling || (outcome !== 'no_answer' && !limit);
+  const dirty =
+    picked.length > 0 ||
+    added.length > 0 ||
+    draft.trim() !== '' ||
+    outcome !== null ||
+    messageLeft ||
+    note.trim() !== '' ||
+    Object.values(answers).some((text) => text.trim() !== '');
+  const canSave = outcome === 'answered' && picked.length > 0 && picked.every(typed);
 
-  const reset = () => {
-    setSending(false);
+  const clearInputs = () => {
     setTicked(new Set());
     setAdded([]);
     setDraft('');
+    setOutcome(null);
+    setAnswers({});
+    setMessageLeft(false);
+    setNote('');
+  };
+  const reset = () => {
+    setMode(null);
+    clearInputs();
   };
   const clearEntries = () => {
     // Questions added in this visit were saved at once; Cancel takes them back.
     for (const id of added) remove.mutate(id);
     reset();
   };
+  const openMode = (next: 'send' | 'call') => {
+    if (mode !== null && mode !== next) {
+      for (const id of added) remove.mutate(id);
+      clearInputs();
+    }
+    setMode(next);
+    setCollapsed(false);
+  };
+
+  let status: ReactNode = t('claimFile.reflection.hint');
+  if (callWindowOpen(state) && state.callWindowEndsAt !== null) {
+    status = t('claimFile.reflection.call.window', {
+      count: missedCalls(state).length,
+      date: formatDateTime(state.callWindowEndsAt),
+    });
+  }
+
+  const cancelButton = (
+    <ConfirmPopover
+      open={confirm === 'cancel'}
+      onOpenChange={(open) => {
+        setConfirm(open ? 'cancel' : null);
+      }}
+      danger
+      icon={<X />}
+      message={t('claimFile.reflection.cancelConfirm')}
+      onConfirm={() => {
+        setConfirm(null);
+        clearEntries();
+      }}
+    >
+      <button
+        type="button"
+        aria-haspopup={dirty ? 'dialog' : undefined}
+        aria-expanded={dirty ? confirm === 'cancel' : undefined}
+        disabled={busy}
+        onClick={() => {
+          if (dirty) setConfirm('cancel');
+          else reset();
+        }}
+        className={cn(buttonClasses.base, buttonClasses.secondary, footerButton)}
+      >
+        {t('claimFile.reflection.cancel')}
+      </button>
+    </ConfirmPopover>
+  );
+
+  /** A footer action that stays focusable while unavailable, with what is missing as its hint. */
+  const footerAction = ({
+    ready,
+    hint,
+    icon,
+    label,
+    pending,
+    onRun,
+  }: {
+    readonly ready: boolean;
+    readonly hint: string;
+    readonly icon: ReactNode;
+    readonly label: string;
+    readonly pending: boolean;
+    readonly onRun: () => void;
+  }) => (
+    <>
+      <SendHint show={!ready} text={hint}>
+        <button
+          type="button"
+          aria-disabled={!ready || undefined}
+          aria-describedby={ready ? undefined : hintId}
+          aria-busy={pending || undefined}
+          onClick={() => {
+            if (!ready || busy) return;
+            onRun();
+          }}
+          className={cn(
+            buttonClasses.base,
+            footerButton,
+            ready ? buttonClasses.primary : unavailable,
+          )}
+        >
+          {icon}
+          <span>{label}</span>
+        </button>
+      </SendHint>
+      <span id={hintId} hidden>
+        {hint}
+      </span>
+    </>
+  );
+
+  let footer: ReactNode = null;
+  if (mode === 'send') {
+    footer = footerAction({
+      ready: picked.length > 0,
+      hint: t('claimFile.reflection.sendHint'),
+      icon: <Send aria-hidden="true" />,
+      label: t('claimFile.reflection.send'),
+      pending: send.isPending,
+      onRun: () => {
+        // The card turns into the sent view as soon as the server answers, so the message is
+        // sent from the promise, not from a callback of this card.
+        send.mutateAsync(picked).then(
+          () => {
+            onNotify({
+              text: t('claimFile.reflection.sent', { count: picked.length }),
+              tone: 'success',
+            });
+          },
+          () => undefined,
+        );
+      },
+    });
+  } else if (limit) {
+    footer = null;
+  } else if (outcome === 'no_answer') {
+    footer = footerAction({
+      ready: messageLeft,
+      hint: t('claimFile.reflection.call.logHint'),
+      icon: <PhoneMissed aria-hidden="true" />,
+      label: t('claimFile.reflection.call.log'),
+      pending: logAttempt.isPending,
+      onRun: () => {
+        // Saved straight away; the card goes back to the preview (DI-FR-RQ-12).
+        logAttempt.mutate({ note }, { onSuccess: reset });
+      },
+    });
+  } else {
+    footer = footerAction({
+      ready: canSave,
+      hint: t('claimFile.reflection.call.saveHint'),
+      icon: <Send aria-hidden="true" />,
+      label: t('claimFile.reflection.call.save'),
+      pending: saveAnswers.isPending,
+      onRun: () => {
+        saveAnswers.mutate(
+          picked.map((questionId) => ({ questionId, answer: answers[questionId] ?? '' })),
+        );
+      },
+    });
+  }
 
   return (
     <RqCard
@@ -168,25 +348,24 @@ function OpenCard({
       title={t('claimFile.reflection.title')}
       aiCount={aiCount}
       bodyId={bodyId}
-      collapsible={sending}
+      collapsible={mode !== null}
       collapsed={collapsed}
       onToggleCollapsed={() => {
         setCollapsed(!collapsed);
       }}
       status={
         <p role="status" className={rqStatusLine}>
-          {t('claimFile.reflection.hint')}
+          {status}
         </p>
       }
       right={
         <div className="ml-auto flex items-center gap-2">
           <button
             type="button"
-            aria-pressed={sending}
+            aria-pressed={mode === 'send'}
             disabled={busy}
             onClick={() => {
-              setSending(true);
-              setCollapsed(false);
+              openMode('send');
             }}
             className={modeButton}
           >
@@ -195,10 +374,11 @@ function OpenCard({
           </button>
           <button
             type="button"
-            aria-pressed={false}
-            aria-haspopup="dialog"
+            aria-pressed={mode === 'call'}
             disabled={busy}
-            onClick={onCall}
+            onClick={() => {
+              openMode('call');
+            }}
             className={modeButton}
           >
             <Phone aria-hidden="true" />
@@ -235,110 +415,88 @@ function OpenCard({
       }
     >
       <div className="px-4 pt-1 pb-3">
-        <QuestionList
-          questions={questions}
-          selectable={workspace}
-          ticked={ticked}
-          busy={busy}
-          onTick={(id, value) => {
-            setTicked((previous) => {
-              const next = new Set(previous);
-              if (value) next.add(id);
-              else next.delete(id);
-              return next;
-            });
-          }}
-          onRemove={(id) => {
-            remove.mutate(id, {
-              onSuccess: () => {
-                setAdded((previous) => previous.filter((item) => item !== id));
-                setTicked((previous) => {
-                  const next = new Set(previous);
-                  next.delete(id);
-                  return next;
-                });
-              },
-            });
-          }}
-        />
+        {calling && (
+          <CallRow
+            state={state}
+            outcome={outcome}
+            onOutcome={setOutcome}
+            messageLeft={messageLeft}
+            onMessageLeft={setMessageLeft}
+            note={note}
+            onNote={setNote}
+            busy={busy}
+          />
+        )}
+        {showQuestions && (
+          <QuestionList
+            questions={questions}
+            selectable={workspace}
+            ticked={ticked}
+            busy={busy}
+            divided={calling}
+            onTick={(id, value) => {
+              setTicked((previous) => {
+                const next = new Set(previous);
+                if (value) next.add(id);
+                else next.delete(id);
+                return next;
+              });
+              // Ticking a question on a call picks Call answered (DI-FR-RQ-14).
+              if (calling && value) setOutcome('answered');
+            }}
+            onRemove={(id) => {
+              remove.mutate(id, {
+                onSuccess: () => {
+                  setAdded((previous) => previous.filter((item) => item !== id));
+                  setTicked((previous) => {
+                    const next = new Set(previous);
+                    next.delete(id);
+                    return next;
+                  });
+                },
+              });
+            }}
+            {...(calling
+              ? {
+                  answers: {
+                    values: answers,
+                    onChange: (id: string, text: string) => {
+                      setAnswers((previous) => ({ ...previous, [id]: text }));
+                    },
+                  },
+                }
+              : {})}
+          />
+        )}
         {workspace && (
           <>
-            <AddQuestionForm
-              value={draft}
-              onChange={setDraft}
-              busy={busy}
-              onAdd={(text) => {
-                add.mutate(text, {
-                  onSuccess: (question) => {
-                    setDraft('');
-                    setAdded((previous) => [...previous, question.id]);
-                    // Added questions start ticked (docs/03 §9.1 #5).
-                    setTicked((previous) => new Set(previous).add(question.id));
-                  },
-                });
-              }}
-            />
+            {showQuestions && (
+              <AddQuestionForm
+                value={draft}
+                onChange={setDraft}
+                busy={busy}
+                onAdd={(text) => {
+                  add.mutate(text, {
+                    onSuccess: (question) => {
+                      setDraft('');
+                      setAdded((previous) => [...previous, question.id]);
+                      // Added questions start ticked (docs/03 §9.1 #5); on a call that picks
+                      // Call answered, as a tick does.
+                      setTicked((previous) => new Set(previous).add(question.id));
+                      if (calling && !limit) setOutcome('answered');
+                    },
+                  });
+                }}
+              />
+            )}
             <footer className="flex items-center justify-end gap-2 border-t border-dashed border-cf-blue-100 pt-2.5">
-              <ConfirmPopover
-                open={confirm === 'cancel'}
-                onOpenChange={(open) => {
-                  setConfirm(open ? 'cancel' : null);
-                }}
-                danger
-                icon={<X />}
-                message={t('claimFile.reflection.cancelConfirm')}
-                onConfirm={() => {
-                  setConfirm(null);
-                  clearEntries();
-                }}
-              >
-                <button
-                  type="button"
-                  aria-haspopup={dirty ? 'dialog' : undefined}
-                  aria-expanded={dirty ? confirm === 'cancel' : undefined}
-                  disabled={busy}
-                  onClick={() => {
-                    if (dirty) setConfirm('cancel');
-                    else reset();
-                  }}
-                  className={cn(buttonClasses.base, buttonClasses.secondary, footerButton)}
-                >
-                  {t('claimFile.reflection.cancel')}
-                </button>
-              </ConfirmPopover>
-              <SendHint show={picked.length === 0} text={t('claimFile.reflection.sendHint')}>
-                <button
-                  type="button"
-                  aria-disabled={picked.length === 0 || undefined}
-                  aria-describedby={picked.length === 0 ? hintId : undefined}
-                  aria-busy={send.isPending || undefined}
-                  onClick={() => {
-                    if (picked.length === 0 || busy) return;
-                    // The card turns into the sent view as soon as the server answers, so the
-                    // message is sent from the promise, not from a callback of this card.
-                    send.mutateAsync(picked).then(
-                      () => {
-                        onNotify({
-                          text: t('claimFile.reflection.sent', { count: picked.length }),
-                          tone: 'success',
-                        });
-                      },
-                      () => undefined,
-                    );
-                  }}
-                  className={cn(
-                    buttonClasses.base,
-                    footerButton,
-                    picked.length === 0 ? unavailable : buttonClasses.primary,
-                  )}
-                >
-                  <Send aria-hidden="true" />
-                  <span>{t('claimFile.reflection.send')}</span>
-                </button>
-              </SendHint>
-              <span id={hintId} hidden>
-                {t('claimFile.reflection.sendHint')}
-              </span>
+              {calling && limit && (
+                <p role="status" className="m-0 mr-auto text-xs leading-[1.5] text-cf-slate-600">
+                  {t('claimFile.reflection.call.limit', { max: state.maxCallAttempts })}
+                </p>
+              )}
+              {cancelButton}
+              {footer}
             </footer>
           </>
         )}

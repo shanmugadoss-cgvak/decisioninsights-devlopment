@@ -30,10 +30,16 @@ export const MOCK_SCENARIOS = {
   'reflection-skipped': 'Claim file: the questions were skipped (unlocked; Skipped questions).',
   'reflection-deadline-passed':
     'Claim file: sent 49 hours ago; the server closes the request without a reply (N10).',
+  'reflection-call-logged':
+    'Claim file: one unanswered call logged; the call-back window is open (locked).',
+  'reflection-call-limit':
+    'Claim file: two unanswered calls logged; the call attempt limit is reached (locked).',
+  'reflection-call-window-passed':
+    'Claim file: the call-back window ended with no contact; the server closes the request (N7).',
   'reflection-no-questions': 'Claim file: no reflection questions for this claim (locked).',
   'reflection-error': 'Claim file: the reflection state fails with 500 (error panel with Retry).',
   'reflection-save-fails':
-    'Claim file: every reflection action (add, remove, send, skip) fails with 500; nothing changes.',
+    'Claim file: every reflection action (add, remove, send, skip, log a call, save responses) fails with 500; nothing changes.',
   'session-expired': 'Every data call fails with 401 after the refresh failed (N4).',
 } as const;
 

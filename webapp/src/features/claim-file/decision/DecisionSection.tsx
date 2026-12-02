@@ -151,9 +151,6 @@ export function DecisionSection({
         claimId={claimId}
         state={reflection}
         revealCount={revealCount}
-        onCall={() => {
-          setLater({ title: t('claimFile.reflection.modes.call'), milestone: 'M9b' });
-        }}
         onNotify={onNotify}
       />
     );
