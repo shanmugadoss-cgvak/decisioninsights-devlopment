@@ -54,6 +54,11 @@ export interface ClaimsService {
   /** PLACEHOLDER shape (G5). */
   getConversation(claimId: string): Promise<Turn[]>;
   listDocuments(claimId: string): Promise<ClaimDocument[]>;
+  /**
+   * One document's file, fetched with the sign-in token (DI-FR-DV-05): never a public link.
+   * The type is the server's Content-Type.
+   */
+  getDocumentContent(claimId: string, documentId: string): Promise<Blob>;
   /** Newest first. */
   listNotes(claimId: string): Promise<Note[]>;
   addNote(claimId: string, input: { readonly tag: string; readonly text: string }): Promise<Note>;
@@ -128,6 +133,13 @@ export function createRealClaimsService(http: AxiosInstance): ClaimsService {
     async listDocuments(claimId) {
       const response = await http.get(`${claim(claimId)}/documents`);
       return parseResponse(ClaimDocumentListSchema, response.data).map(toClaimDocument);
+    },
+    async getDocumentContent(claimId, documentId) {
+      const response = await http.get<Blob>(
+        `${claim(claimId)}/documents/${encodeURIComponent(documentId)}/content`,
+        { responseType: 'blob' },
+      );
+      return response.data;
     },
     async listNotes(claimId) {
       const response = await http.get(`${claim(claimId)}/notes`);

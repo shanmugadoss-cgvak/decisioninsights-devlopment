@@ -361,7 +361,7 @@ describe('Overview tabs (DI-FR-OV-11 … 14)', () => {
     expect(await screen.findByText('17 facts from 12 answers')).toBeInTheDocument();
   }, 15_000);
 
-  it('lists the documents; View opens the later-step note', async () => {
+  it('lists the documents; View opens the document viewer', async () => {
     const { user } = await openClaim();
     const tab = await screen.findByRole('tab', { name: 'Documents 6' });
     await user.click(tab);
@@ -374,8 +374,9 @@ describe('Overview tabs (DI-FR-OV-11 … 14)', () => {
     expect(cards[2]).toHaveTextContent('Transcript');
     await expectNoAxeViolations(list);
     await user.click(within(list).getByRole('button', { name: "View Doctor's Note.pdf" }));
-    const note = await screen.findByRole('dialog', { name: 'Document viewer' });
-    expect(note).toHaveTextContent('This part is built in a later step (milestone M8).');
+    const viewer = await screen.findByRole('dialog', { name: "Doctor's Note.pdf" });
+    expect(viewer).toHaveTextContent(/PDF · 640 KB · Received \d{2}\/\d{2}\/\d{4}/);
+    expect(viewer).not.toHaveTextContent('built in a later step');
   });
 
   it('shows the conclusion', async () => {

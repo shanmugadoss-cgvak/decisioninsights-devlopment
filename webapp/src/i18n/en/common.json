@@ -342,8 +342,31 @@
       "viewLabel": "View {{name}}",
       "transcript": "Transcript",
       "meta": "{{date}} · {{size}}",
-      "viewerTitle": "Document viewer",
-      "empty": "No documents"
+      "empty": "No documents",
+      "viewer": {
+        "close": "Close document",
+        "type": {
+          "pdf": "PDF",
+          "image": "Image",
+          "transcript": "Transcript",
+          "other": "File"
+        },
+        "meta": "{{type}} · {{size}} · Received {{date}}",
+        "metaNoSize": "{{type}} · Received {{date}}",
+        "toolbar": "Document controls",
+        "page": "Page {{page}} of {{pages}}",
+        "previous": "Previous page",
+        "next": "Next page",
+        "zoomOut": "Zoom out",
+        "zoomIn": "Zoom in",
+        "zoom": "{{percent}}%",
+        "fit": "Fit to width",
+        "loading": "Loading document…",
+        "unsupported": "This file can't be shown here.",
+        "imageAlt": "{{name}} ({{type}})",
+        "pageLabel": "Page {{page}}",
+        "transcriptLabel": "Conversation transcript"
+      }
     },
     "conclusion": {
       "overall": "Overall Conclusion",

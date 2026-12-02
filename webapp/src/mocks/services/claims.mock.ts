@@ -19,6 +19,7 @@ import type { FlagDto, NoteDto } from '@/types/api/claims';
 import { demoAccounts } from '../fixtures/provisional/auth';
 import { TZDate } from '@date-fns/tz';
 import { issueAnalysis } from '../fixtures/placeholder/analysis';
+import { sampleDocumentFile } from '../fixtures/placeholder/documentFiles';
 import { claimantHistory, historyWeekOf } from '../fixtures/placeholder/history';
 import { conversation } from '../fixtures/placeholder/conversation';
 import { claimFile, claimFlags } from '../fixtures/provisional/claim-file';
@@ -173,6 +174,15 @@ export function createMockClaimsService(options: MockClaimsOptions): ClaimsServi
         // Newest first, as the API returns them.
         notesByClaim.set(claimId, [note, ...(notesByClaim.get(claimId) ?? [])]);
         return toNote(note);
+      }),
+    getDocumentContent: (claimId, documentId) =>
+      simulate(options, async () => {
+        failIfScenario();
+        if (getMockScenario() === 'document-error') throw mockHttpError(500);
+        row(claimId);
+        const file = await sampleDocumentFile(documentId);
+        if (!file) throw mockHttpError(404);
+        return file;
       }),
     listDocuments: (claimId) =>
       simulate(options, () => {

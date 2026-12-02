@@ -205,6 +205,10 @@
   --pv-hist-star: #f59e0b; /* 10860–10861 */
   --pv-hist-star-low: #ef4444; /* 10859 */
 
+  /* Document viewer (new at M8c; no prototype design): the page lifted off the canvas, as the
+     prototype's cards (--pv-an-sec-shadow, a little deeper). */
+  --pv-viewer-page-shadow: 0 1px 3px rgba(15, 23, 42, 0.08), 0 8px 24px rgba(15, 23, 42, 0.08);
+
   /*
    * Claim file palette (docs/05 §1, ported at M5). app-new.css styles the claim file with
    * raw colour values (the Tailwind slate / blue / green / amber / red shades, e.g. lines

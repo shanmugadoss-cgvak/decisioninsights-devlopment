@@ -4,8 +4,8 @@
 |---|---|
 | **Product** | DecisionInsights — adjudicator workspace for flagged weekly claims (frontend) |
 | **Document** | How the frontend is tested: levels, tools, scenarios, accessibility, security, visual parity, traceability, UAT |
-| **Version** | 1.2 — Draft |
-| **Change log** | 0.1 (30 Nov 2026): initial draft · 0.2 (30 Nov 2026): test data per A11 and new edge path N24 (`date-anomaly`); reflow tested as a documented exception (`Q28`, answered) · 0.3 (30 Nov 2026): M0 project setup — actual commands; Chromium only until M11 · 0.4 (1 Dec 2026): M3 Sign in — tests as built (§9.1), mocks in tests (§2), layout parity check (§6) · 0.5 (1 Dec 2026): no Demo accounts panel — sign-in tests type the demo accounts; parity compared with the prototype panel hidden (§6, §9.1) · 0.6 (1 Dec 2026): M4 Dashboard — tests as built (§9.1), Dashboard layout parity (§6); N4 covered · 0.7 (1 Dec 2026): M5a — claim file tests as built (§9.1) and layout parity (§6) · 0.8 (1 Dec 2026): M5b — Overview tab tests (§9.1) and parity (§6) · 0.9 (1 Dec 2026): M6 Eligibility tests (§9.1) and parity (§6) · 1.0 (1 Dec 2026): M7 Analysis tests (§9.1) and parity (§6) · 1.1 (1 Dec 2026): M8a right rail tests (§9.1) and parity (§6) · 1.2 (1 Dec 2026): M8b Claimant History tests (§9.1) and parity (§6) |
+| **Version** | 1.3 — Draft |
+| **Change log** | 0.1 (30 Nov 2026): initial draft · 0.2 (30 Nov 2026): test data per A11 and new edge path N24 (`date-anomaly`); reflow tested as a documented exception (`Q28`, answered) · 0.3 (30 Nov 2026): M0 project setup — actual commands; Chromium only until M11 · 0.4 (1 Dec 2026): M3 Sign in — tests as built (§9.1), mocks in tests (§2), layout parity check (§6) · 0.5 (1 Dec 2026): no Demo accounts panel — sign-in tests type the demo accounts; parity compared with the prototype panel hidden (§6, §9.1) · 0.6 (1 Dec 2026): M4 Dashboard — tests as built (§9.1), Dashboard layout parity (§6); N4 covered · 0.7 (1 Dec 2026): M5a — claim file tests as built (§9.1) and layout parity (§6) · 0.8 (1 Dec 2026): M5b — Overview tab tests (§9.1) and parity (§6) · 0.9 (1 Dec 2026): M6 Eligibility tests (§9.1) and parity (§6) · 1.0 (1 Dec 2026): M7 Analysis tests (§9.1) and parity (§6) · 1.1 (1 Dec 2026): M8a right rail tests (§9.1) and parity (§6) · 1.2 (1 Dec 2026): M8b Claimant History tests (§9.1) and parity (§6) · 1.3 (2 Dec 2026): M8c document viewer tests (§9.1) and review (§6) |
 | **Date** | 1 December 2026 |
 | **Status** | Draft for review |
 | **Based on** | Frontend Technical Specification v0.1 §6.4; PRD v0.1 §9, §14 |
@@ -157,6 +157,7 @@ The mock server owns the reflection status, deadlines, attempt limit, auto-close
 - **Analysis (M7):** the same spec compares the summary chips, the Facts card and a row with a note, the Findings card, then the drawer frame, header, Summary, AI Reasoning, Trace path and first step within 4 px. In the page review every part matched at 1440, 1280 and 1024 px for all three issues, and the first card of each drawer page.
 - **Right rail (M8a):** the same spec compares the rail, each widget, the first event, the evidence gap row, the first question and the note box within 4 px. In the page review every part matched at 1440, 1280 and 1024 px (two columns under the claim at 1024), including View more, a collapsed widget and a saved note. The question states were checked against the design screenshots.
 - **Claimant History (M8b):** the same spec compares the drawer, its header, Search & Filter, Reset filters, the first and last fields, Previous Claims, Sort by, the summary, the first and third weeks, View, the open Week Ending panel and its first option within 4 px. In the page review every part matched at 1440, 1280 and 1024 px, including the Decision "Deny" result.
+- **Document viewer (M8c):** there is no prototype screen to compare (the look is proposed). The review used screenshots at 1440, 1280 and 1024 px: a PDF at 100 % and fitted on page 2, the image and the transcript.
 
 ## 7. Security testing
 
@@ -277,6 +278,15 @@ A full traceability table (requirement → test file) is generated from the test
 | Unit (MSW) and mock | `src/api/claims.test.ts`, `src/mocks/services/claims.mock.test.ts` | Path and query string (no personal data); empty filters left out; contract error; the 24 sample weeks and the design screenshot's first five rows; each filter, Match Any / All, every sort; a previous week opens read-only; unknown claimant; `history-error` |
 | Component (+ axe) | `src/features/claim-file/pages/ClaimFilePage.test.tsx`, `src/features/claim-file/history/HistoryParts.test.tsx` | Drawer opens on the default view, ✕ / Esc and focus back; Decision filter, dimming, Reset; MultiSelect keyboard and Esc closing only the list; grouped sub-issues, Match; empty texts and state; Sort by; error and Retry; previous-week banner and nothing that saves; View hidden when the switch is off |
 | E2E (+ axe) | `e2e/claim-file.spec.ts` | Filter, More, Reset, sort and close with axe on the drawer and an open list; View opens a new tab that signs in and shows the read-only week; layout parity of the drawer |
+
+**M8c Document viewer (2 Dec 2026):**
+
+| Level | File | Covers |
+|---|---|---|
+| Unit | `src/features/documents/viewerRules.test.ts`, `src/mocks/fixtures/placeholder/documentFiles.test.ts` | Which view each document gets; zoom steps and limits; the sample PDFs are valid (header, page count, cross-reference offsets, escaped text) |
+| Unit (MSW) and mock | `src/api/claims.test.ts`, `src/mocks/services/claims.mock.test.ts` | Path with both IDs escaped; the file arrives as a `Blob` with its type; 404 and 403; the sample files; `document-error` |
+| Component (+ axe) | `src/features/documents/DocumentViewer.test.tsx` (react-pdf replaced by a stand-in), `src/features/claim-file/pages/ClaimFilePage.test.tsx` | Header facts; page buttons and ← / → with their limits; zoom by button and key within 50–300 %; Fit to width; the image's text alternative and in-memory address deleted on close; the transcript; error and Retry; unknown type; no download, print or link; Esc / ✕ and focus back to View |
+| E2E (+ axe) | `e2e/claim-file.spec.ts` | With the real pdf.js on the production build: Page 1 of 2, Next, ←, zoom, Fit to width, no CSP errors with the worker running; the image from a `blob:` address; the transcript; Esc and focus back; axe on each kind |
 
 ## 10. User acceptance testing (UAT) and sign-off
 

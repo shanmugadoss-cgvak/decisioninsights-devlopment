@@ -19,6 +19,7 @@ export const MOCK_SCENARIOS = {
   'conversation-error': 'Claim file: the Conversation tab fails with 500 (error panel with Retry).',
   'analysis-error':
     'Claim file: the Analysis tab of an issue fails with 500 (error panel with Retry).',
+  'document-error': 'Claim file: a document file fails to load (error with Retry in the viewer).',
   'history-error': 'Claim file: Claimant History fails with 500 (error panel with Retry).',
   'note-save-fails': 'Claim file: saving a note fails with 500; it is undone with a message.',
   'reflection-sent': 'Claim file: questions sent, awaiting the claimant (locked).',

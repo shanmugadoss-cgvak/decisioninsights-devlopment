@@ -788,3 +788,76 @@ test.describe('Claimant History (M8b)', () => {
     await poc.close();
   });
 });
+
+test.describe('Document viewer (M8c)', () => {
+  test('pages, zooms and fits a PDF with the real pdf.js, with no CSP errors or axe violations', async ({
+    page,
+  }) => {
+    const cspErrors: string[] = [];
+    page.on('console', (message) => {
+      if (message.type() === 'error' && /Content Security Policy/i.test(message.text()))
+        cspErrors.push(message.text());
+    });
+    await openClaim(page);
+    await page.getByRole('tab', { name: /^Documents/ }).click();
+    const view = page.getByRole('button', { name: 'View Hospital Discharge Summary.pdf' });
+    await view.click();
+    const viewer = page.getByRole('dialog', { name: 'Hospital Discharge Summary.pdf' });
+    const toolbar = viewer.getByRole('toolbar', { name: 'Document controls' });
+    await expect(toolbar.getByText('Page 1 of 2')).toBeVisible({ timeout: 15_000 });
+    // The page is drawn and its text is selectable (text layer).
+    await expect(viewer.getByText('HOSPITAL DISCHARGE SUMMARY')).toBeAttached();
+    await expect(viewer.locator('canvas')).toHaveCount(1);
+
+    await toolbar.getByRole('button', { name: 'Next page' }).click();
+    await expect(toolbar.getByText('Page 2 of 2')).toBeVisible();
+    await expect(viewer.getByText('DISCHARGE INSTRUCTIONS')).toBeAttached();
+    await page.keyboard.press('ArrowLeft');
+    await expect(toolbar.getByText('Page 1 of 2')).toBeVisible();
+
+    await toolbar.getByRole('button', { name: 'Zoom in' }).click();
+    await expect(toolbar.getByText('125%')).toBeVisible();
+    await page.keyboard.press('-');
+    await page.keyboard.press('-');
+    await expect(toolbar.getByText('75%')).toBeVisible();
+    const fit = toolbar.getByRole('button', { name: 'Fit to width' });
+    await fit.click();
+    await expect(fit).toHaveAttribute('aria-pressed', 'true');
+    // 960 px viewer, 40 px canvas padding, scroll bar: the 612 pt page fits at about 150 %.
+    await expect(toolbar.locator('output')).toHaveText(/^1[45]\d%$/);
+    await page.waitForTimeout(400);
+    expect(await axeIssues(page)).toEqual([]);
+
+    await page.keyboard.press('Escape');
+    await expect(viewer).toBeHidden();
+    await expect(view).toBeFocused();
+    expect(cspErrors).toEqual([]);
+  });
+
+  test('shows the image and the transcript, with no axe violations, and no download', async ({
+    page,
+  }) => {
+    await openClaim(page);
+    await page.getByRole('tab', { name: /^Documents/ }).click();
+    await page.getByRole('button', { name: 'View Work Search Record.png' }).click();
+    const image = page.getByRole('dialog', { name: 'Work Search Record.png' });
+    const picture = image.getByRole('img', { name: 'Work Search Record.png (Image)' });
+    await expect(picture).toBeVisible();
+    // Shown from an in-memory address, never a public or signed link (DI-FR-DV-05).
+    await expect(picture).toHaveAttribute('src', /^blob:/);
+    await expect(image.getByRole('button', { name: /download|print/i })).toHaveCount(0);
+    await expect(image.getByRole('link')).toHaveCount(0);
+    await page.waitForTimeout(400);
+    expect(await axeIssues(page)).toEqual([]);
+    await image.getByRole('button', { name: 'Close document' }).click();
+    await expect(image).toBeHidden();
+
+    await page.getByRole('button', { name: 'View Conversation Transcript.pdf' }).click();
+    const transcript = page.getByRole('dialog', { name: 'Conversation Transcript.pdf' });
+    const turns = transcript.getByRole('list', { name: 'Conversation transcript' }).locator('> li');
+    await expect(turns).toHaveCount(24);
+    await expect(turns.first()).toContainText('Were you physically able to work');
+    await page.waitForTimeout(400);
+    expect(await axeIssues(page)).toEqual([]);
+  });
+});

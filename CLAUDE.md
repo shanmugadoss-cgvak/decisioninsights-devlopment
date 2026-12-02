@@ -8,7 +8,7 @@ This repo holds the **DecisionInsights adjudicator frontend** (React), its docum
 
 - **The app is in `webapp/`** (`Q27`, decided 30 Nov 2026).
 - **The app is built page by page** (`docs/10` §2): Sign in (M3) → Dashboard (M4) → the Claim file section by section (M5–M10). Shared pieces are built inside the first page that needs them (M1 and M2 were withdrawn). After each page: all checks, a side-by-side review with the prototype, a commit on its own branch, and the **project owner's OK before the next page** and before merging into `main`.
-- **Status:** M0, M3 Sign in and M4 Dashboard are done (merged and pushed). M5–M7 and M8a (right rail) are merged. M8b Claimant History (with the previous-week view behind a switch, `Q15`) is built and awaiting review; M8c document viewer follows.
+- **Status:** M0, M3 Sign in and M4 Dashboard are done (merged and pushed). M5–M7, M8a (right rail) and M8b (Claimant History, with the previous-week view behind a switch, `Q15`) are merged. M8c document viewer (look proposed, no design) is built and awaiting review; M8 is complete with it.
 - Project-owner decisions and working assumptions are logged in `docs/01` §10.4 and §9.1. The questions still waiting on NHES, the backend developer and the security team are listed in `docs/01` §10.5.
 
 The repository contains:

@@ -131,6 +131,8 @@ export function ClaimFilePage({ previousWeek = false }: { readonly previousWeek?
                         />
                       ) : tab === 'documents' ? (
                         <DocumentsTab
+                          claimId={claimId}
+                          claimantName={claim.data?.claimantName ?? ''}
                           documents={documents.data}
                           error={documents.error}
                           onRetry={() => void documents.refetch()}
@@ -188,6 +190,8 @@ export function ClaimFilePage({ previousWeek = false }: { readonly previousWeek?
                         case 'documents':
                           return (
                             <DocumentsTab
+                              claimId={claimId}
+                              claimantName={claim.data?.claimantName ?? ''}
                               documents={
                                 documents.data ? issueDocuments(documents.data, issue) : undefined
                               }

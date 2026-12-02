@@ -4,8 +4,8 @@
 |---|---|
 | **Product** | DecisionInsights — adjudicator workspace for flagged weekly claims |
 | **Document** | Design tokens, reusable components, feature components, icon map, prototype-to-React parity map |
-| **Version** | 0.9 — Draft |
-| **Change log** | 0.1 (30 Nov 2026): initial draft · 0.2 (1 Dec 2026): the claim-file token port moves from M1 (withdrawn) to M5, under the page-by-page order · 0.3 (1 Dec 2026): `DemoAccounts` withdrawn (no Demo accounts panel, project owner) · 0.4 (1 Dec 2026): claim-file palette ported as --pv-cf-* / cf-* (§1, M5a) · 0.5 (1 Dec 2026): issue colours named (§1, M5b) · 0.6 (1 Dec 2026): M6 — Eligibility values --pv-el-* and the shared HoverTip · 0.7 (1 Dec 2026): M7 — Analysis values --pv-an-*; Sheet onEscapeKeyDown · 0.8 (1 Dec 2026): M8a — rail values --pv-rail-*, RailWidget, HoverTip openOnFocus · 0.9 (1 Dec 2026): M8b — MultiSelect and its accessibility contract; --pv-hist-*; optional saving controls |
+| **Version** | 1.0 — Draft |
+| **Change log** | 0.1 (30 Nov 2026): initial draft · 0.2 (1 Dec 2026): the claim-file token port moves from M1 (withdrawn) to M5, under the page-by-page order · 0.3 (1 Dec 2026): `DemoAccounts` withdrawn (no Demo accounts panel, project owner) · 0.4 (1 Dec 2026): claim-file palette ported as --pv-cf-* / cf-* (§1, M5a) · 0.5 (1 Dec 2026): issue colours named (§1, M5b) · 0.6 (1 Dec 2026): M6 — Eligibility values --pv-el-* and the shared HoverTip · 0.7 (1 Dec 2026): M7 — Analysis values --pv-an-*; Sheet onEscapeKeyDown · 0.8 (1 Dec 2026): M8a — rail values --pv-rail-*, RailWidget, HoverTip openOnFocus · 0.9 (1 Dec 2026): M8b — MultiSelect and its accessibility contract; --pv-hist-*; optional saving controls · 1.0 (2 Dec 2026): M8c — document viewer components, accessibility contract and security note; --pv-viewer-page-shadow |
 | **Date** | 1 December 2026 |
 | **Status** | Draft for review |
 | **Based on** | Prototype `css/tokens.css`, `css/components.css`, `css/app-new.css`, `css/ai-analysis-brief.css`, pages and scripts; PRD §7 and Appendix A; Spec §3.1 |
@@ -168,6 +168,16 @@ Names from PRD Appendix A are Confirmed; others are Proposed.
 
 `DocumentGrid`, `DocumentCard`, `DocumentViewer` (react-pdf, lazy), `ImageViewer`, `TranscriptView`.
 
+*As built at M8c:* the document cards stay in `features/claim-file/overview/DocumentsTab.tsx` (used by the Overview and every issue). `features/documents/` holds:
+
+- `DocumentViewer` (lazy, on the first View): the dialog, header, toolbar and states
+- `PdfView` (lazy, on the first PDF): react-pdf `Document` / `Page` with the text layer
+- `ImageView` and `TranscriptView`
+- `useDocumentContent` (the file query) and `useBlobSource` (sets and deletes the in-memory address)
+- `viewerRules` (which view a document gets; zoom steps)
+
+New value: `--pv-viewer-page-shadow` (the page sheet's shadow, from the card shadows).
+
 ## 5. Icon map
 
 *(Prototype `data-lucide` names → `lucide-react` components, same icon per element — `DI-UI-05`. Confirmed.)*
@@ -269,6 +279,7 @@ Names from PRD Appendix A are Confirmed; others are Proposed.
 | `Popover` (Resolve, Answered, readiness), `ConfirmPopover` | Non-modal dialog: focus moves in, Esc / outside closes, focus returns; the confirm uses the alertdialog semantics for destructive actions |
 | `Tooltip` (pills, AI Reasoning badge, notice text, timeline info) | Shown on hover **and** focus; dismissible with Esc; hoverable (1.4.13, `CMP-A11Y-13`) |
 | `MultiSelect` | Listbox with multi-selection; Any / All and Clear are buttons; selection count announced |
+| `DocumentViewer` | Modal dialog named by the file name. Toolbar (`role="toolbar"`, "Document controls"); the page and zoom readouts are announced politely; unavailable buttons use `aria-disabled` and stay focusable; Fit to width is a toggle (`aria-pressed`); ← / → and + / − work anywhere in the viewer; the canvas is a focusable scroll region. PDFs keep a text layer for screen readers; an image's text alternative is its name and type; the transcript is an ordered list with speaker and time |
 | `Table` + `SortableHeader` | Native table; sort buttons in headers; `aria-sort` (`CMP-A11Y-18`) |
 | Dashboard row | Focusable row; Enter / Space opens the drawer; inner pin and ↗ keep their own names |
 | `Meter`, `ConfidenceBadge`, `StarRating` | `role="meter"` with value attributes; text equivalent; colour paired with text (`CMP-A11Y-14`, `-17`) |
@@ -286,6 +297,6 @@ Names from PRD Appendix A are Confirmed; others are Proposed.
 | Notes, reasoning, determination text, call responses | User text rendered as text; length limits enforced client-side and server-side |
 | `QueueTable`, `ClaimDrawer` | Only the SSN last four digits are shown (and received); the claimant name is never put in the URL |
 | `QueueSearch` | Claimant-name search held in memory only (not in the URL) |
-| `DocumentViewer` | Files fetched with the bearer token as a blob; blob URL revoked on close; no download (`Q16`) |
+| `DocumentViewer` | Files fetched with the bearer token as a blob; the blob URL is set on the element and revoked on close; the file is not cached after close; pdf.js without eval or XFA, links inactive; no download (`Q16`) |
 | `ErrorState` | Safe message and request ID only (SI-11) |
 | ~~`DemoAccounts`~~ | **Withdrawn in v0.3** — not built (project owner, 1 Dec 2026; `DI-FR-LG-08` withdrawn) |

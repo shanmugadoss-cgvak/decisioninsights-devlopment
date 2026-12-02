@@ -4,8 +4,8 @@
 |---|---|
 | **Product** | DecisionInsights — adjudicator workspace for flagged weekly claims |
 | **Document** | Page-by-page workflow, every button and interaction, states, messages, validations and responsive behaviour |
-| **Version** | 1.1 — Draft |
-| **Change log** | 0.1 (30 Nov 2026): initial draft · 0.2 (30 Nov 2026): owner answers recorded — brand "DecisionInsights" (`Q2`), only the confirmed Skip ships (`Q29`), desktop-only with a documented reflow exception (`Q28`); Claim Adjudication target per A10 · 0.3 (1 Dec 2026): Sign in as built at M3 (§3.4) — new texts flagged for wording approval; Demo accounts small text recorded (§17.3) · 0.4 (1 Dec 2026): Demo accounts panel removed (project owner, M3 review) — §3, §3.4, §15, §17.3 · 0.5 (1 Dec 2026): Dashboard as built at M4 (§4.5): differences from the prototype, new texts for wording approval, findings; §17.3 rows · 0.6 (1 Dec 2026): M4 approved and merged (§4.5); Claim file 5a as built (§6.7) — differences, new texts, contrast findings (§17.3) · 0.7 (1 Dec 2026): M5a approved; Overview tabs as built (§6.8); §6.4 prototype note corrected; contrast findings for the green chip and dimmed answers (§17.3) · 0.8 (1 Dec 2026): M6 Eligibility Recommendation as built (§7.3): differences from the prototype, new texts, Verify item; §17.3 Able Deny vs conclusion · 0.9 (1 Dec 2026): M7 Analysis tab and trace drawer as built (§8.3): differences, new texts, sample-data notes; §17.3 dimmed trace steps · 1.0 (1 Dec 2026): M8a right rail as built (§12.1): differences, new texts, sample-data notes; §17.3 faded skipped questions · 1.1 (1 Dec 2026): M8b Claimant History as built (§13.1): differences, new texts, sample-data notes; §17.3 dimmed history issues |
+| **Version** | 1.2 — Draft |
+| **Change log** | 0.1 (30 Nov 2026): initial draft · 0.2 (30 Nov 2026): owner answers recorded — brand "DecisionInsights" (`Q2`), only the confirmed Skip ships (`Q29`), desktop-only with a documented reflow exception (`Q28`); Claim Adjudication target per A10 · 0.3 (1 Dec 2026): Sign in as built at M3 (§3.4) — new texts flagged for wording approval; Demo accounts small text recorded (§17.3) · 0.4 (1 Dec 2026): Demo accounts panel removed (project owner, M3 review) — §3, §3.4, §15, §17.3 · 0.5 (1 Dec 2026): Dashboard as built at M4 (§4.5): differences from the prototype, new texts for wording approval, findings; §17.3 rows · 0.6 (1 Dec 2026): M4 approved and merged (§4.5); Claim file 5a as built (§6.7) — differences, new texts, contrast findings (§17.3) · 0.7 (1 Dec 2026): M5a approved; Overview tabs as built (§6.8); §6.4 prototype note corrected; contrast findings for the green chip and dimmed answers (§17.3) · 0.8 (1 Dec 2026): M6 Eligibility Recommendation as built (§7.3): differences from the prototype, new texts, Verify item; §17.3 Able Deny vs conclusion · 0.9 (1 Dec 2026): M7 Analysis tab and trace drawer as built (§8.3): differences, new texts, sample-data notes; §17.3 dimmed trace steps · 1.0 (1 Dec 2026): M8a right rail as built (§12.1): differences, new texts, sample-data notes; §17.3 faded skipped questions · 1.1 (1 Dec 2026): M8b Claimant History as built (§13.1): differences, new texts, sample-data notes; §17.3 dimmed history issues · 1.2 (2 Dec 2026): M8c document viewer as built (§14.3, look proposed, to approve) |
 | **Date** | 1 December 2026 |
 | **Status** | Draft for review |
 | **Based on** | Claim File Design Document v1.3 (§4 wireframes, §7 Elements and behavior, §8 States and messages, D1), approved prototype (`poc-reference/`), PRD v0.1 §6 |
@@ -792,7 +792,7 @@ All visible text is the prototype's.
 
 ### 14.1 Document viewer (new)
 
-*(Spec §4.3.7; `DI-FR-DV-*`. No prototype design exists — layout **TBD**, using the prototype tokens.)*
+*(Spec §4.3.7; `DI-FR-DV-*`. No prototype design exists — layout proposed from the prototype tokens and built at M8c, to approve at the review: [§14.3](#143-document-viewer-as-built-m8c-2-dec-2026).)*
 
 - **Opening:** a modal opened from any View button. The header shows the file name, type, size and received date.
 - **PDFs:** page navigation (buttons and ← →), zoom and fit-to-width.
@@ -810,6 +810,46 @@ All visible text is the prototype's.
 - The Decision section and the notices are hidden.
 - Prototype: `?previousClaim=` on the same page (**Prototype only**).
 
+### 14.3 Document viewer as built (M8c, 2 Dec 2026)
+
+**Proposed look, to approve at the M8c review.** There is no prototype or design screen to compare against. The look reuses the prototype's own parts: the drawer header of the trace and history drawers, the round icon buttons, the pill buttons and the slate palette. It was reviewed in screenshots at 1440, 1280 and 1024 px.
+
+**Layout:**
+
+- A centred dialog, 960 px wide (on narrower windows, the window width minus 48 px) and the window height minus 48 px.
+- **Header:** a round icon for the type, the **file name**, the line "PDF · 1.8 MB · Received 11/30/2026", and ✕.
+- **Toolbar** (PDFs and images): ‹ **Page 1 of 2** › (PDFs only), then − **100%** + and **Fit to width** on the right.
+- **Canvas:** light slate; the page is a white sheet with a soft shadow; the canvas scrolls.
+
+| Document | What it shows |
+|---|---|
+| PDF | The page drawn in the app (pdf.js), with selectable text. Links inside a PDF are not active |
+| Image | The image itself. Its text alternative is the file name and type, e.g. "Work Search Record.png (Image)" |
+| Transcript | The claim conversation as a list: who spoke (ClaimInsights Assistant or the claimant), when, and what was said. It comes from the same conversation the Overview shows, so it always matches. No page or zoom controls |
+| Any other file type | "This file can't be shown here." |
+
+**Behaviour:**
+
+- **Zoom:** 100 % is the document's own size. Zoom runs from 50 % to 300 % in 25 % steps. **Fit to width** fits the page to the canvas and shows the resulting percentage; zooming from there steps from that size and leaves Fit to width.
+- **Keys** (anywhere in the viewer): ← / → change page; + / − zoom.
+- **Closing:** Esc, ✕ or a click outside; focus returns to the View button.
+- **Unavailable buttons** (Previous on page 1, Next on the last page, the zoom limits) stay focusable and are marked unavailable (`aria-disabled`), so keyboard focus never drops out of the viewer.
+- **States:** "Loading document…"; the shared error panel with Retry if the file can't be fetched (scenario `document-error`); "This file can't be shown here." if a PDF can't be read.
+
+**Security** (`DI-FR-DV-05`):
+
+- The file is fetched with the sign-in token and shown from a temporary in-memory address (`blob:`). The address is deleted, and the file dropped from memory, when the viewer closes.
+- pdf.js is served from the app (no CDN) and loads only when a PDF is first opened. Its "eval" and form scripting (XFA) are off ([04 §4.4](04-technical-architecture.md#44-versions)).
+
+**No download** (`DI-FR-DV-06`, `Q16`): there is no download or print button. A web page cannot block the browser's own "Save image as…" on an image, or printing the page from the browser menu. Noted for `Q16`; anything stronger (for example a watermark) would be a server-side measure.
+
+**New texts (wording to approve):**
+
+- visible: "Page 1 of 2", "100%", "Fit to width", "{type} · {size} · Received {date}", the types "PDF" / "Image" / "Transcript" / "File", "Loading document…", "This file can't be shown here."
+- screen-reader names: "Close document", "Previous page", "Next page", "Zoom out", "Zoom in", "Document controls" (the toolbar), "Page 1" (the page), "Conversation transcript" (the list) and the image text "<file name> (<type>)"
+
+**Sample files:** PLACEHOLDER and fictional. Small PDFs are built in the mock from the prototype's own sample sentences (the document extracts of the Analysis sample). The Hospital Discharge Summary has two pages, so page navigation can be tried. The Work Search Record is drawn as a simple form image.
+
 ## 15. Prototype-only behaviour and its replacement
 
 | Prototype behaviour | Location | Replacement |
@@ -825,7 +865,7 @@ All visible text is the prototype's.
 | Static readiness (`READINESS_INPUTS`), flags (`CLAIM_FLAGS`), history (`CLAIM_HISTORY`), follow-up pool | `js/prototype-new.js` | API data |
 | `window.decisionLog`, `window.savedDecision` (console only) | `js/prototype-new.js` | Server draft, submit and determination; backend audit |
 | Pins, notes, decisions and flag resolutions in page memory | All | Saved on the server |
-| Document View buttons with no action | Claim file | Document viewer |
+| Document View buttons with no action | Claim file | Document viewer ([§14.3](#143-document-viewer-as-built-m8c-2-dec-2026)) |
 | "0%" confidence for a missing score | — | "--" |
 | Contradictory sample data ([02 §9.3](02-prd.md#93-sample-data-inconsistencies-in-the-prototype)) | Claim file, Dashboard | API data; consistent fictional fixtures |
 | Pico CSS, `lucide@latest` (unpkg), Google Fonts, inline styles | All pages | Bundled Tailwind tokens, `lucide-react`, local Manrope |

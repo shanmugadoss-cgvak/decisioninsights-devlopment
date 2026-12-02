@@ -46,6 +46,21 @@ describe('mock claims server', () => {
     await expect(claims.getConversation(PAUL)).rejects.toMatchObject({ kind: 'server' });
   });
 
+  it('serves the document files, and fails for document-error or an unknown document', async () => {
+    const claims = service();
+    const file = await claims.getDocumentContent(PAUL, 'doc-hds');
+    expect(file.type).toBe('application/pdf');
+    expect(new TextDecoder().decode(new Uint8Array(await file.arrayBuffer()))).toMatch(/^%PDF-/);
+    expect((await claims.getDocumentContent(PAUL, 'doc-work-search')).type).toBe('image/png');
+    await expect(claims.getDocumentContent(PAUL, 'doc-unknown')).rejects.toMatchObject({
+      kind: 'not_found',
+    });
+    setMockScenario('document-error');
+    await expect(claims.getDocumentContent(PAUL, 'doc-hds')).rejects.toMatchObject({
+      kind: 'server',
+    });
+  });
+
   it('serves the three issues of the prototype', async () => {
     const claim = await service().get(PAUL);
     expect(claim.issues.map((issue) => [issue.area, issue.shortLabel, issue.facts.length])).toEqual(

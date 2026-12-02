@@ -1,5 +1,5 @@
 import { FileText, Image, MessagesSquare } from 'lucide-react';
-import { useState } from 'react';
+import { lazy, Suspense, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { AppError } from '@/api';
 import { ErrorState } from '@/components/feedback/ErrorState';
@@ -8,7 +8,13 @@ import { buttonClasses } from '@/components/ui/Button';
 import type { ClaimDocument } from '@/types/models';
 import { cn } from '@/utils/cn';
 import { formatDate, formatFileSize } from '@/utils/format';
-import { LaterStepSheet } from '../LaterStepNote';
+
+// The viewer's code loads the first time View is used (DI-FR-DV-01).
+const DocumentViewer = lazy(() =>
+  import('@/features/documents/DocumentViewer').then((module) => ({
+    default: module.DocumentViewer,
+  })),
+);
 
 function iconFor(document: ClaimDocument) {
   if (document.kind === 'transcript') return MessagesSquare;
@@ -19,19 +25,24 @@ function iconFor(document: ClaimDocument) {
 /**
  * Overview › Documents (DI-FR-OV-13; prototype claim-file-process-new.html 201–213,
  * app-new.css 7833–7851, 7900–7903): one card per document. View opens the document viewer
- * at M8; until then a "built in a later step" note (project owner decision).
+ * (M8c, DI-FR-DV-01); focus returns to View when it closes.
  */
 export function DocumentsTab({
+  claimId,
+  claimantName,
   documents,
   error,
   onRetry,
 }: {
+  readonly claimId: string;
+  readonly claimantName: string;
   readonly documents: readonly ClaimDocument[] | undefined;
   readonly error: AppError | null;
   readonly onRetry: () => void;
 }) {
   const { t } = useTranslation();
-  const [viewing, setViewing] = useState(false);
+  const [viewing, setViewing] = useState<ClaimDocument | null>(null);
+  const [used, setUsed] = useState(false);
 
   if (!documents && error) return <ErrorState error={error} onRetry={onRetry} className="py-10" />;
   if (!documents) {
@@ -86,7 +97,8 @@ export function DocumentsTab({
                 type="button"
                 aria-label={t('claimFile.documents.viewLabel', { name: document.fileName })}
                 onClick={() => {
-                  setViewing(true);
+                  setUsed(true);
+                  setViewing(document);
                 }}
                 className={cn(
                   buttonClasses.base,
@@ -100,12 +112,18 @@ export function DocumentsTab({
           );
         })}
       </ul>
-      <LaterStepSheet
-        open={viewing}
-        onOpenChange={setViewing}
-        title={t('claimFile.documents.viewerTitle')}
-        milestone="M8"
-      />
+      {used && (
+        <Suspense fallback={null}>
+          <DocumentViewer
+            claimId={claimId}
+            claimantName={claimantName}
+            document={viewing}
+            onClose={() => {
+              setViewing(null);
+            }}
+          />
+        </Suspense>
+      )}
     </>
   );
 }

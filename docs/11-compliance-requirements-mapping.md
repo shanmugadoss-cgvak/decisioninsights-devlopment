@@ -4,8 +4,8 @@
 |---|---|
 | **Product** | DecisionInsights — adjudicator workspace for flagged weekly claims |
 | **Document** | Mapping of each compliance requirement to the affected application area, implementation approach, validation method and responsible party |
-| **Version** | 0.2 — Draft |
-| **Change log** | 0.1 (30 Nov 2026): document created; compliance scope FedRAMP + W3C only (project owner decision, 30 Nov 2026) · 0.2 (30 Nov 2026): `CMP-A11Y-09` reflow recorded as a documented exception (`Q28` answered by the project owner; the accessibility lead's acceptance is pending) |
+| **Version** | 0.3 — Draft |
+| **Change log** | 0.1 (30 Nov 2026): document created; compliance scope FedRAMP + W3C only (project owner decision, 30 Nov 2026) · 0.2 (30 Nov 2026): `CMP-A11Y-09` reflow recorded as a documented exception (`Q28` answered by the project owner; the accessibility lead's acceptance is pending) · 0.3 (2 Dec 2026): evidence log — pdf.js version and settings (M8c) |
 | **Date** | 30 November 2026 |
 | **Status** | Draft for review — **security / compliance team and accessibility lead review required** |
 | **Based on** | Project owner decision of 30 Nov 2026; PRD v0.1 §9–§10; Frontend Technical Specification v0.1 §6; documents 01–10 |
@@ -159,6 +159,7 @@
 | XSS and input tests | CI | `CMP-FED-SI-10` | CI artifacts | Not started |
 | Header and CSP checks per environment | CI / HOST | `CMP-FED-SC-7` | Environment reports | Not started |
 | Dependency, secret scans and SBOM | CI | `CMP-FED-RA-5`, `SR-3` | CI artifacts | Not started |
+| pdf.js version and settings (M8c): pdfjs-dist 6.5.438, which includes the CVE-2024-4367 fix; eval and XFA off; worker served from the app; licences MIT / Apache-2.0 in the SBOM | FE | `CMP-FED-RA-5`, `SR-3` | `webapp/package-lock.json`; [04 §4.4](04-technical-architecture.md#44-versions); `npm run --silent sbom` | Checked locally (2 Dec 2026); CI evidence not started |
 | Production build check (no mocks / demo) | CI | `CMP-FED-CM-7` | CI artifacts | Not started |
 | Backend audit and authorization tests | Backend | `CMP-FED-AU-*`, `AC-3` | Backend repository | Not started |
 | HOST attestations (FedRAMP package) | HOST / OWNER | `CMP-FED-SC-8`, `SC-13`, `HOST-*` | Security team | Not started |

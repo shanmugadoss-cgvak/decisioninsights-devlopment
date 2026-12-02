@@ -213,6 +213,39 @@ describe('real claims service (PROVISIONAL / PLACEHOLDER contract, docs/06 §4.3
     expect(documents.find((document) => document.kind === 'transcript')?.sizeBytes).toBeNull();
   });
 
+  it('fetches a document file as a Blob with its type, escaping both IDs in the path', async () => {
+    let path = '';
+    server.use(
+      http.get(`${BASE}/claims/:id/documents/:docId/content`, ({ request }) => {
+        path = new URL(request.url).pathname;
+        return new HttpResponse('%PDF-1.4 sample', {
+          headers: { 'Content-Type': 'application/pdf' },
+        });
+      }),
+    );
+    const file = await claims().getDocumentContent('CLM 1/2', 'doc a/b');
+    expect(path).toBe('/api/v1/adjudicator/claims/CLM%201%2F2/documents/doc%20a%2Fb/content');
+    expect(file).toBeInstanceOf(Blob);
+    expect(file.type).toBe('application/pdf');
+    expect(await file.text()).toBe('%PDF-1.4 sample');
+  });
+
+  it('reports a missing or forbidden document file as an error', async () => {
+    server.use(
+      http.get(`${BASE}/claims/:id/documents/:docId/content`, ({ params }) =>
+        params.docId === 'gone'
+          ? new HttpResponse(null, { status: 404 })
+          : new HttpResponse(null, { status: 403 }),
+      ),
+    );
+    await expect(claims().getDocumentContent('c1', 'gone')).rejects.toMatchObject({
+      kind: 'not_found',
+    });
+    await expect(claims().getDocumentContent('c1', 'secret')).rejects.toMatchObject({
+      kind: 'forbidden',
+    });
+  });
+
   it('reads the notes and posts a new note with only tag and text', async () => {
     let body: unknown = null;
     const dto = {
